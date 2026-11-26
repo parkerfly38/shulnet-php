@@ -18,6 +18,13 @@
 
     <div class="date">{{letter_date}}</div>
 
+    <div class="recipient-address">
+        {{#if member_address_line_1}}<p>{{member_address_line_1}}</p>{{/if}}
+        {{#if member_address_line_2}}<p>{{member_address_line_2}}</p>{{/if}}
+        {{#if member_city_state_zip}}<p>{{member_city_state_zip}}</p>{{/if}}
+        {{#if member_country}}<p>{{member_country}}</p>{{/if}}
+    </div>
+
     <p>Dear {{member_full_name}},</p>
     {{#if relationship}}<p class="relationship-note">In memory of your {{relationship}}</p>{{/if}}
 

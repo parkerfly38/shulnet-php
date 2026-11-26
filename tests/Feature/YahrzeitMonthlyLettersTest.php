@@ -24,7 +24,16 @@ class YahrzeitMonthlyLettersTest extends TestCase
             'hebrew_month_of_death' => 'Cheshvan',
             'notes' => null,
         ]);
-        $yahrzeit->members()->attach(Member::factory()->create(['first_name' => 'David', 'email' => 'david@example.com']), ['relationship' => 'Son']);
+        $yahrzeit->members()->attach(Member::factory()->create([
+            'first_name' => 'David',
+            'email' => 'david@example.com',
+            'address_line_1' => '123 Main Street',
+            'address_line_2' => 'Apt 4',
+            'city' => 'New York',
+            'state' => 'NY',
+            'zip' => '10001',
+            'country' => 'United States',
+        ]), ['relationship' => 'Son']);
 
         return $yahrzeit;
     }
@@ -39,7 +48,11 @@ class YahrzeitMonthlyLettersTest extends TestCase
             ->assertOk()
             ->assertSee('Monthly Yahrzeit Letters - Cheshvan')
             ->assertSee('1 Cheshvan')
-            ->assertSee('Sarah Cohen');
+            ->assertSee('Sarah Cohen')
+            ->assertSee('123 Main Street')
+            ->assertSee('Apt 4')
+            ->assertSee('New York, NY 10001')
+            ->assertSee('United States');
     }
 
     // Every letter is its own sheet; all but the last force a page break when printed.
@@ -107,6 +120,27 @@ class YahrzeitMonthlyLettersTest extends TestCase
         $html = (new YahrzeitReminderMail($yahrzeit->fresh(), 'October 12, 2026', 'David Cohen', $member))->render();
         $this->assertStringContainsString('Shalom David', $html);
         $this->assertStringContainsString('Notes: &lt;b&gt;Kaddish&lt;/b&gt; at minyan', $html);
+    }
+
+    public function test_address_fields_are_available_to_custom_templates_and_html_escaped(): void
+    {
+        $yahrzeit = $this->yahrzeit();
+        $member = $yahrzeit->members()->sole();
+        $member->update(['address_line_1' => '<b>123 Main Street</b>']);
+        PdfTemplate::where('slug', YahrzeitLetterService::TEMPLATE_SLUG)->sole()->update([
+            'html_content' => '<p>{{member_address_line_1}} / {{member_city_state_zip}}</p>',
+        ]);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->post('/admin/yahrzeits/monthly/print', ['yahrzeit_ids' => [$yahrzeit->id], 'month' => 'Cheshvan'])
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('&lt;b&gt;123 Main Street&lt;/b&gt; / New York, NY 10001', $html);
+        $fieldNames = collect(PdfTemplate::where('slug', YahrzeitLetterService::TEMPLATE_SLUG)->sole()->available_fields)
+            ->pluck('name');
+        $this->assertContains('member_address_line_1', $fieldNames);
+        $this->assertContains('member_city_state_zip', $fieldNames);
     }
 
     public function test_default_design_is_used_when_the_template_is_turned_off(): void
