@@ -99,7 +99,7 @@ class YahrzeitLetterService
         ];
     }
 
-    private function formatCityStateZip(?Member $member): string
+    public function formatCityStateZip(?Member $member): string
     {
         $cityState = implode(', ', array_filter([$member?->city, $member?->state]));
         $zip = trim((string) ($member?->zip ?? ''));

@@ -8,6 +8,7 @@ use App\Models\PdfTemplate;
 use App\Models\User;
 use App\Models\Yahrzeit;
 use App\Services\YahrzeitLetterService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -141,6 +142,48 @@ class YahrzeitMonthlyLettersTest extends TestCase
             ->pluck('name');
         $this->assertContains('member_address_line_1', $fieldNames);
         $this->assertContains('member_city_state_zip', $fieldNames);
+    }
+
+    public function test_monthly_print_offers_one_envelope_per_letter_with_return_address_and_sizes(): void
+    {
+        app(SettingsService::class)->set('site_name', 'Temple Example');
+        $first = $this->yahrzeit();
+        $second = $this->yahrzeit();
+        $second->members()->detach();
+        $second->members()->attach($first->members()->sole(), ['relationship' => 'Son']);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->post('/admin/yahrzeits/monthly/print', ['yahrzeit_ids' => [$first->id, $second->id], 'month' => 'Cheshvan'])
+            ->assertOk()
+            ->assertSee('Print Envelopes (2)')
+            ->assertSee('Temple Example')
+            ->assertSee('#10 (9.5 × 4.125 in)')
+            ->assertSee('DL (220 × 110 mm)')
+            ->assertSee('C5 (229 × 162 mm)')
+            ->getContent();
+
+        $this->assertSame(2, substr_count($html, '<section class="envelope-page">'));
+        $this->assertSame(2, substr_count($html, '<div>123 Main Street</div>'));
+    }
+
+    public function test_single_letter_envelopes_use_selected_members_and_warn_about_missing_addresses(): void
+    {
+        $yahrzeit = $this->yahrzeit();
+        $selected = $yahrzeit->members()->sole();
+        $selected->update(['first_name' => '<David>', 'address_line_1' => null, 'city' => null]);
+        $yahrzeit->members()->attach(Member::factory()->create(['first_name' => 'Unselected']), ['relationship' => 'Daughter']);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->get("/admin/yahrzeits/{$yahrzeit->id}/print-reminder?member_ids={$selected->id}&gregorian_date=October+12,+2026")
+            ->assertOk()
+            ->assertSee('Print Envelopes (1)')
+            ->assertSee('Check missing street or city for:')
+            ->assertDontSee('Unselected')
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '<section class="envelope-page">'));
+        $this->assertStringContainsString('&lt;David&gt;', $html);
+        $this->assertStringNotContainsString('<David>', $html);
     }
 
     public function test_default_design_is_used_when_the_template_is_turned_off(): void
