@@ -29,3 +29,9 @@ Schedule::command('ai:prune-conversations --days=30')
     ->daily()
     ->at('02:00')
     ->withoutOverlapping();
+
+// Audit log retention (see config/audit.php)
+Schedule::command('audit:prune')
+    ->daily()
+    ->at('03:00')
+    ->withoutOverlapping();

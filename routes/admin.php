@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\GabbaiController;
+use App\Http\Controllers\Admin\RoleReportController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CalendarController;
@@ -134,12 +136,12 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
     Route::middleware('permission:reports')->group(function () {
         // Reports (Data Exports and Analytics) - MUST come BEFORE wildcard routes
         Route::get('reports', [ReportsController::class, 'index'])->name('admin.reports.list');
-        Route::get('reports/financial', fn() => Inertia::render('admin/reports/financial'))->name('admin.reports.financial');
-        Route::post('reports/export/members', [ReportsController::class, 'exportMembers'])->name('admin.reports.export.members');
-        Route::post('reports/export/invoices', [ReportsController::class, 'exportInvoices'])->name('admin.reports.export.invoices');
-        Route::post('reports/export/students', [ReportsController::class, 'exportStudents'])->name('admin.reports.export.students');
-        Route::post('reports/export/financial-summary', [ReportsController::class, 'exportFinancialSummary'])->name('admin.reports.export.financial-summary');
-        Route::post('reports/export/yahrzeit', [ReportsController::class, 'exportYahrzeit'])->name('admin.reports.export.yahrzeit');
+        Route::get('reports/financial', fn() => Inertia::render('admin/reports/financial'))->name('admin.reports.financial')->middleware('audit:viewed,Financial reports');
+        Route::post('reports/export/members', [ReportsController::class, 'exportMembers'])->name('admin.reports.export.members')->middleware('audit:exported,Members export');
+        Route::post('reports/export/invoices', [ReportsController::class, 'exportInvoices'])->name('admin.reports.export.invoices')->middleware('audit:exported,Invoices export');
+        Route::post('reports/export/students', [ReportsController::class, 'exportStudents'])->name('admin.reports.export.students')->middleware('audit:exported,Students export');
+        Route::post('reports/export/financial-summary', [ReportsController::class, 'exportFinancialSummary'])->name('admin.reports.export.financial-summary')->middleware('audit:exported,Financial summary export');
+        Route::post('reports/export/yahrzeit', [ReportsController::class, 'exportYahrzeit'])->name('admin.reports.export.yahrzeit')->middleware('audit:exported,Yahrzeit export');
     
         // Financial Reports API
         Route::get('reports/income-summary', [ReportsController::class, 'getIncomeSummary'])->name('admin.reports.income-summary');
@@ -198,6 +200,14 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         ]);
     });
 
+    Route::middleware('permission:audit')->group(function () {
+        // Audit log (read-only) and role report
+        Route::get('audit-log', [AuditLogController::class, 'index'])->name('admin.audit-log.index');
+        Route::get('audit-log/record', [AuditLogController::class, 'record'])->name('admin.audit-log.record');
+        Route::get('role-report', [RoleReportController::class, 'index'])->name('admin.role-report');
+        Route::get('role-report/export', [RoleReportController::class, 'export'])->name('admin.role-report.export')->middleware('audit:exported,Role report export');
+    });
+
     Route::middleware('permission:settings')->group(function () {
         // Email Settings
         Route::get('email-settings', [EmailSettingController::class, 'index'])->name('admin.email-settings.index');
@@ -232,7 +242,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
 
     Route::middleware('permission:yahrzeits')->group(function () {
         // Yahrzeits
-        Route::get('yahrzeits/export', [YahrzeitController::class, 'export'])->name('yahrzeits.export');
+        Route::get('yahrzeits/export', [YahrzeitController::class, 'export'])->name('yahrzeits.export')->middleware('audit:exported,Yahrzeit export');
         Route::post('yahrzeits/import', [YahrzeitController::class, 'import'])->name('yahrzeits.import');
         Route::get('yahrzeits/template/download', [YahrzeitController::class, 'downloadTemplate'])->name('yahrzeits.template.download');
         Route::get('yahrzeits/{yahrzeit}/prepare-reminder', [YahrzeitController::class, 'prepareReminder'])->name('yahrzeits.prepare-reminder');
@@ -277,7 +287,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             'update' => 'calendars.update',
             'destroy' => 'calendars.destroy',
         ]);
-        Route::get('events/{event}/export-rsvps', [EventController::class, 'exportRsvps'])->name('events.export-rsvps');
+        Route::get('events/{event}/export-rsvps', [EventController::class, 'exportRsvps'])->name('events.export-rsvps')->middleware('audit:exported,Event RSVP export');
         Route::resource('events', EventController::class)->names([
             'index' => 'events.index',
             'create' => 'events.create',
@@ -299,7 +309,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
 
     Route::middleware('permission:notes')->group(function () {
         // Notes
-        Route::resource('notes', NoteController::class)->names([
+        Route::resource('notes', NoteController::class)->middlewareFor('show', 'audit:viewed,Note')->names([
             'index' => 'notes.index',
             'create' => 'notes.create',
             'store' => 'notes.store',
@@ -448,7 +458,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
     Route::middleware('permission:finance')->group(function () {
         // GL Batch Export
         Route::get('gl-batch', [GLBatchController::class, 'index'])->name('admin.gl-batch.index');
-        Route::get('gl-batch/export', [GLBatchController::class, 'export'])->name('admin.gl-batch.export');
+        Route::get('gl-batch/export', [GLBatchController::class, 'export'])->name('admin.gl-batch.export')->middleware('audit:exported,GL batch export');
         Route::get('gl-batch/summary', [GLBatchController::class, 'summary'])->name('admin.gl-batch.summary');
 
         // Chart of Accounts

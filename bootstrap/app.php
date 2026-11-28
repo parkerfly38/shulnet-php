@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'require-all-roles' => \App\Http\Middleware\RequireAllRolesMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
+            'audit' => \App\Http\Middleware\AuditAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

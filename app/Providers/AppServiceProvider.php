@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordAuthenticationEvents;
 use App\Models\Event;
 use App\Models\Meeting;
 use App\Observers\EventObserver;
@@ -40,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
         // Register model observers
         Event::observe(EventObserver::class);
         Meeting::observe(MeetingObserver::class);
+
+        // Audit log: sign-ins, failed sign-ins, sign-outs, lockouts and password resets
+        EventFacade::subscribe(RecordAuthenticationEvents::class);
 
         // Laravel's built-in emails (password reset, etc.) sign off with config('app.name');
         // use the synagogue name from Settings instead. Runs per send, so queue workers see edits.

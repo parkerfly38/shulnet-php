@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +35,8 @@ class TokenController extends Controller
         $user = \App\Models\User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            event(new Failed('sanctum', $user, ['email' => $request->email]));
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -45,6 +50,7 @@ class TokenController extends Controller
         }
 
         $token = $user->createToken($request->token_name);
+        app(AuditLogger::class)->security('api_token_created', $user, "API token \"{$request->token_name}\" created", ['token_name' => $request->token_name]);
 
         return response()->json([
             'message' => 'API token created successfully',
@@ -155,6 +161,8 @@ class TokenController extends Controller
         $user = \App\Models\User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            event(new Failed('sanctum', $user, ['email' => $request->email]));
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -162,6 +170,7 @@ class TokenController extends Controller
 
         $deviceName = $request->device_name ?? 'Mobile App';
         $token = $user->createToken($deviceName);
+        event(new Login('sanctum', $user, false));
 
         // Get member info if available
         $memberData = null;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Traits\HasRoles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,11 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    use Auditable;
+
+    /** Changes to these fields are logged as security events. */
+    protected array $auditSecurity = ['roles', 'is_default_admin', 'email', 'password', 'two_factor_secret', 'two_factor_confirmed_at'];
+
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
@@ -54,6 +60,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'is_default_admin' => 'boolean',
         ];
     }
@@ -180,5 +187,10 @@ class User extends Authenticatable
         }
 
         return 'dashboard';
+    }
+
+    public function auditLabel(): string
+    {
+        return 'User '.$this->name;
     }
 }

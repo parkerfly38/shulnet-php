@@ -30,6 +30,7 @@ who can see what. The Admin role is granted every area.
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `users` | Users, roles, 2FA resets | ✓ | | | | | |
 | `settings` | General/email settings, PDF templates, API tokens | ✓ | | | | | |
+| `audit` | Audit log and role report | ✓ | | | | | |
 | `members` | Members, membership tiers, global search, admin dashboard | ✓ | ✓ | | | | |
 | `finance` | Invoices, membership billing, GL batch, chart of accounts | ✓ | ✓ | | | | |
 | `campaigns` | Email campaigns and email templates | ✓ | ✓ | | | | |
@@ -274,3 +275,79 @@ php artisan test --filter UserRolesTest
 - `example-roles-usage.php` - Usage examples
 
 This system provides a flexible, type-safe, and efficient way to manage user roles in your Laravel application.
+## Role Report
+
+**System → Role Report** (`/admin/role-report`, Admin only via the `audit` area) shows:
+
+- every staff account with its roles, whether two-factor is on, and its last sign-in;
+- accounts that need attention: no two-factor, inactive (no sign-in for
+  `AUDIT_INACTIVE_AFTER_DAYS`, default 90), or never signed in;
+- who holds each staff role, and the full role-to-area access matrix (generated from
+  `UserRole::permissions()`, so it always matches what the code enforces).
+
+It can be printed or exported as CSV for an annual board sign-off. Exports are themselves logged.
+
+## Audit Trail
+
+Everything is written to the `audit_logs` table and shown at **System → Audit Log**
+(`/admin/audit-log`). Invoice and deed pages also show a History panel to users with the
+`audit` area.
+
+| Category | What is recorded |
+|---|---|
+| Changes | Create / update / delete of invoices, invoice lines, payments, membership periods, chart of accounts, seat assignments, members, deeds, gravesites, interments, students, notes, users, yahrzeits and settings, with before/after values per field |
+| Security | Sign-ins (web and API), failed sign-ins, sign-outs, lockouts, wrong two-factor codes, recovery-code use, password resets and reset links, API token creation, and any change to a user's roles, email, password, two-factor or default-admin flag |
+| Access | Data exports (members, invoices, students, financial summary, yahrzeits, RSVPs, GL batch, role report) and views of notes, student records and financial reports |
+
+Each entry stores who acted (with a name snapshot), when, the record, the IP address and
+whether it came from the web, the API or a console job (shown as "System").
+
+### Adding auditing to a model
+
+```php
+use App\Traits\Auditable;
+
+class Pledge extends Model
+{
+    use Auditable;
+
+    protected array $auditRedact = ['hardship_reason']; // logged as changed, value hidden
+    protected array $auditExclude = ['last_viewed_at']; // not logged at all
+    protected array $auditSecurity = [];                // changes logged as security events
+
+    public function auditLabel(): string
+    {
+        return 'Pledge #'.$this->id;
+    }
+}
+```
+
+Register it in `AuditLog::auditableTypes()` to make it filterable and to use the History
+panel (`<RecordHistory type="pledge" id={pledge.id} />`). To log access to another
+sensitive route, add `->middleware('audit:viewed,Pledge')` or `audit:exported,...`.
+
+### Safeguards
+
+- **Sensitive values are never stored.** Note text, payment details, student allergies and
+  accommodations, cause of death, setting values (gateway keys, SMTP passwords) and anything
+  in a model's `$hidden` (password hashes, two-factor secrets) are logged as changed but the
+  values are recorded as `[redacted]`. Failed sign-ins record the email tried, never the password.
+- **Append-only.** The app has no way to edit or delete entries; the model refuses updates
+  and deletes.
+- **Bulk changes are covered.** Imports run as the signed-in user; scheduled jobs such as
+  dues generation are recorded as "System". Note that query-builder bulk updates
+  (`Model::where(...)->update()`) bypass model events and are not logged.
+- **Seeding is excluded.** `DatabaseSeeder` runs inside `AuditLogger::withoutAuditing()`.
+
+### Retention
+
+`php artisan audit:prune` runs daily at 03:00 (`--dry-run` to preview). Defaults, set in
+`config/audit.php`:
+
+| Category | Kept for | Setting |
+|---|---|---|
+| Changes | 7 years | `AUDIT_RETENTION_CHANGE_DAYS` |
+| Security | 7 years | `AUDIT_RETENTION_SECURITY_DAYS` |
+| Access | 2 years | `AUDIT_RETENTION_ACCESS_DAYS` |
+
+Set a value to `0` to keep that category forever.

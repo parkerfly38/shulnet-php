@@ -107,7 +107,7 @@ Route::middleware(['auth', 'verified', 'permission:school'])->prefix('admin/scho
             'examGrades.exam:id,name,start_date',
         ])->findOrFail($id);
         return Inertia::render('admin/school/students/show', ['item' => $model]);
-    })->name('admin.school.students.show');
+    })->name('admin.school.students.show')->middleware('audit:viewed,Student record');
     Route::get('students/{id}/edit', function ($id) {
         $model = \App\Models\Student::with('parents')->findOrFail($id);
         return Inertia::render('admin/school/students/edit', ['item' => $model]);

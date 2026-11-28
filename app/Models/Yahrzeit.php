@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Yahrzeit extends Model
 {
+    use Auditable;
+
     use HasFactory;
 
     protected $table = 'yahrzeit';
@@ -35,5 +38,10 @@ class Yahrzeit extends Model
         return $this->belongsToMany(Member::class, 'member_yahrzeit')
             ->withPivot('relationship')
             ->withTimestamps();
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Yahrzeit for '.$this->name;
     }
 }

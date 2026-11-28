@@ -9,9 +9,10 @@ namespace App\Enums;
  */
 enum Permission: string
 {
-    // Admin-only system areas (granted to no other role)
+    // Admin-only areas (granted to no other role)
     case Users = 'users';
     case Settings = 'settings';
+    case Audit = 'audit';
 
     // Synagogue operations
     case Members = 'members';
@@ -31,6 +32,54 @@ enum Permission: string
     case Leadership = 'leadership';
     case School = 'school';
     case Cemetery = 'cemetery';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Users => 'Users',
+            self::Settings => 'Settings',
+            self::Audit => 'Audit',
+            self::Members => 'Members',
+            self::Finance => 'Finance',
+            self::Notes => 'Notes & Tasks',
+            self::Events => 'Calendars & Events',
+            self::Yahrzeits => 'Yahrzeits',
+            self::Seating => 'Seating',
+            self::Campaigns => 'Email Campaigns',
+            self::Forms => 'Forms',
+            self::Gabbai => 'Gabbai',
+            self::Content => 'Website Content',
+            self::Banners => 'Banners',
+            self::Reports => 'Reports',
+            self::Leadership => 'Leadership',
+            self::School => 'School',
+            self::Cemetery => 'Cemetery',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Users => 'User accounts, roles, password and two-factor resets',
+            self::Settings => 'General and email settings, PDF templates, API tokens',
+            self::Audit => 'Audit log and role report',
+            self::Members => 'Members, membership tiers, global search, admin dashboard',
+            self::Finance => 'Invoices, membership billing, GL batch, chart of accounts',
+            self::Notes => 'Notes and tasks',
+            self::Events => 'Calendars, events, ticket types, RSVPs',
+            self::Yahrzeits => 'Yahrzeits and reminder letters',
+            self::Seating => 'High Holy Day seating',
+            self::Campaigns => 'Email campaigns and email templates',
+            self::Forms => 'Custom forms and submissions',
+            self::Gabbai => 'Gabbai dashboard, honors, anniversaries',
+            self::Content => 'HTML pages, templates, assets',
+            self::Banners => 'Banners and push notifications',
+            self::Reports => 'Reports and data exports',
+            self::Leadership => 'Leadership dashboard, boards, committees, meetings',
+            self::School => 'School, tuition tiers, students, classes, grades',
+            self::Cemetery => 'Gravesites, deeds, interments',
+        };
+    }
 
     public static function values(): array
     {

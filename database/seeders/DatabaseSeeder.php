@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Services\AuditLogger;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,6 +13,12 @@ class DatabaseSeeder extends Seeder
      * Seed the application's database.
      */
     public function run(): void
+    {
+        // Seed data is not real activity, so keep it out of the audit log
+        AuditLogger::withoutAuditing(fn () => $this->seedAll());
+    }
+
+    private function seedAll(): void
     {
         // User::factory(10)->create();
 

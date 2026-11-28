@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use App\Enums\MemberCareAlert;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Note extends Model
 {
+    use Auditable;
+
+    /** Fields not recorded in the audit log. */
+    protected array $auditExclude = ['seen_date'];
+
+    /** Sensitive fields: the audit log notes the change but not the values. */
+    protected array $auditRedact = ['note_text'];
+
     /** @use HasFactory<\Database\Factories\NoteFactory> */
     use HasFactory;
 
@@ -51,5 +60,10 @@ class Note extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Note #'.$this->getKey();
     }
 }

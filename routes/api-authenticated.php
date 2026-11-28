@@ -102,7 +102,7 @@ Route::middleware(['auth:sanctum', 'permission'])->prefix('admin')->group(functi
         // Notes CRUD
         Route::get('notes', [NoteController::class, 'apiIndex'])->name('api.admin.notes.index');
         Route::post('notes', [NoteController::class, 'apiStore'])->name('api.admin.notes.store');
-        Route::get('notes/{note}', [NoteController::class, 'apiShow'])->name('api.admin.notes.show');
+        Route::get('notes/{note}', [NoteController::class, 'apiShow'])->name('api.admin.notes.show')->middleware('audit:viewed,Note');
         Route::put('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.update');
         Route::patch('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.patch');
         Route::delete('notes/{note}', [NoteController::class, 'apiDestroy'])->name('api.admin.notes.destroy');
@@ -163,7 +163,7 @@ Route::middleware(['auth:sanctum', 'permission'])->prefix('admin')->group(functi
         Route::apiResource('exams', \App\Http\Controllers\ExamController::class);
         Route::apiResource('exam-grades', \App\Http\Controllers\ExamGradeController::class);
         Route::apiResource('parents', \App\Http\Controllers\ParentModelController::class);
-        Route::apiResource('students', \App\Http\Controllers\StudentController::class);
+        Route::apiResource('students', \App\Http\Controllers\StudentController::class)->middlewareFor('show', 'audit:viewed,Student record');
         Route::apiResource('subjects', \App\Http\Controllers\SubjectController::class);
         Route::apiResource('subject-grades', \App\Http\Controllers\SubjectGradeController::class);
         Route::apiResource('teachers', \App\Http\Controllers\TeacherController::class);
@@ -214,7 +214,7 @@ Route::middleware(['auth:sanctum', 'role:admin,school_admin,teacher'])->prefix('
     // Students
     Route::get('students', [\App\Http\Controllers\StudentController::class, 'index'])->name('api.school.students.index');
     Route::post('students', [\App\Http\Controllers\StudentController::class, 'store'])->name('api.school.students.store');
-    Route::get('students/{id}', [\App\Http\Controllers\StudentController::class, 'show'])->name('api.school.students.show');
+    Route::get('students/{id}', [\App\Http\Controllers\StudentController::class, 'show'])->name('api.school.students.show')->middleware('audit:viewed,Student record');
     Route::put('students/{id}', [\App\Http\Controllers\StudentController::class, 'update'])->name('api.school.students.update');
     Route::delete('students/{id}', [\App\Http\Controllers\StudentController::class, 'destroy'])->name('api.school.students.destroy');
     

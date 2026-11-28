@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InvoiceItem extends Model
 {
+    use Auditable;
+
     use HasFactory;
     protected $fillable = [
         'invoice_id',
@@ -68,5 +71,10 @@ class InvoiceItem extends Model
     public function hasPartialPayment(): bool
     {
         return ($this->amount_paid ?? 0) > 0 && $this->balance > 0;
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Invoice line #'.$this->getKey().' on invoice #'.$this->invoice_id;
     }
 }
