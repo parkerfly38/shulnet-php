@@ -4,13 +4,66 @@ This Laravel application now includes a comprehensive and combinable user roles 
 
 ## Available Roles
 
-The system includes the following roles:
+### Staff roles (admin panel)
 
-- **Admin** (`admin`) - Administrator with full access
+- **Admin** (`admin`) - Super administrator with access to everything
+- **Synagogue Administrator** (`synagogue_admin`) - Day-to-day synagogue operations
+- **School Administrator** (`school_admin`) - Religious/Hebrew school
+- **Cemetery Administrator** (`cemetery_admin`) - Cemetery management
+- **Gabbai** (`gabbai`) - Honors, Torah readings and yahrzeits
+- **Board Officer** (`board_officer`) - Boards, committees and reports
+
+### Portal roles
+
 - **Member** (`member`) - Basic member access
 - **Teacher** (`teacher`) - Teaching privileges
 - **Parent** (`parent`) - Parent/guardian access
 - **Student** (`student`) - Student access
+
+## Permissions
+
+Admin-panel features are grouped into areas (`App\Enums\Permission`). Each role is
+granted a set of areas in `UserRole::permissions()`, which is the one place to change
+who can see what. The Admin role is granted every area.
+
+| Area | What it covers | Admin | Synagogue Admin | School Admin | Cemetery Admin | Gabbai | Board Officer |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `users` | Users, roles, 2FA resets | ✓ | | | | | |
+| `settings` | General/email settings, PDF templates, API tokens | ✓ | | | | | |
+| `members` | Members, membership tiers, global search, admin dashboard | ✓ | ✓ | | | | |
+| `finance` | Invoices, membership billing, GL batch, chart of accounts | ✓ | ✓ | | | | |
+| `campaigns` | Email campaigns and email templates | ✓ | ✓ | | | | |
+| `forms` | Custom forms | ✓ | ✓ | | | | |
+| `content` | HTML pages, templates, assets | ✓ | ✓ | | | | |
+| `banners` | Banners | ✓ | ✓ | | | | |
+| `seating` | High Holy Day seating | ✓ | ✓ | | | | |
+| `events` | Calendars, events, RSVPs | ✓ | ✓ | ✓ | | ✓ | |
+| `yahrzeits` | Yahrzeits and reminder letters | ✓ | ✓ | | ✓ | ✓ | |
+| `gabbai` | Gabbai dashboard, honors, anniversaries | ✓ | ✓ | | | ✓ | |
+| `leadership` | Leadership dashboard, boards, committees, meetings | ✓ | ✓ | | | | ✓ |
+| `reports` | Reports and data exports | ✓ | ✓ | | | | ✓ |
+| `school` | School, tuition tiers, school API | ✓ | | ✓ | | | |
+| `cemetery` | Gravesites, deeds, interments | ✓ | | | ✓ | | |
+| `notes` | Notes & tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+The AI assistant and API token management stay Admin-only.
+
+### How it is enforced
+
+- **Routes** - `routes/admin.php`, `routes/school.php` and the `/api/admin` routes use the
+  `permission` middleware. `permission` alone requires any staff role; `permission:cemetery`
+  requires that area; `permission:members,gabbai` requires any of them.
+- **Users** - `$user->hasPermission(Permission::Cemetery)` checks every role the user holds;
+  `$user->isStaff()` checks for any staff role.
+- **Views** - staff users who also have a member portal (the member role or a linked
+  member profile) get an Admin View / Member View toggle in the user menu. Members and
+  other portal-only roles never see it. The choice is kept in the session (`active_view`).
+- **Sidebar** - in the admin view, the shared `auth.user.permissions` prop holds the
+  combined areas of *all* the user's roles, and each nav item declares the area it needs.
+  In the member view it is empty and only the member portal navigation shows.
+- **Landing page** - in the admin view, `/dashboard` shows the admin dashboard to users
+  with `members`; other staff go to the area of their highest staff role
+  (`UserRole::homeRoute()`).
 
 ## Features
 

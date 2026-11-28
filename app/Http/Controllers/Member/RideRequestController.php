@@ -16,7 +16,7 @@ class RideRequestController extends Controller
     {
         $user = $request->user();
         $member = $user->member;
-        $isAdmin = $user->isAdmin();
+        $isAdmin = $user->hasPermission(\App\Enums\Permission::Members);
 
         if (! $member && ! $isAdmin) {
             return redirect()->route('dashboard')->with('error', 'No member profile found.');
@@ -53,7 +53,7 @@ class RideRequestController extends Controller
     {
         $user = $request->user();
         $member = $user->member;
-        $isAdmin = $user->isAdmin();
+        $isAdmin = $user->hasPermission(\App\Enums\Permission::Members);
 
         if (! $member && ! $isAdmin) {
             return redirect()->route('dashboard')->with('error', 'No member profile found.');

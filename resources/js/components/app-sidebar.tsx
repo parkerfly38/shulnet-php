@@ -85,66 +85,79 @@ const adminNavItems: NavItem[] = [
         groupTitle: 'Shul Administration',
         title: 'Users',
         href: '/admin/users',
+        permission: 'users',
         icon: Users,
     },
     {
         title: 'Members',
         href: '/admin/members',
+        permission: 'members',
         icon: UserPlus,
     },
     {
         title: 'Membership Tiers',
         href: '/admin/membership-tiers',
+        permission: 'members',
         icon: Award,
     },
     {
         title: 'Invoices',
         href: '/admin/invoices',
+        permission: 'finance',
         icon: Receipt,
     },
     {
         title: 'Notes & Tasks',
         href: '/admin/notes',
+        permission: 'notes',
         icon: BookOpen,
     },
     {
         title: 'Calendars',
         href: '/admin/calendars',
+        permission: 'events',
         icon: Calendar,
     },
     {
         title: 'Events',
         href: '/admin/events',
+        permission: 'events',
         icon: CalendarDays,
     },
     {
         title: 'Yahrzeits',
         href: '/admin/yahrzeits',
+        permission: 'yahrzeits',
         icon: Star,
     },
     {
         title: 'High Holy Day Seating',
         href: '/admin/seating-seasons',
+        permission: 'seating',
         icon: Armchair,
     },
     {
         title: 'Ride Sharing',
         href: '/member/rides',
+        permission: 'members',
         icon: Car,
     },
     {
         title: 'Email Campaigns',
         href: '/admin/campaigns',
+        permission: 'campaigns',
         icon: Mail,
     },
     {
         title: 'Custom Forms',
         href: '/admin/forms',
+        permission: 'forms',
         icon: ClipboardList,
     },
     {
         title: 'Gabbai Dashboard',
         href: '/admin/gabbai',
+        permission: 'gabbai',
         icon: UserCheck,
     },
 ];
@@ -154,16 +167,19 @@ const leadershipNavItems: NavItem[] = [
         groupTitle: 'Leadership Management',
         title: 'Leadership Dashboard',
         href: '/admin/leadership',
+        permission: 'leadership',
         icon: TrendingUp,
     },
     {
         title: 'Committees',
         href: '/admin/committees',
+        permission: 'leadership',
         icon: Users2,
     },
     {
         title: 'Boards',
         href: '/admin/boards',
+        permission: 'leadership',
         icon: Briefcase,
     },
 ];
@@ -173,16 +189,19 @@ const cemeteryNavItems: NavItem[] = [
         groupTitle: 'Cemetery Management',
         title: 'Gravesites',
         href: '/admin/gravesites',
+        permission: 'cemetery',
         icon: MapPin,
     },
     {
         title: 'Deeds',
         href: '/admin/deeds',
+        permission: 'cemetery',
         icon: FileText,
     },
     {
         title: 'Interments',
         href: '/admin/interments',
+        permission: 'cemetery',
         icon: Users,
     },
 ];
@@ -192,51 +211,61 @@ const schoolNavItems: NavItem[] = [
         groupTitle: 'School Management',
         title: 'School Dashboard',
         href: '/admin/school',
+        permission: 'school',
         icon: LayoutGrid,
     },
     {
         title: 'Tuition Tiers',
         href: '/admin/school-tuition-tiers',
+        permission: 'school',
         icon: Award,
     },
     {
         title: 'Attendance',
         href: '/admin/school/attendance',
+        permission: 'school',
         icon: UserCheck,
     },
     {
         title: 'Classes',
         href: '/admin/school/class-definitions',
+        permission: 'school',
         icon: BookOpen,
     },
     {
         title: 'Gradebook',
         href: '/admin/school/gradebook',
+        permission: 'school',
         icon: ClipboardList,
     },
     {
         title: 'Exams',
         href: '/admin/school/exams',
+        permission: 'school',
         icon: Calendar,
     },
     {
         title: 'Parents',
         href: '/admin/school/parents',
+        permission: 'school',
         icon: Users,
     },
     {
         title: 'Students',
         href: '/admin/school/students',
+        permission: 'school',
         icon: UserPlus,
     },
     {
         title: 'Subjects',
         href: '/admin/school/subjects',
+        permission: 'school',
         icon: BookOpen,
     },
     {
         title: 'Teachers',
         href: '/admin/school/teachers',
+        permission: 'school',
         icon: UserCheck,
     },
 ];
@@ -246,46 +275,55 @@ const systemNavItems: NavItem[] = [
         groupTitle: 'System',
         title: 'Banners',
         href: '/admin/banners',
+        permission: 'banners',
         icon: Megaphone,
     },
     {
         title: 'Reports',
         href: '/admin/reports',
+        permission: 'reports',
         icon: FileSpreadsheet,
     },
     {
         title: 'General Settings',
         href: '/admin/settings',
+        permission: 'settings',
         icon: Settings,
     },
     {
         title: 'Membership Billing',
         href: '/admin/settings/membership-billing',
+        permission: 'finance',
         icon: CreditCard,
     },
     {
         title: 'Chart of Accounts',
         href: '/admin/chart-of-accounts',
+        permission: 'finance',
         icon: FileSpreadsheet,
     },
     {
         title: 'API Tokens',
         href: '/admin/api-tokens',
+        permission: 'settings',
         icon: Key,
     },
     {
         title: 'Email Settings',
         href: '/admin/email-settings',
+        permission: 'settings',
         icon: Mail,
     },
     {
         title: 'Email Templates',
         href: '/admin/templates',
+        permission: 'campaigns',
         icon: FileText,
     },
     {
         title: 'PDF Templates',
         href: '/admin/pdf-templates',
+        permission: 'settings',
         icon: FileText,
     },
 ];
@@ -295,16 +333,19 @@ const contentNavItems: NavItem[] = [
         groupTitle: 'Content Management',
         title: 'Pages',
         href: '/admin/html-pages',
+        permission: 'content',
         icon: FileText,
     },
     {
         title: 'Templates',
         href: '/admin/html-templates',
+        permission: 'content',
         icon: Layout,
     },
     {
         title: 'Assets',
         href: '/admin/html-assets',
+        permission: 'content',
         icon: Image,
     },
 ];
@@ -317,6 +358,13 @@ const adminSections = [
     { id: 'content', items: contentNavItems },
     { id: 'system', items: systemNavItems },
 ];
+
+// Filter a section's items, keeping its heading when the first item is hidden.
+function visibleItems(items: NavItem[], can: (permission?: string) => boolean): NavItem[] {
+    const visible = items.filter((item) => can(item.permission));
+    if (visible.length === 0 || visible[0].groupTitle) return visible;
+    return [{ ...visible[0], groupTitle: items[0]?.groupTitle }, ...visible.slice(1)];
+}
 
 const footerNavItems: NavItem[] = [
     {
@@ -334,21 +382,25 @@ const footerNavItems: NavItem[] = [
 export function AppSidebar() {
     const page = usePage();
     const { t } = useTranslation();
-    const { auth, roleSwitch, version } = page.props as any;
+    const { auth, viewSwitch, version } = page.props as any;
     const user = auth.user;
-    const isAdmin = user?.is_admin || false;
-    const isMember = user?.is_member || false;
+    // Feature areas from all of the user's roles; empty unless in the admin view.
+    const permissions: string[] = user?.permissions ?? [];
+    const can = (permission?: string) => !permission || permissions.includes(permission);
 
-    // When the user has selected a role via the switcher, honour that choice.
-    // Fall back to actual role flags only when no switcher is active.
-    const activeRole: string | undefined = roleSwitch?.activeRole;
-    const showAdmin = activeRole ? activeRole === 'admin' : isAdmin;
-    const showMember = activeRole ? activeRole === 'member' : isMember;
+    const activeView: string = viewSwitch?.activeView ?? 'member';
+    const showStaff = activeView === 'admin' && permissions.length > 0;
+    const showMember = activeView === 'member' && (user?.is_member || Boolean(user?.member));
+    const showSearch = can('members');
+    const staffSections = [
+        ...(can('members') ? [{ id: 'dashboard', items: mainNavItems }] : []),
+        ...adminSections,
+    ]
+        .map((section) => ({ ...section, items: visibleItems(section.items, can) }))
+        .filter((section) => section.items.length > 0);
     const visibleSections = [
         ...(showMember ? [{ id: 'member', items: memberNavItems }] : []),
-        ...(showAdmin
-            ? [{ id: 'dashboard', items: mainNavItems }, ...adminSections]
-            : []),
+        ...(showStaff ? staffSections : []),
     ];
     const activeSectionId = visibleSections.find((section) =>
         section.items.some((item) => isNavItemActive(page.url, item.href)),
@@ -366,7 +418,7 @@ export function AppSidebar() {
                             <AppLogo />
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    {showAdmin && (
+                    {showStaff && showSearch && (
                         <SidebarMenuItem>
                             <SidebarMenuButton
                                 onClick={handleSearchClick}

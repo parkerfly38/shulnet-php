@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\Note;
 use App\Models\User;
 
@@ -12,7 +13,7 @@ class NotePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::Notes);
     }
 
     /**
@@ -21,7 +22,7 @@ class NotePolicy
     public function view(User $user, Note $note): bool
     {
         // Allow admin users or users assigned to the note to view it
-        return $user->isAdmin() || $note->user_id === $user->id;
+        return $user->hasPermission(Permission::Notes) || $note->user_id === $user->id;
     }
 
     /**
@@ -29,7 +30,7 @@ class NotePolicy
      */
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::Notes);
     }
 
     /**
@@ -38,7 +39,7 @@ class NotePolicy
     public function update(User $user, Note $note): bool
     {
         // Allow admin users or users assigned to the note to update it
-        return $user->isAdmin() || $note->user_id === $user->id;
+        return $user->hasPermission(Permission::Notes) || $note->user_id === $user->id;
     }
 
     /**
@@ -46,7 +47,7 @@ class NotePolicy
      */
     public function delete(User $user, Note $note): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::Notes);
     }
 
     /**
@@ -54,7 +55,7 @@ class NotePolicy
      */
     public function restore(User $user, Note $note): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::Notes);
     }
 
     /**
@@ -62,6 +63,6 @@ class NotePolicy
      */
     public function forceDelete(User $user, Note $note): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission(Permission::Notes);
     }
 }

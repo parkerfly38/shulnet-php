@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DashboardView;
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Mail\InvoiceMail;
 use App\Models\Attendance;
@@ -30,15 +32,19 @@ class DashboardController extends Controller
     public function index(HebrewCalendarService $hebrewCalendarService, Request $request)
     {
         $user = $request->user();
-        $activeRole = $user->getActiveRole();
 
-        // Route to appropriate dashboard based on active role
-        if ($activeRole === UserRole::Admin) {
-            return $this->adminDashboard($hebrewCalendarService);
+        // Admin view: synagogue-wide roles get the admin dashboard, other staff
+        // roles land on their own area's dashboard.
+        if ($user->getActiveView() === DashboardView::Admin) {
+            if ($user->hasPermission(Permission::Members)) {
+                return $this->adminDashboard($hebrewCalendarService);
+            }
+
+            return redirect()->route($user->staffHomeRoute());
         }
 
-        // Check if user has a member profile and active role is Member
-        if ($activeRole === UserRole::Member && $user->member) {
+        // Member view
+        if ($user->member) {
             return redirect()->route('member.dashboard');
         }
 
@@ -68,7 +74,6 @@ class DashboardController extends Controller
                     'action_text' => $banner->action_text,
                 ];
             }),
-            'roleSwitch' => $this->getRoleSwitchData($user),
         ]);
     }
 
@@ -398,7 +403,6 @@ class DashboardController extends Controller
             'upcomingLifecycleEvents' => $upcomingLifecycleEvents,
             'recentMembers' => $recentMembers,
             'upcomingRideRequests' => $upcomingRideRequests,
-            'roleSwitch' => $this->getRoleSwitchData(auth()->user()),
         ]);
     }
 
@@ -681,10 +685,10 @@ class DashboardController extends Controller
      */
     public function apiAdminDashboard(Request $request, HebrewCalendarService $hebrewCalendarService)
     {
-        // Ensure user has admin role
-        if (! $request->user()->hasRole('admin')) {
+        // Ensure user can see synagogue-wide data
+        if (! $request->user()->hasPermission(Permission::Members)) {
             return response()->json([
-                'message' => 'Insufficient permissions. Admin role required.',
+                'message' => 'Insufficient permissions.',
             ], 403);
         }
 
@@ -840,10 +844,10 @@ class DashboardController extends Controller
      */
     public function apiSchoolDashboard(Request $request)
     {
-        // Ensure user has admin or teacher role
-        if (! $request->user()->hasAnyRole([UserRole::from('admin'), UserRole::from('teacher')])) {
+        // Ensure user has admin, school admin or teacher role
+        if (! $request->user()->hasAnyRole([UserRole::Admin, UserRole::SchoolAdmin, UserRole::Teacher])) {
             return response()->json([
-                'message' => 'Insufficient permissions. Admin or Teacher role required.',
+                'message' => 'Insufficient permissions. Admin, School Administrator or Teacher role required.',
             ], 403);
         }
 
@@ -930,42 +934,4 @@ class DashboardController extends Controller
         ]);
     }
 
-    /**
-     * Get role switch data for the user
-     */
-    private function getRoleSwitchData($user): array
-    {
-        if (!$user->hasMultipleRoles()) {
-            return [
-                'enabled' => false,
-                'roles' => [],
-                'activeRole' => null,
-            ];
-        }
-
-        $roles = $user->roles ?? [];
-        $activeRole = $user->getActiveRole();
-
-        return [
-            'enabled' => true,
-            'activeRole' => $activeRole->value,
-            'roles' => array_map(fn($role) => [
-                'value' => $role->value,
-                'label' => ucfirst($role->value),
-                'route' => $this->getRoleRoute($role),
-            ], $roles),
-        ];
-    }
-
-    /**
-     * Get the route name for a specific role
-     */
-    private function getRoleRoute(UserRole $role): string
-    {
-        return match($role) {
-            UserRole::Admin => 'dashboard',
-            UserRole::Member => 'member.dashboard',
-            default => 'dashboard',
-        };
-    }
 }

@@ -5,12 +5,12 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { RoleSwitcher } from '@/components/role-switcher';
+import { ViewSwitcher } from '@/components/view-switcher';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
-import { type User, type RoleSwitch } from '@/types';
+import { type User, type ViewSwitch } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { LogOut, Settings } from 'lucide-react';
 
@@ -23,7 +23,7 @@ export function UserMenuContent({ user, onClose }: UserMenuContentProps) {
     const { t } = useTranslation();
     const cleanup = useMobileNavigation();
     const { props } = usePage();
-    const roleSwitch = (props as { roleSwitch?: RoleSwitch }).roleSwitch;
+    const viewSwitch = (props as { viewSwitch?: ViewSwitch }).viewSwitch;
 
     const handleLogout = () => {
         cleanup();
@@ -45,14 +45,10 @@ export function UserMenuContent({ user, onClose }: UserMenuContentProps) {
                 </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {roleSwitch?.enabled && (
+            {viewSwitch?.enabled && (
                 <>
                     <div className="px-2 py-1.5">
-                        <RoleSwitcher 
-                            roleSwitch={roleSwitch} 
-                            className="w-full" 
-                            onRoleSwitch={handleClose}
-                        />
+                        <ViewSwitcher viewSwitch={viewSwitch} className="w-full" onSwitch={handleClose} />
                     </div>
                     <DropdownMenuSeparator />
                 </>

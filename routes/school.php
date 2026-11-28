@@ -3,8 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// All routes in this file are prefixed with 'admin/school' and require admin role
-Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin/school')->group(function () {
+// All routes in this file are prefixed with 'admin/school' and require the school permission
+Route::middleware(['auth', 'verified', 'permission:school'])->prefix('admin/school')->group(function () {
     
     // Data the student onboarding dialog needs on any school page that opens it
     $studentOnboardingProps = fn () => [

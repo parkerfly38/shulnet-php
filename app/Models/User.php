@@ -120,56 +120,65 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the user's active role from session
-     * Defaults to the highest priority role if not set
+     * Whether the user has a member portal to look at (member role or linked member profile).
      */
-    public function getActiveRole(): \App\Enums\UserRole
+    public function hasMemberPortal(): bool
     {
-        $sessionRole = session('active_role');
-        
-        if ($sessionRole && $this->hasRole($sessionRole)) {
-            return \App\Enums\UserRole::from($sessionRole);
+        return $this->isMember() || $this->member !== null;
+    }
+
+    /**
+     * Only staff users who also have a member portal get the admin/member view switch.
+     */
+    public function canSwitchViews(): bool
+    {
+        return $this->isStaff() && $this->hasMemberPortal();
+    }
+
+    /**
+     * The interface the user is working in. Staff default to the admin view;
+     * non-staff are always in the member view.
+     */
+    public function getActiveView(): \App\Enums\DashboardView
+    {
+        if (! $this->isStaff()) {
+            return \App\Enums\DashboardView::Member;
         }
 
-        // Default priority: Admin > Member > Teacher > Parent > Student
-        $roles = $this->roles ?? [];
-        
-        if (empty($roles)) {
-            return \App\Enums\UserRole::Member; // Default fallback
+        if ($this->canSwitchViews() && session('active_view') === \App\Enums\DashboardView::Member->value) {
+            return \App\Enums\DashboardView::Member;
         }
 
-        // Return highest priority role
-        $priorityOrder = [
-            \App\Enums\UserRole::Admin,
-            \App\Enums\UserRole::Member,
-            \App\Enums\UserRole::Teacher,
-            \App\Enums\UserRole::Parent,
-            \App\Enums\UserRole::Student,
-        ];
+        return \App\Enums\DashboardView::Admin;
+    }
 
-        foreach ($priorityOrder as $role) {
-            if ($this->hasRole($role)) {
-                return $role;
+    /**
+     * Feature areas to show in the navigation: everything the user's roles grant
+     * while in the admin view, nothing in the member view.
+     *
+     * @return \App\Enums\Permission[]
+     */
+    public function navigationPermissions(): array
+    {
+        return $this->getActiveView() === \App\Enums\DashboardView::Admin ? $this->permissions() : [];
+    }
+
+    /**
+     * Where a staff user lands in the admin view: the main admin dashboard when they
+     * have synagogue-wide access, otherwise the area of their highest staff role.
+     */
+    public function staffHomeRoute(): string
+    {
+        if ($this->hasPermission(\App\Enums\Permission::Members)) {
+            return 'dashboard';
+        }
+
+        foreach (\App\Enums\UserRole::cases() as $role) {
+            if ($role->isStaff() && $this->hasRole($role)) {
+                return $role->homeRoute();
             }
         }
 
-        return $roles[0];
-    }
-
-    /**
-     * Check if user has multiple roles (can switch between dashboards)
-     */
-    public function hasMultipleRoles(): bool
-    {
-        $roles = $this->roles ?? [];
-        return count($roles) > 1;
-    }
-
-    /**
-     * Check if user can switch to a specific role
-     */
-    public function canSwitchToRole(\App\Enums\UserRole|string $role): bool
-    {
-        return $this->hasRole($role) && $this->hasMultipleRoles();
+        return 'dashboard';
     }
 }

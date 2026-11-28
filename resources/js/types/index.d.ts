@@ -21,6 +21,8 @@ export interface NavItem {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Feature area (App\\Enums\\Permission) required to see this item. */
+    permission?: string;
 }
 
 export interface PaymentSetup {
@@ -51,7 +53,7 @@ export interface SharedData {
     payments: PaymentSetup | null;
     /** Whether members can pay online, i.e. whether to show Pay buttons. */
     onlinePayments: boolean;
-    roleSwitch?: RoleSwitch;
+    viewSwitch?: ViewSwitch;
     [key: string]: unknown;
 }
 
@@ -558,15 +560,15 @@ export interface TorahReadingResponse {
     items: TorahReadingItem[];
 }
 
-// Role Switching
-export interface RoleInfo {
-    value: string;
+// Admin / member view switching
+export interface ViewInfo {
+    value: 'admin' | 'member';
     label: string;
-    route: string;
 }
 
-export interface RoleSwitch {
+export interface ViewSwitch {
+    /** True only for staff users who also have a member portal. */
     enabled: boolean;
-    activeRole: string;
-    roles: RoleInfo[];
+    activeView: 'admin' | 'member';
+    views: ViewInfo[];
 }
