@@ -49,6 +49,29 @@ who can see what. The Admin role is granted every area.
 
 The AI assistant and API token management stay Admin-only.
 
+### Note departments
+
+The `notes` area lets a role open Notes & Tasks. Which notes it then sees depends on each
+note's department (`App\Enums\NoteDepartment`, column `notes.department`):
+
+| Note | Who sees it |
+|---|---|
+| General (no department) | Administrator, Synagogue Administrator |
+| School | Administrator, School Administrator |
+| Cemetery | Administrator, Cemetery Administrator |
+| Gabbai | Administrator, Gabbai |
+
+Everyone also sees notes assigned to them and notes they wrote (`notes.created_by`, set
+automatically). Board Officers therefore see only their own and assigned notes.
+
+New notes default to the author's department: shul admins write general notes, and a School
+Administrator, Cemetery Administrator or Gabbai writes to their own department. The author can
+change it, for example to hand a note to another department or to the synagogue office. Notes
+created before departments existed are general.
+
+The rules live in `Note::scopeVisibleTo()` (lists, statistics, API) and `Note::isVisibleTo()`
+(`NotePolicy`, used on view, edit, update, delete and the calendar download).
+
 ### How it is enforced
 
 - **Routes** - `routes/admin.php`, `routes/school.php` and the `/api/admin` routes use the

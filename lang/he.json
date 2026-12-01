@@ -1999,5 +1999,10 @@
     "non-member": "לא חבר",
     "of": "מתוך",
     "paid": "שולם",
-    "renewal": "חידוש"
+    "renewal": "חידוש",
+    "Department": "מחלקה",
+    "Select department": "בחר מחלקה",
+    "General (synagogue office)": "כללי (משרד בית הכנסת)",
+    "General notes are visible to synagogue administrators. Department notes are visible to that department.": "הערות כלליות גלויות למנהלי בית הכנסת. הערות מחלקה גלויות לאותה מחלקה.",
+    "Created By": "נוצר על ידי"
 }

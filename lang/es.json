@@ -1999,5 +1999,10 @@
     "non-member": "no miembro",
     "of": "de",
     "paid": "pagado",
-    "renewal": "renovación"
+    "renewal": "renovación",
+    "Department": "Departamento",
+    "Select department": "Seleccionar departamento",
+    "General (synagogue office)": "General (oficina de la sinagoga)",
+    "General notes are visible to synagogue administrators. Department notes are visible to that department.": "Las notas generales son visibles para los administradores de la sinagoga. Las notas de un departamento son visibles para ese departamento.",
+    "Created By": "Creado por"
 }

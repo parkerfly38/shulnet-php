@@ -21,8 +21,8 @@ class NotePolicy
      */
     public function view(User $user, Note $note): bool
     {
-        // Allow admin users or users assigned to the note to view it
-        return $user->hasPermission(Permission::Notes) || $note->user_id === $user->id;
+        // Department, assignee and author rules live on the model (Note::isVisibleTo)
+        return $note->isVisibleTo($user);
     }
 
     /**
@@ -38,8 +38,7 @@ class NotePolicy
      */
     public function update(User $user, Note $note): bool
     {
-        // Allow admin users or users assigned to the note to update it
-        return $user->hasPermission(Permission::Notes) || $note->user_id === $user->id;
+        return $note->isVisibleTo($user);
     }
 
     /**
@@ -47,7 +46,7 @@ class NotePolicy
      */
     public function delete(User $user, Note $note): bool
     {
-        return $user->hasPermission(Permission::Notes);
+        return $user->hasPermission(Permission::Notes) && $note->isVisibleTo($user);
     }
 
     /**
@@ -55,7 +54,7 @@ class NotePolicy
      */
     public function restore(User $user, Note $note): bool
     {
-        return $user->hasPermission(Permission::Notes);
+        return $user->hasPermission(Permission::Notes) && $note->isVisibleTo($user);
     }
 
     /**
@@ -63,6 +62,6 @@ class NotePolicy
      */
     public function forceDelete(User $user, Note $note): bool
     {
-        return $user->hasPermission(Permission::Notes);
+        return $user->hasPermission(Permission::Notes) && $note->isVisibleTo($user);
     }
 }

@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
-use App\Traits\Auditable;
 use App\Enums\MemberCareAlert;
+use App\Enums\NoteDepartment;
+use App\Enums\UserRole;
+use App\Traits\Auditable;
+use Database\Factories\NoteFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +22,7 @@ class Note extends Model
     /** Sensitive fields: the audit log notes the change but not the values. */
     protected array $auditRedact = ['note_text'];
 
-    /** @use HasFactory<\Database\Factories\NoteFactory> */
+    /** @use HasFactory<NoteFactory> */
     use HasFactory;
 
     protected $table = 'notes';
@@ -33,6 +37,7 @@ class Note extends Model
         'added_by',
         'label',
         'visibility',
+        'department',
         'priority',
         'member_care_alert',
         'member_id',
@@ -43,7 +48,55 @@ class Note extends Model
     {
         return [
             'member_care_alert' => MemberCareAlert::class,
+            'department' => NoteDepartment::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Record the author so they keep access to notes they wrote for another department.
+        static::creating(function (Note $note) {
+            $note->created_by ??= auth()->id();
+        });
+    }
+
+    /**
+     * Limit to the notes a user may see:
+     * - Administrators see every note.
+     * - Administrators and Synagogue Administrators see general (untagged) notes.
+     * - School Administrators, Cemetery Administrators and Gabbaim see their department's notes.
+     * - Everyone sees notes assigned to them and notes they wrote.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole(UserRole::Admin)) {
+            return $query;
+        }
+
+        $departments = array_map(fn ($department) => $department->value, NoteDepartment::forUser($user));
+
+        return $query->where(function (Builder $q) use ($user, $departments) {
+            $q->where('user_id', $user->id)->orWhere('created_by', $user->id);
+
+            if (NoteDepartment::seesGeneral($user)) {
+                $q->orWhereNull('department');
+            }
+
+            if ($departments !== []) {
+                $q->orWhereIn('department', $departments);
+            }
+        });
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        if ($user->hasRole(UserRole::Admin) || $this->user_id === $user->id || $this->created_by === $user->id) {
+            return true;
+        }
+
+        return $this->department === null
+            ? NoteDepartment::seesGeneral($user)
+            : in_array($this->department, NoteDepartment::forUser($user), true);
     }
 
     /**
@@ -60,6 +113,14 @@ class Note extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the user who wrote this note.
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function auditLabel(): string

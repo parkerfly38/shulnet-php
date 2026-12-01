@@ -284,12 +284,15 @@ export interface Note {
     label?: string;
     added_by?: string;
     visibility: string;
+    department?: string | null;
     priority: string;
     member_care_alert?: string;
     member_id?: number;
     user_id?: number;
+    created_by?: number | null;
     member?: Member;
     user?: User;
+    creator?: Pick<User, 'id' | 'name'> | null;
     created_at: string;
     updated_at: string;
 }
