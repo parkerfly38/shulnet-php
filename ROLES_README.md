@@ -42,7 +42,7 @@ who can see what. The Admin role is granted every area.
 | `yahrzeits` | Yahrzeits and reminder letters | ✓ | ✓ | | ✓ | ✓ | |
 | `gabbai` | Gabbai dashboard, honors, anniversaries | ✓ | ✓ | | | ✓ | |
 | `leadership` | Leadership dashboard, boards, committees, meetings | ✓ | ✓ | | | | ✓ |
-| `reports` | Reports and data exports | ✓ | ✓ | | | | ✓ |
+| `reports` | Reports and data exports (the student export also needs `school`) | ✓ | ✓ | | | | ✓ |
 | `school` | School, tuition tiers, school API | ✓ | | ✓ | | | |
 | `cemetery` | Gravesites, deeds, interments | ✓ | | | ✓ | | |
 | `notes` | Notes & tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

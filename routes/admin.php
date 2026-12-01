@@ -139,7 +139,8 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('reports/financial', fn() => Inertia::render('admin/reports/financial'))->name('admin.reports.financial')->middleware('audit:viewed,Financial reports');
         Route::post('reports/export/members', [ReportsController::class, 'exportMembers'])->name('admin.reports.export.members')->middleware('audit:exported,Members export');
         Route::post('reports/export/invoices', [ReportsController::class, 'exportInvoices'])->name('admin.reports.export.invoices')->middleware('audit:exported,Invoices export');
-        Route::post('reports/export/students', [ReportsController::class, 'exportStudents'])->name('admin.reports.export.students')->middleware('audit:exported,Students export');
+        // Student data also needs the school area (Board Officers and Synagogue Admins can't export it)
+        Route::post('reports/export/students', [ReportsController::class, 'exportStudents'])->name('admin.reports.export.students')->middleware(['permission:school', 'audit:exported,Students export']);
         Route::post('reports/export/financial-summary', [ReportsController::class, 'exportFinancialSummary'])->name('admin.reports.export.financial-summary')->middleware('audit:exported,Financial summary export');
         Route::post('reports/export/yahrzeit', [ReportsController::class, 'exportYahrzeit'])->name('admin.reports.export.yahrzeit')->middleware('audit:exported,Yahrzeit export');
     

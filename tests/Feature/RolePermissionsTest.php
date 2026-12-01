@@ -119,6 +119,24 @@ class RolePermissionsTest extends TestCase
         $this->assertTrue($target->fresh()->hasRole(UserRole::Gabbai));
     }
 
+    public function test_only_school_staff_can_export_student_data(): void
+    {
+        foreach ([UserRole::BoardOfficer, UserRole::SynagogueAdmin] as $role) {
+            $this->actingAs($this->userWith($role))
+                ->post('/admin/reports/export/students')
+                ->assertForbidden();
+
+            // Other report exports stay available to them
+            $this->actingAs($this->userWith($role))
+                ->post('/admin/reports/export/members')
+                ->assertSuccessful();
+        }
+
+        $this->actingAs($this->userWith(UserRole::Admin))
+            ->post('/admin/reports/export/students')
+            ->assertSuccessful();
+    }
+
     public function test_dashboard_sends_department_roles_to_their_area(): void
     {
         $this->actingAs($this->userWith(UserRole::Gabbai))

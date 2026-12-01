@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\EventRSVP;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -19,7 +20,7 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
         $this->eventId = $eventId;
     }
 
-    public function collection()
+    public function collection(): Collection
     {
         return EventRSVP::with(['member', 'ticketType', 'event'])
             ->where('event_id', $this->eventId)
@@ -56,11 +57,11 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
             $rsvp->email,
             $rsvp->phone ?: '',
             $rsvp->member_id ?: '',
-            $rsvp->member ? $rsvp->member->first_name . ' ' . $rsvp->member->last_name : '',
+            $rsvp->member ? $rsvp->member->first_name.' '.$rsvp->member->last_name : '',
             $rsvp->ticketType ? $rsvp->ticketType->name : '',
             $rsvp->quantity ?: '',
-            $rsvp->ticket_price ? '$' . number_format($rsvp->ticket_price, 2) : '',
-            $rsvp->total_amount ? '$' . number_format($rsvp->total_amount, 2) : '',
+            $rsvp->ticket_price ? '$'.number_format($rsvp->ticket_price, 2) : '',
+            $rsvp->total_amount ? '$'.number_format($rsvp->total_amount, 2) : '',
             $rsvp->guests ?: '0',
             ucfirst($rsvp->status),
             $rsvp->notes ?: '',
@@ -69,7 +70,7 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
             // Style the first row as bold header

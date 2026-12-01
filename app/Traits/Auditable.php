@@ -68,7 +68,7 @@ trait Auditable
             $before = $old[$field] ?? null;
             $after = $new[$field] ?? null;
 
-            if ($old !== null && $new !== null && $before == $after) {
+            if ($old !== null && $new !== null && $before === $after) {
                 continue;
             }
 
