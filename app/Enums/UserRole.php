@@ -82,6 +82,7 @@ enum UserRole: string
             ],
             self::SchoolAdmin => [
                 Permission::School,
+                Permission::Tuition,
                 Permission::Notes,
                 Permission::Events,
             ],
@@ -101,7 +102,11 @@ enum UserRole: string
                 Permission::Reports,
                 Permission::Notes,
             ],
-            self::Member, self::Teacher, self::Parent, self::Student => [],
+            // Teachers work in the school area; members with a teaching role switch between it and the member portal
+            self::Teacher => [
+                Permission::School,
+            ],
+            self::Member, self::Parent, self::Student => [],
         };
     }
 
@@ -125,7 +130,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::Member => 'member.dashboard',
-            self::SchoolAdmin => 'admin.school.dashboard',
+            self::SchoolAdmin, self::Teacher => 'admin.school.dashboard',
             self::CemeteryAdmin => 'gravesites.index',
             self::Gabbai => 'admin.gabbai.dashboard',
             self::BoardOfficer => 'leadership.dashboard',

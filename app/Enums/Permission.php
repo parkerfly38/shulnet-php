@@ -31,6 +31,7 @@ enum Permission: string
     // Departments
     case Leadership = 'leadership';
     case School = 'school';
+    case Tuition = 'tuition';
     case Cemetery = 'cemetery';
 
     public function label(): string
@@ -53,6 +54,7 @@ enum Permission: string
             self::Reports => 'Reports',
             self::Leadership => 'Leadership',
             self::School => 'School',
+            self::Tuition => 'Tuition',
             self::Cemetery => 'Cemetery',
         };
     }
@@ -76,7 +78,8 @@ enum Permission: string
             self::Banners => 'Banners and push notifications',
             self::Reports => 'Reports and data exports',
             self::Leadership => 'Leadership dashboard, boards, committees, meetings',
-            self::School => 'School, tuition tiers, students, classes, grades',
+            self::School => 'School, students, classes, grades',
+            self::Tuition => 'School tuition tiers',
             self::Cemetery => 'Gravesites, deeds, interments',
         };
     }

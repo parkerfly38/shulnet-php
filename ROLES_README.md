@@ -12,11 +12,11 @@ This Laravel application now includes a comprehensive and combinable user roles 
 - **Cemetery Administrator** (`cemetery_admin`) - Cemetery management
 - **Gabbai** (`gabbai`) - Honors, Torah readings and yahrzeits
 - **Board Officer** (`board_officer`) - Boards, committees and reports
+- **Teacher** (`teacher`) - The school area (classes, gradebook, attendance, students)
 
 ### Portal roles
 
 - **Member** (`member`) - Basic member access
-- **Teacher** (`teacher`) - Teaching privileges
 - **Parent** (`parent`) - Parent/guardian access
 - **Student** (`student`) - Student access
 
@@ -26,26 +26,27 @@ Admin-panel features are grouped into areas (`App\Enums\Permission`). Each role 
 granted a set of areas in `UserRole::permissions()`, which is the one place to change
 who can see what. The Admin role is granted every area.
 
-| Area | What it covers | Admin | Synagogue Admin | School Admin | Cemetery Admin | Gabbai | Board Officer |
-|---|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `users` | Users, roles, 2FA resets | ✓ | | | | | |
-| `settings` | General/email settings, PDF templates, API tokens | ✓ | | | | | |
-| `audit` | Audit log and role report | ✓ | | | | | |
-| `members` | Members, membership tiers, global search, admin dashboard | ✓ | ✓ | | | | |
-| `finance` | Invoices, membership billing, GL batch, chart of accounts | ✓ | ✓ | | | | |
-| `campaigns` | Email campaigns and email templates | ✓ | ✓ | | | | |
-| `forms` | Custom forms | ✓ | ✓ | | | | |
-| `content` | HTML pages, templates, assets | ✓ | ✓ | | | | |
-| `banners` | Banners | ✓ | ✓ | | | | |
-| `seating` | High Holy Day seating | ✓ | ✓ | | | | |
-| `events` | Calendars, events, RSVPs | ✓ | ✓ | ✓ | | ✓ | |
-| `yahrzeits` | Yahrzeits and reminder letters | ✓ | ✓ | | ✓ | ✓ | |
-| `gabbai` | Gabbai dashboard, honors, anniversaries | ✓ | ✓ | | | ✓ | |
-| `leadership` | Leadership dashboard, boards, committees, meetings | ✓ | ✓ | | | | ✓ |
-| `reports` | Reports and data exports (the student export also needs `school`) | ✓ | ✓ | | | | ✓ |
-| `school` | School, tuition tiers, school API | ✓ | | ✓ | | | |
-| `cemetery` | Gravesites, deeds, interments | ✓ | | | ✓ | | |
-| `notes` | Notes & tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Area | What it covers | Admin | Synagogue Admin | School Admin | Cemetery Admin | Gabbai | Board Officer | Teacher |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `users` | Users, roles, 2FA resets | ✓ | | | | | | |
+| `settings` | General/email settings, PDF templates, API tokens | ✓ | | | | | | |
+| `audit` | Audit log and role report | ✓ | | | | | | |
+| `members` | Members, membership tiers, global search, admin dashboard | ✓ | ✓ | | | | | |
+| `finance` | Invoices, membership billing, GL batch, chart of accounts | ✓ | ✓ | | | | | |
+| `campaigns` | Email campaigns and email templates | ✓ | ✓ | | | | | |
+| `forms` | Custom forms | ✓ | ✓ | | | | | |
+| `content` | HTML pages, templates, assets | ✓ | ✓ | | | | | |
+| `banners` | Banners | ✓ | ✓ | | | | | |
+| `seating` | High Holy Day seating | ✓ | ✓ | | | | | |
+| `events` | Calendars, events, RSVPs | ✓ | ✓ | ✓ | | ✓ | | |
+| `yahrzeits` | Yahrzeits and reminder letters | ✓ | ✓ | | ✓ | ✓ | | |
+| `gabbai` | Gabbai dashboard, honors, anniversaries | ✓ | ✓ | | | ✓ | | |
+| `leadership` | Leadership dashboard, boards, committees, meetings | ✓ | ✓ | | | | ✓ | |
+| `reports` | Reports and data exports (the student export also needs `school`) | ✓ | ✓ | | | | ✓ | |
+| `school` | School, students, classes, grades, school API | ✓ | | ✓ | | | | ✓ |
+| `tuition` | School tuition tiers | ✓ | | ✓ | | | | |
+| `cemetery` | Gravesites, deeds, interments | ✓ | | | ✓ | | | |
+| `notes` | Notes & tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
 
 The AI assistant and API token management stay Admin-only.
 

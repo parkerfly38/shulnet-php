@@ -217,7 +217,7 @@ const schoolNavItems: NavItem[] = [
     {
         title: 'Tuition Tiers',
         href: '/admin/school-tuition-tiers',
-        permission: 'school',
+        permission: 'tuition',
         icon: Award,
     },
     {

@@ -353,7 +353,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         ]);
     });
 
-    Route::middleware('permission:school')->group(function () {
+    Route::middleware('permission:tuition')->group(function () {
         Route::resource('school-tuition-tiers', SchoolTuitionTierController::class)->names([
             'index' => 'school-tuition-tiers.index',
             'create' => 'school-tuition-tiers.create',

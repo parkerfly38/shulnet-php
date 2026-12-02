@@ -60,10 +60,39 @@ class ViewSwitchingTest extends TestCase
 
     public function test_portal_only_roles_cannot_switch(): void
     {
-        $user = $this->userWith([UserRole::Teacher, UserRole::Parent, UserRole::Member], withMemberProfile: true);
+        $user = $this->userWith([UserRole::Parent, UserRole::Student, UserRole::Member], withMemberProfile: true);
 
         $this->assertFalse($user->canSwitchViews());
         $this->actingAs($user)->post(route('view.switch'), ['view' => 'admin'])->assertForbidden();
+    }
+
+    public function test_teacher_member_switches_between_school_dashboard_and_member_portal(): void
+    {
+        $user = $this->userWith([UserRole::Teacher, UserRole::Member], withMemberProfile: true);
+        $this->actingAs($user);
+
+        $this->assertTrue($user->canSwitchViews());
+        $this->assertSame(DashboardView::Admin, $user->getActiveView());
+        $this->get(route('dashboard'))->assertRedirect(route('admin.school.dashboard'));
+        $this->get(route('admin.school.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('viewSwitch.enabled', true)
+                ->where('auth.user.permissions', ['school']));
+
+        $this->post(route('view.switch'), ['view' => 'member'])->assertRedirect(route('member.dashboard'));
+        $this->get(route('dashboard'))->assertRedirect(route('member.dashboard'));
+
+        $this->post(route('view.switch'), ['view' => 'admin'])->assertRedirect(route('admin.school.dashboard'));
+    }
+
+    public function test_teacher_stays_out_of_other_admin_areas(): void
+    {
+        $user = $this->userWith([UserRole::Teacher]);
+
+        $this->actingAs($user)->get(route('members.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('notes.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('admin.school.dashboard'));
     }
 
     public function test_staff_without_a_member_portal_stays_in_admin_view(): void

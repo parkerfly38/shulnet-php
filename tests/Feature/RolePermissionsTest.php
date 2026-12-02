@@ -29,10 +29,17 @@ class RolePermissionsTest extends TestCase
 
     public function test_portal_roles_are_not_staff(): void
     {
-        foreach ([UserRole::Member, UserRole::Teacher, UserRole::Parent, UserRole::Student] as $role) {
+        foreach ([UserRole::Member, UserRole::Parent, UserRole::Student] as $role) {
             $this->assertFalse($role->isStaff(), $role->value);
             $this->assertSame([], $role->permissions());
         }
+    }
+
+    public function test_teacher_works_in_the_school_area_only(): void
+    {
+        $this->assertTrue(UserRole::Teacher->isStaff());
+        $this->assertSame([Permission::School], UserRole::Teacher->permissions());
+        $this->assertSame('admin.school.dashboard', UserRole::Teacher->homeRoute());
     }
 
     public function test_only_admin_can_manage_users_and_settings(): void
@@ -60,6 +67,8 @@ class RolePermissionsTest extends TestCase
         return [
             'school admin -> school' => [UserRole::SchoolAdmin, '/admin/school', true],
             'school admin -> tuition tiers' => [UserRole::SchoolAdmin, '/admin/school-tuition-tiers', true],
+            'teacher -> tuition tiers' => [UserRole::Teacher, '/admin/school-tuition-tiers', false],
+            'teacher -> school dashboard' => [UserRole::Teacher, '/admin/school', true],
             'school admin -> members' => [UserRole::SchoolAdmin, '/admin/members', false],
             'school admin -> gravesites' => [UserRole::SchoolAdmin, '/admin/gravesites', false],
             'cemetery admin -> gravesites' => [UserRole::CemeteryAdmin, '/admin/gravesites', true],
