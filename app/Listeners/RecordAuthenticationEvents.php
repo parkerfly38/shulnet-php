@@ -42,6 +42,8 @@ class RecordAuthenticationEvents
             'Failed sign-in',
             // Only the identifier that was tried, never the password
             array_filter(['email' => $event->credentials['email'] ?? null, 'guard' => $event->guard]),
+            // Whoever typed the password is unknown; the account is only the target
+            byUser: false,
         );
     }
 
@@ -56,7 +58,7 @@ class RecordAuthenticationEvents
     {
         $this->audit->security('lockout', null, 'Too many sign-in attempts', array_filter([
             'email' => $event->request->input('email'),
-        ]));
+        ]), byUser: false);
     }
 
     public function handlePasswordReset(PasswordReset $event): void
@@ -69,7 +71,7 @@ class RecordAuthenticationEvents
     public function handleTwoFactorFailed(TwoFactorAuthenticationFailed $event): void
     {
         if ($event->user instanceof User) {
-            $this->audit->security('two_factor_failed', $event->user, 'Wrong two-factor code');
+            $this->audit->security('two_factor_failed', $event->user, 'Wrong two-factor code', byUser: false);
         }
     }
 

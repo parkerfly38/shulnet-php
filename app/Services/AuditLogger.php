@@ -49,7 +49,11 @@ class AuditLogger
         ]);
     }
 
-    public function security(string $event, ?User $user = null, ?string $description = null, array $metadata = []): ?AuditLog
+    /**
+     * @param  bool  $byUser  false when the event happened to $user rather than by them (e.g. someone else's failed
+     *                        sign-in attempt on their account): the entry names $user as the subject but not the actor
+     */
+    public function security(string $event, ?User $user = null, ?string $description = null, array $metadata = [], bool $byUser = true): ?AuditLog
     {
         return $this->write([
             'category' => AuditLog::CATEGORY_SECURITY,
@@ -58,7 +62,7 @@ class AuditLogger
             'auditable_id' => $user?->getKey(),
             'description' => $description,
             'metadata' => $metadata ?: null,
-        ], $user);
+        ], $byUser ? $user : null, $byUser ? 'System' : 'Unknown');
     }
 
     public function access(string $event, ?string $description, ?Model $subject = null, array $metadata = []): ?AuditLog
@@ -75,8 +79,9 @@ class AuditLogger
 
     /**
      * @param  User|null  $actorFallback  who to attribute the entry to when nobody is signed in (e.g. a login event)
+     * @param  string  $anonymousName  the actor name recorded when there is no actor
      */
-    private function write(array $attributes, ?User $actorFallback = null): ?AuditLog
+    private function write(array $attributes, ?User $actorFallback = null, string $anonymousName = 'System'): ?AuditLog
     {
         if (! self::$enabled) {
             return null;
@@ -88,7 +93,7 @@ class AuditLogger
 
             return AuditLog::create($attributes + [
                 'user_id' => $actor?->getKey(),
-                'user_name' => $actor?->name ?? 'System',
+                'user_name' => $actor?->name ?? $anonymousName,
                 'source' => $this->source(),
                 'ip_address' => $request?->ip(),
                 'user_agent' => $request ? Str::limit((string) $request->userAgent(), 250, '') : null,

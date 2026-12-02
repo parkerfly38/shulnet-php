@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Permission;
 use Closure;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,7 +23,14 @@ class PermissionMiddleware
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
-        $required = array_map(fn ($permission) => Permission::from($permission), $permissions);
+        $required = array_map(fn ($permission) => Permission::tryFrom($permission)
+            // A typo in a route's `permission:` list is a programming error: name it instead of a bare ValueError
+            ?? throw new InvalidArgumentException(sprintf(
+                'Unknown permission "%s" on route %s. Valid permissions: %s.',
+                $permission,
+                $request->route()?->getName() ?? $request->path(),
+                implode(', ', Permission::values()),
+            )), $permissions);
 
         $allowed = $required === [] ? $user->isStaff() : $user->hasAnyPermission($required);
 

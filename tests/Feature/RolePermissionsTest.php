@@ -156,4 +156,21 @@ class RolePermissionsTest extends TestCase
             ->get('/dashboard')
             ->assertRedirect(route('gravesites.index'));
     }
+
+    public function test_every_route_permission_names_a_real_permission(): void
+    {
+        $valid = Permission::values();
+
+        foreach (app('router')->getRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (! is_string($middleware) || ! str_starts_with($middleware, 'permission:')) {
+                    continue;
+                }
+
+                foreach (explode(',', substr($middleware, strlen('permission:'))) as $permission) {
+                    $this->assertContains($permission, $valid, "Route {$route->uri()} uses unknown permission \"{$permission}\"");
+                }
+            }
+        }
+    }
 }

@@ -87,9 +87,13 @@ class AuditLogController extends Controller
         return response()->json(['data' => $logs]);
     }
 
+    /** Morph class => short type key, built once per request. */
+    private ?array $typeKeys = null;
+
     private function present(AuditLog $log): array
     {
-        $typeKey = array_search($log->auditable_type, array_map(fn ($class) => (new $class)->getMorphClass(), AuditLog::auditableTypes()), true);
+        $this->typeKeys ??= array_flip(array_map(fn ($class) => (new $class)->getMorphClass(), AuditLog::auditableTypes()));
+        $typeKey = $log->auditable_type !== null ? ($this->typeKeys[$log->auditable_type] ?? null) : null;
 
         return [
             'id' => $log->id,

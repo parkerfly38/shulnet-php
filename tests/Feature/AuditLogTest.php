@@ -149,6 +149,10 @@ class AuditLogTest extends TestCase
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password']);
         $failed = AuditLog::where('event', 'login_failed')->latest('id')->first();
         $this->assertSame($user->email, $failed->metadata['email']);
+        // The attempt targets the account but is not attributed to its owner
+        $this->assertSame($user->id, $failed->auditable_id);
+        $this->assertNull($failed->user_id);
+        $this->assertSame('Unknown', $failed->user_name);
         $this->assertStringNotContainsString('wrong-password', json_encode($failed->toArray()));
 
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
