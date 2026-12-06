@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Deed extends Model
 {
+    use Auditable;
+
     /** @use HasFactory<\Database\Factories\DeedFactory> */
     use HasFactory;
 
@@ -90,5 +93,10 @@ class Deed extends Model
     public function getAvailableSpaceAttribute(): int
     {
         return max(0, $this->total_capacity - $this->occupied);
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Deed '.($this->deed_number ?: '#'.$this->getKey());
     }
 }

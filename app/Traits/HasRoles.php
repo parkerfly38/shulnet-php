@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
@@ -132,6 +133,72 @@ trait HasRoles
         }
 
         return implode(', ', array_map(fn ($role) => $role->label(), $this->roles));
+    }
+
+    /**
+     * Check if the user can use a feature area through any role they hold.
+     * Admins are super admins and can use everything.
+     */
+    public function hasPermission(Permission|string $permission): bool
+    {
+        $permission = $permission instanceof Permission ? $permission : Permission::tryFrom($permission);
+
+        if ($permission === null) {
+            return false;
+        }
+
+        foreach ($this->roles ?? [] as $role) {
+            if ($role->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if the user can use any of the given feature areas.
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        foreach ($permissions as $permission) {
+            if ($this->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Every feature area granted by any of the user's roles.
+     *
+     * @return Permission[]
+     */
+    public function permissions(): array
+    {
+        $permissions = [];
+        foreach ($this->roles ?? [] as $role) {
+            foreach ($role->permissions() as $permission) {
+                $permissions[$permission->value] = $permission;
+            }
+        }
+
+        return array_values($permissions);
+    }
+
+    /**
+     * Check if the user holds any role that works in the admin panel.
+     */
+    public function isStaff(): bool
+    {
+        foreach ($this->roles ?? [] as $role) {
+            if ($role->isStaff()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

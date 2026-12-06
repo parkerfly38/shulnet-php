@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Member;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -19,7 +20,7 @@ class MembersExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         $this->filters = $filters;
     }
 
-    public function collection()
+    public function collection(): Collection
     {
         $query = Member::query();
 
@@ -85,7 +86,7 @@ class MembersExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
             1 => ['font' => ['bold' => true]],

@@ -11,6 +11,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles, WithTitle
@@ -28,7 +29,7 @@ class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         $this->batchNumber = $batchNumber ?? now()->format('Ymd-His');
     }
 
-    public function collection()
+    public function collection(): Collection
     {
         // Get all payments within date range with related invoice items and GL accounts
         $payments = Payment::with([
@@ -42,7 +43,7 @@ class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
             ->get();
 
         // Transform payments into GL transactions
-        $transactions = new Collection();
+        $transactions = new Collection;
 
         foreach ($payments as $payment) {
             if (! $payment->invoice) {
@@ -180,13 +181,13 @@ class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
             1 => [
                 'font' => ['bold' => true],
                 'fill' => [
-                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'fillType' => Fill::FILL_SOLID,
                     'startColor' => ['rgb' => 'E0E0E0'],
                 ],
             ],
@@ -195,6 +196,6 @@ class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
 
     public function title(): string
     {
-        return 'GL Batch ' . $this->batchNumber;
+        return 'GL Batch '.$this->batchNumber;
     }
 }

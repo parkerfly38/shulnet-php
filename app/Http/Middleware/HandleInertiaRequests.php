@@ -141,6 +141,9 @@ class HandleInertiaRequests extends Middleware
                     'is_parent' => $user->isParent(),
                     'is_student' => $user->isStudent(),
                     'is_member' => $user->isMember(),
+                    'is_staff' => $user->isStaff(),
+                    // Feature areas from all of the user's roles while in the admin view; drives the sidebar.
+                    'permissions' => array_map(fn ($permission) => $permission->value, $user->navigationPermissions()),
                     'member' => $user->member ? [
                         'id' => $user->member->id,
                         'first_name' => $user->member->first_name,
@@ -164,7 +167,14 @@ class HandleInertiaRequests extends Middleware
             ],
             'loginBanners' => $loginBanners,
             'dashboardBanners' => $dashboardBanners,
-            'roleSwitch' => $user ? $this->getRoleSwitchData($user) : null,
+            'viewSwitch' => $user ? [
+                'enabled' => $user->canSwitchViews(),
+                'activeView' => $user->getActiveView()->value,
+                'views' => array_map(
+                    fn ($view) => ['value' => $view->value, 'label' => $view->label()],
+                    \App\Enums\DashboardView::cases(),
+                ),
+            ] : null,
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -183,42 +193,4 @@ class HandleInertiaRequests extends Middleware
         return is_file($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
     }
 
-    /**
-     * Get role switch data for the user
-     */
-    private function getRoleSwitchData($user): array
-    {
-        if (!$user->hasMultipleRoles()) {
-            return [
-                'enabled' => false,
-                'roles' => [],
-                'activeRole' => null,
-            ];
-        }
-
-        $roles = $user->roles ?? [];
-        $activeRole = $user->getActiveRole();
-
-        return [
-            'enabled' => true,
-            'activeRole' => $activeRole->value,
-            'roles' => array_map(fn($role) => [
-                'value' => $role->value,
-                'label' => ucfirst($role->value),
-                'route' => $this->getRoleRoute($role),
-            ], $roles),
-        ];
-    }
-
-    /**
-     * Get the route name for a specific role
-     */
-    private function getRoleRoute(\App\Enums\UserRole $role): string
-    {
-        return match($role) {
-            \App\Enums\UserRole::Admin => 'dashboard',
-            \App\Enums\UserRole::Member => 'member.dashboard',
-            default => 'dashboard',
-        };
-    }
 }

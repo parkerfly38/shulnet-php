@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Invoice extends Model
 {
+    use Auditable;
+
     use HasFactory;
     protected $fillable = [
         'member_id',
@@ -197,5 +200,10 @@ class Invoice extends Model
             default:
                 return $date;
         }
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Invoice '.($this->invoice_number ?: '#'.$this->getKey());
     }
 }

@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AdminChatController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\RoleSwitchController;
+use App\Http\Controllers\ViewSwitchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,9 +27,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    // Role switching routes
-    Route::post('switch-role', [RoleSwitchController::class, 'switch'])->name('role.switch');
-    Route::get('available-roles', [RoleSwitchController::class, 'availableRoles'])->name('role.available');
+    // Admin / member view switching (staff users who also have a member portal)
+    Route::post('switch-view', [ViewSwitchController::class, 'switch'])->name('view.switch');
+    Route::get('available-views', [ViewSwitchController::class, 'availableViews'])->name('view.available');
     
     // Admin AI assistant
     Route::get('admin/chat', [AdminChatController::class, 'show'])->middleware('role:admin')->name('admin.chat.show');

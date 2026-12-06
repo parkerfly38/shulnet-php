@@ -10,11 +10,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BreadcrumbItem, Note, Member, User } from '@/types';
+import { DepartmentOption, DepartmentSelect, GENERAL_DEPARTMENT } from '@/components/notes/department';
 
 interface EditNoteProps {
     note: Note;
     members: Member[];
     users: User[];
+    departments: DepartmentOption[];
 }
 
 interface NoteFormData {
@@ -25,13 +27,14 @@ interface NoteFormData {
     label: string;
     added_by: string;
     visibility: string;
+    department: string;
     priority: string;
     member_care_alert: string;
     member_id: string;
     user_id: string;
 }
 
-export default function EditNote({ note, members, users }: EditNoteProps) {
+export default function EditNote({ note, members, users, departments }: EditNoteProps) {
     const { t } = useTranslation();
     const breadcrumbs: BreadcrumbItem[] = useMemo(() => [
         {
@@ -66,6 +69,7 @@ export default function EditNote({ note, members, users }: EditNoteProps) {
         label: note.label || '',
         added_by: note.added_by || '',
         visibility: note.visibility || 'Admin',
+        department: note.department || GENERAL_DEPARTMENT,
         priority: note.priority || 'Medium',
         member_care_alert: note.member_care_alert || '',
         member_id: note.member_id?.toString() || '',
@@ -176,6 +180,13 @@ export default function EditNote({ note, members, users }: EditNoteProps) {
                                         <p className="text-red-500 text-sm">{errors.visibility}</p>
                                     )}
                                 </div>
+
+                                <DepartmentSelect
+                                    value={data.department}
+                                    onChange={(value) => setData('department', value)}
+                                    departments={departments}
+                                    error={errors.department}
+                                />
 
                                 <div className="space-y-2">
                                     <Label htmlFor="member_care_alert">

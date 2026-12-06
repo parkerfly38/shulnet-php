@@ -32,9 +32,11 @@
         <h2>Monthly Yahrzeit Letters - {{ $hebrewMonth }}</h2>
         <p>This document contains {{ count($letters) }} letter(s) for the current Hebrew month.</p>
         <button onclick="window.print()">Print All Letters</button>
+        @include('yahrzeits.partials.envelope-controls')
         <button onclick="window.close()">Close</button>
     </div>
 
     @include('yahrzeits.partials.letter-pages')
+    @include('yahrzeits.partials.envelopes')
 </body>
 </html>

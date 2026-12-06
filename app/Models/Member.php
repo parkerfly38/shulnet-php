@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Member extends Model
 {
+    use Auditable;
+
+    /** Fields not recorded in the audit log. */
+    protected array $auditExclude = ['lastlogin', 'lastaction'];
+
     /** @use HasFactory<\Database\Factories\MemberFactory> */
     use HasFactory;
 
@@ -262,5 +268,10 @@ class Member extends Model
                 $query->whereNull('board_member.term_end_date')
                     ->orWhere('board_member.term_end_date', '>=', now()->toDateString());
             });
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Member '.trim($this->first_name.' '.$this->last_name);
     }
 }

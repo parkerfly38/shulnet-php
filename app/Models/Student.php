@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Student extends Model
 {
+    use Auditable;
+
+    /** Sensitive fields: the audit log notes the change but not the values. */
+    protected array $auditRedact = ['allergies', 'special_accomodations'];
+
     protected $fillable = [
         'last_name',
         'first_name',
@@ -49,5 +55,10 @@ class Student extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class, 'student_id');
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Student '.trim($this->first_name.' '.$this->last_name);
     }
 }

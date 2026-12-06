@@ -2,6 +2,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import React, { useMemo, useState } from 'react';
 import { Head, Link, router, usePage, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { RecordHistory } from '@/components/audit/record-history';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -514,6 +515,8 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                 </CardContent>
               </Card>
             )}
+
+            <RecordHistory type="invoice" id={invoice.id} />
           </div>
         </div>
       </div>

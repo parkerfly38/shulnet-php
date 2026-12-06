@@ -59,131 +59,162 @@ Route::middleware(['auth:sanctum'])->prefix('member')->group(function () {
 });
 
 // Admin API Routes
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
-    // Dashboard
-    Route::get('dashboard', [DashboardController::class, 'apiAdminDashboard'])->name('api.admin.dashboard');
+// Each feature area is gated by the `permission:` middleware; the Admin role passes every check.
+Route::middleware(['auth:sanctum', 'permission'])->prefix('admin')->group(function () {
+    // Member lookup used by the members, gabbai honors and seating pages
+    Route::get('members/search', [MemberController::class, 'search'])
+        ->middleware('permission:members,gabbai,seating')
+        ->name('api.admin.members.search');
 
-    // User Management
-    Route::put('users/{user}/roles', [UserController::class, 'updateRoles'])->name('api.admin.users.roles.update');
-    Route::post('users/{user}/set-default-admin', [UserController::class, 'setDefaultAdmin'])->name('api.admin.users.set-default-admin');
+    Route::middleware('permission:members')->group(function () {
+        // Dashboard
+        Route::get('dashboard', [DashboardController::class, 'apiAdminDashboard'])->name('api.admin.dashboard');
+    });
 
-    // Members CRUD
-    Route::get('members', [MemberController::class, 'apiIndex'])->name('api.admin.members.index');
-    Route::post('members', [MemberController::class, 'apiStore'])->name('api.admin.members.store');
-    Route::get('members/search', [MemberController::class, 'search'])->name('api.admin.members.search');
-    Route::get('members/email/{email}', [MemberController::class, 'findByEmail'])->name('api.members.find-by-email');
-    Route::get('members/{member}', [MemberController::class, 'apiShow'])->name('api.admin.members.show');
-    Route::put('members/{member}', [MemberController::class, 'apiUpdate'])->name('api.admin.members.update');
-    Route::patch('members/{member}', [MemberController::class, 'apiUpdate'])->name('api.admin.members.patch');
-    Route::delete('members/{member}', [MemberController::class, 'apiDestroy'])->name('api.admin.members.destroy');
+    Route::middleware('permission:users')->group(function () {
+        // User Management
+        Route::put('users/{user}/roles', [UserController::class, 'updateRoles'])->name('api.admin.users.roles.update');
+        Route::post('users/{user}/set-default-admin', [UserController::class, 'setDefaultAdmin'])->name('api.admin.users.set-default-admin');
+    });
 
-    // Invoices CRUD
-    Route::get('invoices', [InvoiceController::class, 'apiIndex'])->name('api.admin.invoices.index');
-    Route::post('invoices', [InvoiceController::class, 'apiStore'])->name('api.admin.invoices.store');
-    Route::get('invoices/{invoice}', [InvoiceController::class, 'apiShow'])->name('api.admin.invoices.show');
-    Route::put('invoices/{invoice}', [InvoiceController::class, 'apiUpdate'])->name('api.admin.invoices.update');
-    Route::patch('invoices/{invoice}', [InvoiceController::class, 'apiUpdate'])->name('api.admin.invoices.patch');
-    Route::delete('invoices/{invoice}', [InvoiceController::class, 'apiDestroy'])->name('api.admin.invoices.destroy');
+    Route::middleware('permission:members')->group(function () {
+        // Members CRUD
+        Route::get('members', [MemberController::class, 'apiIndex'])->name('api.admin.members.index');
+        Route::post('members', [MemberController::class, 'apiStore'])->name('api.admin.members.store');
+        Route::get('members/email/{email}', [MemberController::class, 'findByEmail'])->name('api.members.find-by-email');
+        Route::get('members/{member}', [MemberController::class, 'apiShow'])->name('api.admin.members.show');
+        Route::put('members/{member}', [MemberController::class, 'apiUpdate'])->name('api.admin.members.update');
+        Route::patch('members/{member}', [MemberController::class, 'apiUpdate'])->name('api.admin.members.patch');
+        Route::delete('members/{member}', [MemberController::class, 'apiDestroy'])->name('api.admin.members.destroy');
+    });
 
-    // Notes CRUD
-    Route::get('notes', [NoteController::class, 'apiIndex'])->name('api.admin.notes.index');
-    Route::post('notes', [NoteController::class, 'apiStore'])->name('api.admin.notes.store');
-    Route::get('notes/{note}', [NoteController::class, 'apiShow'])->name('api.admin.notes.show');
-    Route::put('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.update');
-    Route::patch('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.patch');
-    Route::delete('notes/{note}', [NoteController::class, 'apiDestroy'])->name('api.admin.notes.destroy');
+    Route::middleware('permission:finance')->group(function () {
+        // Invoices CRUD
+        Route::get('invoices', [InvoiceController::class, 'apiIndex'])->name('api.admin.invoices.index');
+        Route::post('invoices', [InvoiceController::class, 'apiStore'])->name('api.admin.invoices.store');
+        Route::get('invoices/{invoice}', [InvoiceController::class, 'apiShow'])->name('api.admin.invoices.show');
+        Route::put('invoices/{invoice}', [InvoiceController::class, 'apiUpdate'])->name('api.admin.invoices.update');
+        Route::patch('invoices/{invoice}', [InvoiceController::class, 'apiUpdate'])->name('api.admin.invoices.patch');
+        Route::delete('invoices/{invoice}', [InvoiceController::class, 'apiDestroy'])->name('api.admin.invoices.destroy');
+    });
 
-    // HTML Pages CRUD
-    Route::get('html-pages', [HtmlPageController::class, 'apiIndex'])->name('api.admin.html-pages.index');
-    Route::post('html-pages', [HtmlPageController::class, 'apiStore'])->name('api.admin.html-pages.store');
-    Route::get('html-pages/{htmlPage}', [HtmlPageController::class, 'apiShow'])->name('api.admin.html-pages.show');
-    Route::put('html-pages/{htmlPage}', [HtmlPageController::class, 'apiUpdate'])->name('api.admin.html-pages.update');
-    Route::patch('html-pages/{htmlPage}', [HtmlPageController::class, 'apiUpdate'])->name('api.admin.html-pages.patch');
-    Route::delete('html-pages/{htmlPage}', [HtmlPageController::class, 'apiDestroy'])->name('api.admin.html-pages.destroy');
+    Route::middleware('permission:notes')->group(function () {
+        // Notes CRUD
+        Route::get('notes', [NoteController::class, 'apiIndex'])->name('api.admin.notes.index');
+        Route::post('notes', [NoteController::class, 'apiStore'])->name('api.admin.notes.store');
+        Route::get('notes/{note}', [NoteController::class, 'apiShow'])->name('api.admin.notes.show')->middleware('audit:viewed,Note');
+        Route::put('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.update');
+        Route::patch('notes/{note}', [NoteController::class, 'apiUpdate'])->name('api.admin.notes.patch');
+        Route::delete('notes/{note}', [NoteController::class, 'apiDestroy'])->name('api.admin.notes.destroy');
+    });
 
-    // Calendars CRUD
-    Route::get('calendars', [CalendarController::class, 'apiIndex'])->name('api.admin.calendars.index');
-    Route::post('calendars', [CalendarController::class, 'apiStore'])->name('api.admin.calendars.store');
-    Route::get('calendars/{calendar}', [CalendarController::class, 'apiShow'])->name('api.admin.calendars.show');
-    Route::put('calendars/{calendar}', [CalendarController::class, 'apiUpdate'])->name('api.admin.calendars.update');
-    Route::patch('calendars/{calendar}', [CalendarController::class, 'apiUpdate'])->name('api.admin.calendars.patch');
-    Route::delete('calendars/{calendar}', [CalendarController::class, 'apiDestroy'])->name('api.admin.calendars.destroy');
+    Route::middleware('permission:content')->group(function () {
+        // HTML Pages CRUD
+        Route::get('html-pages', [HtmlPageController::class, 'apiIndex'])->name('api.admin.html-pages.index');
+        Route::post('html-pages', [HtmlPageController::class, 'apiStore'])->name('api.admin.html-pages.store');
+        Route::get('html-pages/{htmlPage}', [HtmlPageController::class, 'apiShow'])->name('api.admin.html-pages.show');
+        Route::put('html-pages/{htmlPage}', [HtmlPageController::class, 'apiUpdate'])->name('api.admin.html-pages.update');
+        Route::patch('html-pages/{htmlPage}', [HtmlPageController::class, 'apiUpdate'])->name('api.admin.html-pages.patch');
+        Route::delete('html-pages/{htmlPage}', [HtmlPageController::class, 'apiDestroy'])->name('api.admin.html-pages.destroy');
+    });
 
-    // Events CRUD
-    Route::get('events', [EventController::class, 'apiIndex'])->name('api.admin.events.index');
-    Route::post('events', [EventController::class, 'apiStore'])->name('api.admin.events.store');
-    Route::get('events/upcoming', [EventController::class, 'upcoming'])->name('api.events.upcoming');
-    Route::get('events/{event}', [EventController::class, 'apiShow'])->name('api.admin.events.show');
-    Route::put('events/{event}', [EventController::class, 'apiUpdate'])->name('api.admin.events.update');
-    Route::patch('events/{event}', [EventController::class, 'apiUpdate'])->name('api.admin.events.patch');
-    Route::delete('events/{event}', [EventController::class, 'apiDestroy'])->name('api.admin.events.destroy');
+    Route::middleware('permission:events')->group(function () {
+        // Calendars CRUD
+        Route::get('calendars', [CalendarController::class, 'apiIndex'])->name('api.admin.calendars.index');
+        Route::post('calendars', [CalendarController::class, 'apiStore'])->name('api.admin.calendars.store');
+        Route::get('calendars/{calendar}', [CalendarController::class, 'apiShow'])->name('api.admin.calendars.show');
+        Route::put('calendars/{calendar}', [CalendarController::class, 'apiUpdate'])->name('api.admin.calendars.update');
+        Route::patch('calendars/{calendar}', [CalendarController::class, 'apiUpdate'])->name('api.admin.calendars.patch');
+        Route::delete('calendars/{calendar}', [CalendarController::class, 'apiDestroy'])->name('api.admin.calendars.destroy');
 
-    // Event RSVPs
-    Route::apiResource('event-rsvps', EventRSVPController::class);
+        // Events CRUD
+        Route::get('events', [EventController::class, 'apiIndex'])->name('api.admin.events.index');
+        Route::post('events', [EventController::class, 'apiStore'])->name('api.admin.events.store');
+        Route::get('events/upcoming', [EventController::class, 'upcoming'])->name('api.events.upcoming');
+        Route::get('events/{event}', [EventController::class, 'apiShow'])->name('api.admin.events.show');
+        Route::put('events/{event}', [EventController::class, 'apiUpdate'])->name('api.admin.events.update');
+        Route::patch('events/{event}', [EventController::class, 'apiUpdate'])->name('api.admin.events.patch');
+        Route::delete('events/{event}', [EventController::class, 'apiDestroy'])->name('api.admin.events.destroy');
 
-    // Yahrzeits
-    Route::get('yahrzeits/search', [YahrzeitController::class, 'search'])->name('api.admin.yahrzeits.search');
+        // Event RSVPs
+        Route::apiResource('event-rsvps', EventRSVPController::class);
+    });
 
-    // Gabbai
-    Route::get('gabbai/anniversaries', [GabbaiController::class, 'anniversaries'])->name('api.admin.gabbai.anniversaries');
-    Route::get('gabbai/pledges', [GabbaiController::class, 'pledges'])->name('api.admin.gabbai.pledges');
-    Route::get('gabbai/assignments', [GabbaiController::class, 'assignments'])->name('api.admin.gabbai.assignments');
-    Route::post('gabbai/assignments', [GabbaiController::class, 'saveAssignments'])->name('api.admin.gabbai.assignments.save');
-    Route::post('gabbai/reminders', [GabbaiController::class, 'sendReminders'])->name('api.admin.gabbai.reminders.send');
-    Route::get('gabbai/config', [GabbaiController::class, 'config'])->name('api.admin.gabbai.config');
+    Route::middleware('permission:yahrzeits,gabbai')->group(function () {
+        // Yahrzeits
+        Route::get('yahrzeits/search', [YahrzeitController::class, 'search'])->name('api.admin.yahrzeits.search');
+    });
 
-    // School Resources
-    Route::apiResource('attendances', \App\Http\Controllers\AttendanceController::class);
-    Route::apiResource('class-definitions', \App\Http\Controllers\ClassDefinitionController::class);
-    Route::apiResource('class-grades', \App\Http\Controllers\ClassGradeController::class);
-    Route::apiResource('exams', \App\Http\Controllers\ExamController::class);
-    Route::apiResource('exam-grades', \App\Http\Controllers\ExamGradeController::class);
-    Route::apiResource('parents', \App\Http\Controllers\ParentModelController::class);
-    Route::apiResource('students', \App\Http\Controllers\StudentController::class);
-    Route::apiResource('subjects', \App\Http\Controllers\SubjectController::class);
-    Route::apiResource('subject-grades', \App\Http\Controllers\SubjectGradeController::class);
-    Route::apiResource('teachers', \App\Http\Controllers\TeacherController::class);
+    Route::middleware('permission:gabbai')->group(function () {
+        // Gabbai
+        Route::get('gabbai/anniversaries', [GabbaiController::class, 'anniversaries'])->name('api.admin.gabbai.anniversaries');
+        Route::get('gabbai/pledges', [GabbaiController::class, 'pledges'])->name('api.admin.gabbai.pledges');
+        Route::get('gabbai/assignments', [GabbaiController::class, 'assignments'])->name('api.admin.gabbai.assignments');
+        Route::post('gabbai/assignments', [GabbaiController::class, 'saveAssignments'])->name('api.admin.gabbai.assignments.save');
+        Route::post('gabbai/reminders', [GabbaiController::class, 'sendReminders'])->name('api.admin.gabbai.reminders.send');
+        Route::get('gabbai/config', [GabbaiController::class, 'config'])->name('api.admin.gabbai.config');
+    });
 
-    // Leadership Management
-    Route::apiResource('boards', BoardController::class)->names([
-        'index' => 'api.boards.index',
-        'store' => 'api.boards.store',
-        'show' => 'api.boards.show',
-        'update' => 'api.boards.update',
-        'destroy' => 'api.boards.destroy',
-    ]);
-    Route::apiResource('committees', CommitteeController::class)->names([
-        'index' => 'api.committees.index',
-        'store' => 'api.committees.store',
-        'show' => 'api.committees.show',
-        'update' => 'api.committees.update',
-        'destroy' => 'api.committees.destroy',
-    ]);
-    Route::apiResource('meetings', MeetingController::class)->names([
-        'index' => 'api.meetings.index',
-        'store' => 'api.meetings.store',
-        'show' => 'api.meetings.show',
-        'update' => 'api.meetings.update',
-        'destroy' => 'api.meetings.destroy',
-    ]);
+    Route::middleware('permission:school')->group(function () {
+        // School Resources
+        Route::apiResource('attendances', \App\Http\Controllers\AttendanceController::class);
+        Route::apiResource('class-definitions', \App\Http\Controllers\ClassDefinitionController::class);
+        Route::apiResource('class-grades', \App\Http\Controllers\ClassGradeController::class);
+        Route::apiResource('exams', \App\Http\Controllers\ExamController::class);
+        Route::apiResource('exam-grades', \App\Http\Controllers\ExamGradeController::class);
+        Route::apiResource('parents', \App\Http\Controllers\ParentModelController::class);
+        Route::apiResource('students', \App\Http\Controllers\StudentController::class)->middlewareFor('show', 'audit:viewed,Student record');
+        Route::apiResource('subjects', \App\Http\Controllers\SubjectController::class);
+        Route::apiResource('subject-grades', \App\Http\Controllers\SubjectGradeController::class);
+        Route::apiResource('teachers', \App\Http\Controllers\TeacherController::class);
+    });
 
-    // Banner Management
-    Route::get('banners/push-notifications', [BannerController::class, 'apiGetPushNotificationBanners'])->name('api.banners.push-notifications');
-    Route::post('banners/{banner}/push-notification-sent', [BannerController::class, 'apiMarkPushNotificationSent'])->name('api.banners.push-notification-sent');
-    Route::get('banners/{banner}/statistics', [BannerController::class, 'apiGetStatistics'])->name('api.banners.statistics');
+    Route::middleware('permission:leadership')->group(function () {
+        // Leadership Management
+        Route::apiResource('boards', BoardController::class)->names([
+            'index' => 'api.boards.index',
+            'store' => 'api.boards.store',
+            'show' => 'api.boards.show',
+            'update' => 'api.boards.update',
+            'destroy' => 'api.boards.destroy',
+        ]);
+        Route::apiResource('committees', CommitteeController::class)->names([
+            'index' => 'api.committees.index',
+            'store' => 'api.committees.store',
+            'show' => 'api.committees.show',
+            'update' => 'api.committees.update',
+            'destroy' => 'api.committees.destroy',
+        ]);
+        Route::apiResource('meetings', MeetingController::class)->names([
+            'index' => 'api.meetings.index',
+            'store' => 'api.meetings.store',
+            'show' => 'api.meetings.show',
+            'update' => 'api.meetings.update',
+            'destroy' => 'api.meetings.destroy',
+        ]);
+    });
 
-    // Email Records
-    Route::post('emails/record', [EmailRecordController::class, 'store'])->name('api.emails.record');
+    Route::middleware('permission:banners')->group(function () {
+        // Banner Management
+        Route::get('banners/push-notifications', [BannerController::class, 'apiGetPushNotificationBanners'])->name('api.banners.push-notifications');
+        Route::post('banners/{banner}/push-notification-sent', [BannerController::class, 'apiMarkPushNotificationSent'])->name('api.banners.push-notification-sent');
+        Route::get('banners/{banner}/statistics', [BannerController::class, 'apiGetStatistics'])->name('api.banners.statistics');
+    });
+
+    Route::middleware('permission:campaigns')->group(function () {
+        // Email Records
+        Route::post('emails/record', [EmailRecordController::class, 'store'])->name('api.emails.record');
+    });
 });
 
-// School Dashboard API (admin and teacher roles)
-Route::middleware(['auth:sanctum', 'role:admin,teacher'])->prefix('school')->group(function () {
+// School Dashboard API (admin, school admin and teacher roles)
+Route::middleware(['auth:sanctum', 'role:admin,school_admin,teacher'])->prefix('school')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'apiSchoolDashboard'])->name('api.school.dashboard');
 
     // Students
     Route::get('students', [\App\Http\Controllers\StudentController::class, 'index'])->name('api.school.students.index');
     Route::post('students', [\App\Http\Controllers\StudentController::class, 'store'])->name('api.school.students.store');
-    Route::get('students/{id}', [\App\Http\Controllers\StudentController::class, 'show'])->name('api.school.students.show');
+    Route::get('students/{id}', [\App\Http\Controllers\StudentController::class, 'show'])->name('api.school.students.show')->middleware('audit:viewed,Student record');
     Route::put('students/{id}', [\App\Http\Controllers\StudentController::class, 'update'])->name('api.school.students.update');
     Route::delete('students/{id}', [\App\Http\Controllers\StudentController::class, 'destroy'])->name('api.school.students.destroy');
     

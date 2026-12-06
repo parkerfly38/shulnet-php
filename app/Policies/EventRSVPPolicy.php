@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\EventRSVP;
 use App\Models\User;
 
@@ -12,7 +13,7 @@ class EventRSVPPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -20,7 +21,7 @@ class EventRSVPPolicy
      */
     public function view(User $user, EventRSVP $eventRSVP): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -28,7 +29,7 @@ class EventRSVPPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -36,7 +37,7 @@ class EventRSVPPolicy
      */
     public function update(User $user, EventRSVP $eventRSVP): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -44,7 +45,7 @@ class EventRSVPPolicy
      */
     public function delete(User $user, EventRSVP $eventRSVP): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -52,7 +53,7 @@ class EventRSVPPolicy
      */
     public function restore(User $user, EventRSVP $eventRSVP): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 
     /**
@@ -60,6 +61,6 @@ class EventRSVPPolicy
      */
     public function forceDelete(User $user, EventRSVP $eventRSVP): bool
     {
-        return $user->hasRole('admin');
+        return $user->hasPermission(Permission::Events);
     }
 }
