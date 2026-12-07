@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Gravesite extends Model
 {
+    use Auditable;
+
     /** @use HasFactory<\Database\Factories\GravesiteFactory> */
     use HasFactory;
 
@@ -104,5 +107,10 @@ class Gravesite extends Model
         ]);
 
         return implode(', ', $parts);
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Gravesite '.implode('-', array_filter([$this->section, $this->row, $this->plot_number]));
     }
 }

@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
+    use Auditable;
+
+    /** Sensitive fields: the audit log notes the change but not the values. */
+    protected array $auditRedact = ['payment_details'];
+
     use HasFactory;
     protected $fillable = [
         'invoice_id',
@@ -33,5 +39,10 @@ class Payment extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Payment #'.$this->getKey().' on invoice #'.$this->invoice_id;
     }
 }

@@ -31,6 +31,13 @@ class YahrzeitLetterService
             $field('member_first_name', 'Recipient First Name', 'First name of the family member'),
             $field('member_last_name', 'Recipient Last Name', 'Last name of the family member'),
             $field('member_full_name', 'Recipient Full Name', 'Full name of the family member'),
+            $field('member_address_line_1', 'Recipient Address Line 1', 'First line of the family member mailing address'),
+            $field('member_address_line_2', 'Recipient Address Line 2', 'Second line of the family member mailing address'),
+            $field('member_city', 'Recipient City', 'City of the family member mailing address'),
+            $field('member_state', 'Recipient State', 'State or province of the family member mailing address'),
+            $field('member_zip', 'Recipient ZIP / Postal Code', 'ZIP or postal code of the family member mailing address'),
+            $field('member_country', 'Recipient Country', 'Country of the family member mailing address'),
+            $field('member_city_state_zip', 'Recipient City, State, ZIP', 'Formatted city, state, and ZIP line of the family member mailing address'),
             $field('relationship', 'Relationship', 'How the deceased was related to the recipient, e.g. father'),
             $field('deceased_name', 'Deceased Name', 'Name of the person being remembered'),
             $field('deceased_hebrew_name', 'Deceased Hebrew Name', 'Hebrew name, if recorded'),
@@ -69,6 +76,13 @@ class YahrzeitLetterService
             'member_first_name' => $member->first_name ?? $recipientName,
             'member_last_name' => $member->last_name ?? '',
             'member_full_name' => $member ? trim("{$member->first_name} {$member->last_name}") : $recipientName,
+            'member_address_line_1' => $member?->address_line_1,
+            'member_address_line_2' => $member?->address_line_2,
+            'member_city' => $member?->city,
+            'member_state' => $member?->state,
+            'member_zip' => $member?->zip,
+            'member_country' => $member?->country,
+            'member_city_state_zip' => $this->formatCityStateZip($member),
             'relationship' => strtolower($member?->pivot?->relationship ?? ''),
             'deceased_name' => $yahrzeit->name,
             'deceased_hebrew_name' => $yahrzeit->hebrew_name,
@@ -83,5 +97,13 @@ class YahrzeitLetterService
         return array_map(fn ($value) => e((string) $value), $values) + [
             'notes' => nl2br(e((string) $yahrzeit->notes)),
         ];
+    }
+
+    public function formatCityStateZip(?Member $member): string
+    {
+        $cityState = implode(', ', array_filter([$member?->city, $member?->state]));
+        $zip = trim((string) ($member?->zip ?? ''));
+
+        return trim($cityState.($zip !== '' ? " {$zip}" : ''));
     }
 }

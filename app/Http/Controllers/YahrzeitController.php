@@ -8,6 +8,7 @@ use App\Mail\YahrzeitReminderMail;
 use App\Models\Member;
 use App\Models\Yahrzeit;
 use App\Services\HebrewCalendarService;
+use App\Services\SettingsService;
 use App\Services\YahrzeitLetterService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -417,7 +418,7 @@ class YahrzeitController extends Controller
     /**
      * Print yahrzeit reminder letter
      */
-    public function printReminder(Yahrzeit $yahrzeit, Request $request, YahrzeitLetterService $letters)
+    public function printReminder(Yahrzeit $yahrzeit, Request $request, YahrzeitLetterService $letters, SettingsService $settings)
     {
         $validated = $request->validate([
             'member_ids' => 'required|string',
@@ -436,6 +437,9 @@ class YahrzeitController extends Controller
             'letters' => $yahrzeit->members->map(fn (Member $member) => $letters->render(
                 $yahrzeit, $validated['gregorian_date'], "{$member->first_name} {$member->last_name}", $member
             )),
+            'envelopeRecipients' => $yahrzeit->members,
+            'letterService' => $letters,
+            'organizationName' => $settings->organizationName(),
         ]);
     }
 
@@ -552,7 +556,7 @@ class YahrzeitController extends Controller
     /**
      * Print monthly yahrzeit letters (all in one PDF)
      */
-    public function printMonthlyLetters(Request $request, YahrzeitLetterService $letters)
+    public function printMonthlyLetters(Request $request, YahrzeitLetterService $letters, SettingsService $settings)
     {
         $validated = $request->validate([
             'yahrzeit_ids' => 'required|array',
@@ -572,18 +576,23 @@ class YahrzeitController extends Controller
 
         // One letter per family member
         $rendered = [];
+        $recipients = [];
 
         foreach ($yahrzeits as $yahrzeit) {
             $gregorianDate = $this->gregorianDateThisYear($yahrzeit);
 
             foreach ($yahrzeit->members as $member) {
                 $rendered[] = $letters->render($yahrzeit, $gregorianDate, "{$member->first_name} {$member->last_name}", $member);
+                $recipients[] = $member;
             }
         }
 
         return view('yahrzeits.print-monthly-letters', [
             'letters' => $rendered,
             'hebrewMonth' => $selectedMonth,
+            'envelopeRecipients' => collect($recipients),
+            'letterService' => $letters,
+            'organizationName' => $settings->organizationName(),
         ]);
     }
 

@@ -2,6 +2,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import React, { useMemo } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { RecordHistory } from '@/components/audit/record-history';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Edit, Trash2, MapPin, User, Plus } from 'lucide-react';
@@ -292,6 +293,8 @@ export default function DeedsShow({ deed }: Readonly<Props>) {
                 </div>
               </div>
             </div>
+
+            <RecordHistory type="deed" id={deed.id} />
           </div>
         </div>
       </div>

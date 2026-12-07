@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { FileText, Calendar, CalendarPlus, Clock, Edit, Trash2, User, Tag, AlertTriangle, CheckCircle, Heart } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
+import { DepartmentBadge } from '@/components/notes/department';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BreadcrumbItem, Note } from '@/types';
 
@@ -216,10 +217,11 @@ export default function NoteShow({ note }: NoteShowProps) {
                                 <Tag className="h-4 w-4 text-gray-400" />
                                 <div className="ms-2">
                                     <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Visibility')}</p>
-                                    <div className="flex items-center mt-1">
+                                    <div className="flex items-center gap-1 mt-1">
                                         <Badge variant="outline">
                                             {note.visibility}
                                         </Badge>
+                                        <DepartmentBadge department={note.department} showGeneral />
                                     </div>
                                 </div>
                             </div>
@@ -403,6 +405,15 @@ export default function NoteShow({ note }: NoteShowProps) {
                                             {t('Label')}
                                         </p>
                                         <Badge variant="outline">{note.label}</Badge>
+                                    </div>
+                                )}
+
+                                {note.creator && (
+                                    <div>
+                                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                                            {t('Created By')}
+                                        </p>
+                                        <p className="text-sm">{note.creator.name}</p>
                                     </div>
                                 )}
 

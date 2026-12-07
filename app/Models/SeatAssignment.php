@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SeatAssignment extends Model
 {
+    use Auditable;
+
     public const STATUS_RENEWAL = 'renewal';
 
     public const STATUS_RESERVED = 'reserved';

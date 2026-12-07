@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
@@ -9,6 +10,11 @@ use Illuminate\Support\Facades\Log;
 
 class EmailSetting extends Model
 {
+    use Auditable;
+
+    /** Sensitive fields: the audit log notes the change but not the values. */
+    protected array $auditRedact = ['value'];
+
     protected $fillable = [
         'key',
         'value',
@@ -172,5 +178,10 @@ class EmailSetting extends Model
             default:
                 throw new \Exception('Invalid email provider: ' . $provider);
         }
+    }
+
+    public function auditLabel(): string
+    {
+        return 'Email setting '.$this->key;
     }
 }

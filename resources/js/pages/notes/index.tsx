@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { DepartmentBadge } from '@/components/notes/department';
 import { Plus, Search, Edit, Trash2, Eye, Calendar, CalendarPlus, FileText, AlertTriangle, CheckCircle, Clock, AlertCircle, Heart } from 'lucide-react';
 import { type Note, type BreadcrumbItem } from '@/types';
 
@@ -260,11 +261,14 @@ export default function NotesIndex({notes, stats, filters}: Readonly<Props>) {
                               {note.note_text}
                             </div>
                           )}
-                          {note.label && (
-                            <div className="mt-1">
-                              <Badge variant="outline" className="text-xs">
-                                {note.label}
-                              </Badge>
+                          {(note.label || note.department) && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              <DepartmentBadge department={note.department} />
+                              {note.label && (
+                                <Badge variant="outline" className="text-xs">
+                                  {note.label}
+                                </Badge>
+                              )}
                             </div>
                           )}
                           {note.member_care_alert && (

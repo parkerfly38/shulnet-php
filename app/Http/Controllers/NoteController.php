@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NoteDepartment;
 use App\Http\Requests\StoreNoteRequest;
 use App\Http\Requests\UpdateNoteRequest;
 use App\Models\Member;
 use App\Models\Note;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Carbon\Carbon;
 use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 #[Group('Synagogue Management')]
 class NoteController extends Controller
@@ -23,15 +28,17 @@ class NoteController extends Controller
         $assigned = $request->get('assigned');
         $perPage = $request->get('per_page', 15);
 
-        $query = Note::query()
+        $visible = Note::query()->visibleTo($request->user());
+
+        $query = (clone $visible)
             ->with(['member', 'user'])
             ->select([
                 'id', 'item_scope', 'name',
                 'deadline_date', 'completed_date',
                 'seen_date', 'note_text', 'added_by',
-                'label', 'visibility', 'priority',
+                'label', 'visibility', 'department', 'priority',
                 'member_care_alert',
-                'member_id', 'user_id',
+                'member_id', 'user_id', 'created_by',
                 'created_at', 'updated_at',
             ])->orderBy('created_at', 'desc');
 
@@ -46,15 +53,15 @@ class NoteController extends Controller
 
         $notes = $query->paginate($perPage);
 
-        // Calculate note statistics
+        // Statistics cover only the notes this user may see
         $stats = [
-            'total' => Note::count(),
-            'high_priority' => Note::where('priority', 'High')->count(),
-            'medium_priority' => Note::where('priority', 'Medium')->count(),
-            'low_priority' => Note::where('priority', 'Low')->count(),
-            'completed' => Note::whereNotNull('completed_date')->count(),
-            'pending' => Note::whereNull('completed_date')->count(),
-            'overdue' => Note::whereNull('completed_date')
+            'total' => (clone $visible)->count(),
+            'high_priority' => (clone $visible)->where('priority', 'High')->count(),
+            'medium_priority' => (clone $visible)->where('priority', 'Medium')->count(),
+            'low_priority' => (clone $visible)->where('priority', 'Low')->count(),
+            'completed' => (clone $visible)->whereNotNull('completed_date')->count(),
+            'pending' => (clone $visible)->whereNull('completed_date')->count(),
+            'overdue' => (clone $visible)->whereNull('completed_date')
                 ->whereNotNull('deadline_date')
                 ->where('deadline_date', '<', now())
                 ->count(),
@@ -86,6 +93,8 @@ class NoteController extends Controller
         return Inertia::render('notes/create', [
             'members' => $members,
             'users' => $users,
+            'departments' => NoteDepartment::options(),
+            'defaultDepartment' => NoteDepartment::defaultFor(auth()->user())?->value ?? 'general',
         ]);
     }
 
@@ -102,13 +111,14 @@ class NoteController extends Controller
             'label' => 'nullable|string|max:255',
             'added_by' => 'nullable|string|max:255',
             'visibility' => 'required|in:Member,Admin,Broadcast',
+            'department' => $this->departmentRule(),
             'priority' => 'required|in:Low,Medium,High',
             'member_care_alert' => 'nullable|string|in:hospitalized,mourning,immediate_follow_up,other_emergency',
             'member_id' => 'nullable|exists:members,id',
             'user_id' => 'nullable|exists:users,id',
         ]);
 
-        Note::create($validated);
+        Note::create($this->withDepartment($validated, creating: true));
 
         return redirect('/admin/notes')
             ->with('success', 'Note created successfully.');
@@ -119,7 +129,9 @@ class NoteController extends Controller
      */
     public function show(Note $note)
     {
-        $note->load(['member', 'user']);
+        Gate::authorize('view', $note);
+
+        $note->load(['member', 'user', 'creator:id,name']);
 
         // Mark as seen if assigned to current user and not already seen
         if ($note->user_id === auth()->id() && ! $note->seen_date) {
@@ -136,6 +148,8 @@ class NoteController extends Controller
      */
     public function edit(Note $note)
     {
+        Gate::authorize('update', $note);
+
         $note->load(['member', 'user']);
 
         $members = Member::select('id', 'first_name', 'last_name', 'email')
@@ -150,6 +164,7 @@ class NoteController extends Controller
             'note' => $note,
             'members' => $members,
             'users' => $users,
+            'departments' => NoteDepartment::options(),
         ]);
     }
 
@@ -167,6 +182,7 @@ class NoteController extends Controller
             'label' => 'nullable|string|max:255',
             'added_by' => 'nullable|string|max:255',
             'visibility' => 'required|in:Member,Admin,Broadcast',
+            'department' => $this->departmentRule(),
             'priority' => 'required|in:Low,Medium,High',
             'member_care_alert' => 'nullable|string|in:hospitalized,mourning,immediate_follow_up,other_emergency',
             'member_id' => 'nullable|exists:members,id',
@@ -175,13 +191,13 @@ class NoteController extends Controller
 
         // Convert ISO datetime strings to MySQL format
         if (isset($validated['completed_date'])) {
-            $validated['completed_date'] = \Carbon\Carbon::parse($validated['completed_date'])->format('Y-m-d H:i:s');
+            $validated['completed_date'] = Carbon::parse($validated['completed_date'])->format('Y-m-d H:i:s');
         }
         if (isset($validated['deadline_date'])) {
-            $validated['deadline_date'] = \Carbon\Carbon::parse($validated['deadline_date'])->format('Y-m-d H:i:s');
+            $validated['deadline_date'] = Carbon::parse($validated['deadline_date'])->format('Y-m-d H:i:s');
         }
 
-        $note->update($validated);
+        $note->update($this->withDepartment($validated));
 
         return redirect('/admin/notes')
             ->with('success', 'Note updated successfully.');
@@ -192,6 +208,8 @@ class NoteController extends Controller
      */
     public function destroy(Note $note)
     {
+        Gate::authorize('delete', $note);
+
         $note->delete();
 
         return redirect('/admin/notes')
@@ -218,12 +236,14 @@ class NoteController extends Controller
      */
     public function downloadICS(Note $note)
     {
+        Gate::authorize('view', $note);
+
         if (! $note->deadline_date) {
             return redirect()->back()
                 ->with('error', 'Note has no deadline to export.');
         }
 
-        $deadline = \Carbon\Carbon::parse($note->deadline_date);
+        $deadline = Carbon::parse($note->deadline_date);
 
         // Generate ICS content
         $ics = "BEGIN:VCALENDAR\r\n";
@@ -247,11 +267,34 @@ class NoteController extends Controller
         $ics .= "END:VEVENT\r\n";
         $ics .= "END:VCALENDAR\r\n";
 
-        $filename = \Illuminate\Support\Str::slug($note->name).'.ics';
+        $filename = Str::slug($note->name).'.ics';
 
         return response($ics, 200)
             ->header('Content-Type', 'text/calendar; charset=utf-8')
             ->header('Content-Disposition', 'attachment; filename="'.$filename.'"');
+    }
+
+    /**
+     * A department value, or "general" (or null) for a general synagogue note.
+     */
+    private function departmentRule(): array
+    {
+        return ['nullable', Rule::in([...NoteDepartment::values(), 'general'])];
+    }
+
+    /**
+     * Normalise the submitted department. A new note with no department given
+     * defaults to its author's department (see NoteDepartment::defaultFor).
+     */
+    private function withDepartment(array $validated, bool $creating = false): array
+    {
+        if (array_key_exists('department', $validated)) {
+            $validated['department'] = $validated['department'] === 'general' ? null : $validated['department'];
+        } elseif ($creating) {
+            $validated['department'] = NoteDepartment::defaultFor(auth()->user())?->value;
+        }
+
+        return $validated;
     }
 
     /**
@@ -280,9 +323,11 @@ class NoteController extends Controller
         $assigned = $request->get('assigned');
         $priority = $request->get('priority');
         $visibility = $request->get('visibility');
+        $department = $request->get('department');
         $perPage = $request->get('per_page', 15);
 
         $query = Note::query()
+            ->visibleTo($request->user())
             ->with(['member', 'user'])
             ->orderBy('created_at', 'desc');
 
@@ -305,6 +350,12 @@ class NoteController extends Controller
             $query->where('visibility', $visibility);
         }
 
+        if ($department === 'general') {
+            $query->whereNull('department');
+        } elseif ($department) {
+            $query->where('department', $department);
+        }
+
         $notes = $query->paginate($perPage);
 
         return response()->json($notes);
@@ -319,6 +370,8 @@ class NoteController extends Controller
      */
     public function apiShow(Note $note)
     {
+        Gate::authorize('view', $note);
+
         $note->load(['member', 'user']);
 
         return response()->json([
@@ -335,6 +388,8 @@ class NoteController extends Controller
      */
     public function apiStore(Request $request)
     {
+        Gate::authorize('create', Note::class);
+
         $validated = $request->validate([
             'item_scope' => 'required|in:User,Member,Contact',
             'name' => 'required|string|max:255',
@@ -343,12 +398,13 @@ class NoteController extends Controller
             'label' => 'nullable|string|max:255',
             'added_by' => 'nullable|string|max:255',
             'visibility' => 'required|in:Member,Admin,Broadcast',
+            'department' => $this->departmentRule(),
             'priority' => 'required|in:Low,Medium,High',
             'member_id' => 'nullable|exists:members,id',
             'user_id' => 'nullable|exists:users,id',
         ]);
 
-        $note = Note::create($validated);
+        $note = Note::create($this->withDepartment($validated, creating: true));
         $note->load(['member', 'user']);
 
         return response()->json([
@@ -366,6 +422,8 @@ class NoteController extends Controller
      */
     public function apiUpdate(Request $request, Note $note)
     {
+        Gate::authorize('update', $note);
+
         $validated = $request->validate([
             'item_scope' => 'sometimes|required|in:User,Member,Contact',
             'name' => 'sometimes|required|string|max:255',
@@ -375,6 +433,7 @@ class NoteController extends Controller
             'label' => 'nullable|string|max:255',
             'added_by' => 'nullable|string|max:255',
             'visibility' => 'sometimes|required|in:Member,Admin,Broadcast',
+            'department' => $this->departmentRule(),
             'priority' => 'sometimes|required|in:Low,Medium,High',
             'member_id' => 'nullable|exists:members,id',
             'user_id' => 'nullable|exists:users,id',
@@ -382,13 +441,13 @@ class NoteController extends Controller
 
         // Convert ISO datetime strings to MySQL format
         if (isset($validated['completed_date'])) {
-            $validated['completed_date'] = \Carbon\Carbon::parse($validated['completed_date'])->format('Y-m-d H:i:s');
+            $validated['completed_date'] = Carbon::parse($validated['completed_date'])->format('Y-m-d H:i:s');
         }
         if (isset($validated['deadline_date'])) {
-            $validated['deadline_date'] = \Carbon\Carbon::parse($validated['deadline_date'])->format('Y-m-d H:i:s');
+            $validated['deadline_date'] = Carbon::parse($validated['deadline_date'])->format('Y-m-d H:i:s');
         }
 
-        $note->update($validated);
+        $note->update($this->withDepartment($validated));
         $note->load(['member', 'user']);
 
         return response()->json([
@@ -406,6 +465,8 @@ class NoteController extends Controller
      */
     public function apiDestroy(Note $note)
     {
+        Gate::authorize('delete', $note);
+
         $note->delete();
 
         return response()->json([

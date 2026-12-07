@@ -8,6 +8,7 @@ use App\Models\PdfTemplate;
 use App\Models\User;
 use App\Models\Yahrzeit;
 use App\Services\YahrzeitLetterService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -24,7 +25,16 @@ class YahrzeitMonthlyLettersTest extends TestCase
             'hebrew_month_of_death' => 'Cheshvan',
             'notes' => null,
         ]);
-        $yahrzeit->members()->attach(Member::factory()->create(['first_name' => 'David', 'email' => 'david@example.com']), ['relationship' => 'Son']);
+        $yahrzeit->members()->attach(Member::factory()->create([
+            'first_name' => 'David',
+            'email' => 'david@example.com',
+            'address_line_1' => '123 Main Street',
+            'address_line_2' => 'Apt 4',
+            'city' => 'New York',
+            'state' => 'NY',
+            'zip' => '10001',
+            'country' => 'United States',
+        ]), ['relationship' => 'Son']);
 
         return $yahrzeit;
     }
@@ -39,7 +49,11 @@ class YahrzeitMonthlyLettersTest extends TestCase
             ->assertOk()
             ->assertSee('Monthly Yahrzeit Letters - Cheshvan')
             ->assertSee('1 Cheshvan')
-            ->assertSee('Sarah Cohen');
+            ->assertSee('Sarah Cohen')
+            ->assertSee('123 Main Street')
+            ->assertSee('Apt 4')
+            ->assertSee('New York, NY 10001')
+            ->assertSee('United States');
     }
 
     // Every letter is its own sheet; all but the last force a page break when printed.
@@ -107,6 +121,69 @@ class YahrzeitMonthlyLettersTest extends TestCase
         $html = (new YahrzeitReminderMail($yahrzeit->fresh(), 'October 12, 2026', 'David Cohen', $member))->render();
         $this->assertStringContainsString('Shalom David', $html);
         $this->assertStringContainsString('Notes: &lt;b&gt;Kaddish&lt;/b&gt; at minyan', $html);
+    }
+
+    public function test_address_fields_are_available_to_custom_templates_and_html_escaped(): void
+    {
+        $yahrzeit = $this->yahrzeit();
+        $member = $yahrzeit->members()->sole();
+        $member->update(['address_line_1' => '<b>123 Main Street</b>']);
+        PdfTemplate::where('slug', YahrzeitLetterService::TEMPLATE_SLUG)->sole()->update([
+            'html_content' => '<p>{{member_address_line_1}} / {{member_city_state_zip}}</p>',
+        ]);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->post('/admin/yahrzeits/monthly/print', ['yahrzeit_ids' => [$yahrzeit->id], 'month' => 'Cheshvan'])
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('&lt;b&gt;123 Main Street&lt;/b&gt; / New York, NY 10001', $html);
+        $fieldNames = collect(PdfTemplate::where('slug', YahrzeitLetterService::TEMPLATE_SLUG)->sole()->available_fields)
+            ->pluck('name');
+        $this->assertContains('member_address_line_1', $fieldNames);
+        $this->assertContains('member_city_state_zip', $fieldNames);
+    }
+
+    public function test_monthly_print_offers_one_envelope_per_letter_with_return_address_and_sizes(): void
+    {
+        app(SettingsService::class)->set('site_name', 'Temple Example');
+        $first = $this->yahrzeit();
+        $second = $this->yahrzeit();
+        $second->members()->detach();
+        $second->members()->attach($first->members()->sole(), ['relationship' => 'Son']);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->post('/admin/yahrzeits/monthly/print', ['yahrzeit_ids' => [$first->id, $second->id], 'month' => 'Cheshvan'])
+            ->assertOk()
+            ->assertSee('Print Envelopes (2)')
+            ->assertSee('Temple Example')
+            ->assertSee('#10 (9.5 × 4.125 in)')
+            ->assertSee('DL (220 × 110 mm)')
+            ->assertSee('C5 (229 × 162 mm)')
+            ->getContent();
+
+        $this->assertSame(2, substr_count($html, '<section class="envelope-page">'));
+        $this->assertSame(2, substr_count($html, '<div>123 Main Street</div>'));
+    }
+
+    public function test_single_letter_envelopes_use_selected_members_and_warn_about_missing_addresses(): void
+    {
+        $yahrzeit = $this->yahrzeit();
+        $selected = $yahrzeit->members()->sole();
+        $selected->update(['first_name' => '<David>', 'address_line_1' => null, 'city' => null]);
+        $yahrzeit->members()->attach(Member::factory()->create(['first_name' => 'Unselected']), ['relationship' => 'Daughter']);
+
+        $html = $this->actingAs(User::factory()->admin()->create())
+            ->get("/admin/yahrzeits/{$yahrzeit->id}/print-reminder?member_ids={$selected->id}&gregorian_date=October+12,+2026")
+            ->assertOk()
+            ->assertSee('Print Envelopes (1)')
+            ->assertSee('Check missing street or city for:')
+            ->assertDontSee('Unselected')
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '<section class="envelope-page">'));
+        $this->assertStringContainsString('&lt;David&gt;', $html);
+        $this->assertStringNotContainsString('<David>', $html);
     }
 
     public function test_default_design_is_used_when_the_template_is_turned_off(): void

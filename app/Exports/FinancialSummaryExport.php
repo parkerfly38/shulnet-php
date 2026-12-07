@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Invoice;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -22,7 +23,7 @@ class FinancialSummaryExport implements FromCollection, ShouldAutoSize, WithHead
         $this->endDate = $endDate;
     }
 
-    public function collection()
+    public function collection(): Collection
     {
         return Invoice::with('member')
             ->whereBetween('invoice_date', [$this->startDate, $this->endDate])
@@ -78,7 +79,7 @@ class FinancialSummaryExport implements FromCollection, ShouldAutoSize, WithHead
         ];
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): array
     {
         return [
             1 => ['font' => ['bold' => true]],

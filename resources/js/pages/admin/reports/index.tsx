@@ -19,7 +19,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function ReportsIndex() {
     const { t } = useTranslation();
-    const { csrf_token } = usePage<{ csrf_token: string }>().props;
+    const { csrf_token, auth } = usePage<{ csrf_token: string; auth: { user?: { permissions?: string[] } } }>().props;
+    // Student data is school data: only users with the school area may export it
+    const canExportStudents = auth.user?.permissions?.includes('school') ?? false;
     
     const [memberFilters, setMemberFilters] = useState({
         search: '',
@@ -241,39 +243,41 @@ export default function ReportsIndex() {
                     </Card>
 
                     {/* Students Export */}
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center gap-2">
-                                <FileSpreadsheet className="h-5 w-5" />
-                                <CardTitle>{t('Students Export')}</CardTitle>
-                            </div>
-                            <CardDescription>
-                                {t('Export student data with contact and parent information')}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid gap-4 md:grid-cols-2">
-                                <div className="space-y-2">
-                                    <Label htmlFor="student-grade">{t('Grade Level')}</Label>
-                                    <Input
-                                        id="student-grade"
-                                        placeholder={t('e.g., 5')}
-                                        value={studentFilters.grade_level}
-                                        onChange={(e) =>
-                                            setStudentFilters({ ...studentFilters, grade_level: e.target.value })
-                                        }
-                                    />
+                    {canExportStudents && (
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center gap-2">
+                                    <FileSpreadsheet className="h-5 w-5" />
+                                    <CardTitle>{t('Students Export')}</CardTitle>
                                 </div>
-                            </div>
-                            <Button
-                                onClick={() => handleExport('export/students', studentFilters)}
-                                className="w-full md:w-auto"
-                            >
-                                <Download className="me-2 h-4 w-4" />
-                                {t('Export Students')}
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                <CardDescription>
+                                    {t('Export student data with contact and parent information')}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="student-grade">{t('Grade Level')}</Label>
+                                        <Input
+                                            id="student-grade"
+                                            placeholder={t('e.g., 5')}
+                                            value={studentFilters.grade_level}
+                                            onChange={(e) =>
+                                                setStudentFilters({ ...studentFilters, grade_level: e.target.value })
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                                <Button
+                                    onClick={() => handleExport('export/students', studentFilters)}
+                                    className="w-full md:w-auto"
+                                >
+                                    <Download className="me-2 h-4 w-4" />
+                                    {t('Export Students')}
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
 
                     {/* Financial Summary Export */}
                     <Card>

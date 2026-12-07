@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Services\AuditLogger;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,7 @@ class UserController extends Controller
         }
 
         Log::info('Admin sent password reset link', ['admin_id' => $request->user()->id, 'user_id' => $user->id]);
+        app(AuditLogger::class)->security('password_reset_link_sent', $user, "Password reset link emailed to {$user->name}");
 
         return back()->with('success', "A password reset link was emailed to {$user->email}.");
     }

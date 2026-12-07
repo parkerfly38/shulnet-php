@@ -307,7 +307,7 @@ class BannerController extends Controller
     {
         $user = $request->user();
         
-        if (!$user || !$user->hasRole('admin')) {
+        if (!$user || !$user->hasPermission(\App\Enums\Permission::Banners)) {
             return response()->json([
                 'message' => 'Insufficient permissions.',
             ], 403);
@@ -345,7 +345,7 @@ class BannerController extends Controller
     {
         $user = $request->user();
         
-        if (!$user || !$user->hasRole('admin')) {
+        if (!$user || !$user->hasPermission(\App\Enums\Permission::Banners)) {
             return response()->json([
                 'message' => 'Insufficient permissions.',
             ], 403);
@@ -386,7 +386,7 @@ class BannerController extends Controller
     {
         $user = $request->user();
         
-        if (!$user || !$user->hasRole('admin')) {
+        if (!$user || !$user->hasPermission(\App\Enums\Permission::Banners)) {
             return response()->json([
                 'message' => 'Insufficient permissions.',
             ], 403);
