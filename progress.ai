@@ -14,3 +14,9 @@ No completed audit yet. The next session that follows `AGENTS.md` should treat t
 
 - Added `AGENTS.md` and this log.
 - No scan was run. `composer audit` and `npm audit` have not been recorded here, so the audit is overdue.
+
+### 2026-12-08 — Session-start pointers
+
+- Added `CLAUDE.md` so Claude Code loads the instruction to follow `AGENTS.md` at launch.
+- Added `.cursor/rules/session-start.mdc` with `alwaysApply: true` so Cursor injects the same instruction every session.
+- No scan was run. The audit is still overdue.

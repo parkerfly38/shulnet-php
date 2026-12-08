@@ -1,0 +1,10 @@
+---
+description: Before other work, follow AGENTS.md. Run the monthly audit only when progress.ai shows it is overdue.
+alwaysApply: true
+---
+
+# Session start
+
+Before other work, read `AGENTS.md` and `progress.ai`.
+
+Run the monthly vulnerability audit only when `progress.ai` shows it is overdue. `AGENTS.md` defines a completed entry and the 30-day gate. At most one run every 30 days.
