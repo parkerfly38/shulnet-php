@@ -1,10 +1,14 @@
 ---
-description: Before other work, follow AGENTS.md. Run the monthly audit only when progress.ai shows it is overdue.
+description: The first reply states whether the monthly audit is running and why.
 alwaysApply: true
 ---
 
 # Session start
 
-Before other work, read `AGENTS.md` and `progress.ai`.
+The first sentence of your first reply must say whether the monthly vulnerability audit is running or not, and why.
 
-Run the monthly vulnerability audit only when `progress.ai` shows it is overdue. `AGENTS.md` defines a completed entry and the 30-day gate. At most one run every 30 days.
+Use the session-start hook status when it is present. If it is absent, read `progress.ai` and apply the 30-day gate in `AGENTS.md` before that sentence.
+
+If the audit is running, say so and name the reason, then run the scan in `AGENTS.md` before other work.
+
+If the audit is not running, say so and name the last completed scan date. Do not run `composer audit` or `npm audit`.

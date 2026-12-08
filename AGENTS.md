@@ -4,7 +4,9 @@
 
 Run this audit only when `progress.ai` shows it is overdue. At most one run every 30 days.
 
-At the start of a session, read `progress.ai` and find the newest **completed** monthly vulnerability audit entry.
+The first sentence of your first reply must say whether this audit is running or not, and why.
+
+At the start of a session, read `progress.ai` and find the newest **completed** monthly vulnerability audit entry. When a session-start hook has already computed that status, use it.
 
 A completed entry is one that records that both `composer audit` and `npm audit` actually ran, with the date and the severity counts (or a written statement of the command output). These do not count, and they do not move the 30-day clock:
 
@@ -20,11 +22,11 @@ If there is no completed entry, or the newest one is older than 30 days, the aud
 When the audit is overdue, run both commands from the repo root:
 
 ```bash
-composer audit
+composer audit --locked
 npm audit --audit-level=high
 ```
 
-`npm audit --audit-level=high` stays quiet when only moderate findings remain. `composer audit` lists every advisory; record moderates, and treat critical and high as the ones to fix.
+`composer audit --locked` reads `composer.lock`, so the scan still runs when `vendor/` is absent. `npm audit --audit-level=high` stays quiet when only moderate findings remain. Record moderates, and treat critical and high as the ones to fix.
 
 Fix critical and high findings that stay on the current major: `composer update <package>` for PHP packages, and `npm audit fix` without `--force` for Node. After either lockfile changes, run `./vendor/bin/phpunit` and `npm run lint`. If neither lockfile changed, skip those suites.
 
