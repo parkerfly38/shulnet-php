@@ -35,3 +35,7 @@ Leave a finding in place when the fix is a new major of Laravel, Vite, TinyMCE, 
 Write the completed entry with the date, both commands, the before and after counts, every bump, every deferred advisory, and the test results. Summarize. Do not paste full scanner output.
 
 The WordPress plugin under `wordpress-plugin/` has no Composer or npm lockfile. It is outside this scan.
+
+## TOCA
+
+When engineering, stay TOCA compliant as specified in `resources/TOCA.md`. Prefer changes that a person or an agent can understand, test, and modify without unrelated context.
