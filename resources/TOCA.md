@@ -1,6 +1,6 @@
 # Token Optimized Component Architecture (TOCA)
 
-This project adopts the principles of Token Optimized Component Architecture (TOCA).
+This project adopts the principles of Token Optimized Component Architecture (TOCA), based on an article at https://fishdan.com/spend-80-fewer-tokens-with-toca/.
 
 TOCA is an implementation-agnostic architectural philosophy that minimizes the amount of context required for humans and AI agents to safely understand, modify, test, and deploy software components.
 
