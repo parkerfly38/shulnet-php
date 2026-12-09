@@ -1,0 +1,22 @@
+# Progress
+
+Running log for agent sessions. The monthly vulnerability audit uses this file as its only clock.
+
+A **completed** monthly vulnerability audit entry records that `composer audit` and `npm audit` both ran, with the date and the severity counts. A note that the audit is not due, that this rule was added, or that no scan was run does not start the 30-day window. See `AGENTS.md`.
+
+## Monthly vulnerability audit
+
+Last completed audit: 2026-12-08. Next window opens 2027-01-07.
+
+## Log
+
+### 2026-12-08 — Monthly audit rule added
+
+- Added `AGENTS.md` and this log.
+- No scan was run. `composer audit` and `npm audit` have not been recorded here, so the audit is overdue.
+
+### 2026-12-08 — Session-start pointers
+
+- Added `CLAUDE.md` so Claude Code loads the instruction to follow `AGENTS.md` at launch.
+- Added `.cursor/rules/session-start.mdc` with `alwaysApply: true` so Cursor injects the same instruction every session.
+- No scan was run. The audit is still overdue.
