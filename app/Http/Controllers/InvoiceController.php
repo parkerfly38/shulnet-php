@@ -345,45 +345,20 @@ class InvoiceController extends Controller
 
         $paymentAmount = $validated['amount'] ?? ($invoice->total - $invoice->amount_paid);
 
-        // Create payment record
-        \App\Models\Payment::create([
+        $payment = \App\Models\Payment::create([
             'invoice_id' => $invoice->id,
             'member_id' => $invoice->member_id,
             'amount' => $paymentAmount,
             'payment_method' => $validated['payment_method'],
             'transaction_id' => null,
             'status' => 'completed',
-            'payment_details' => $validated['note'] ? ['note' => $validated['note']] : null,
+            'payment_details' => filled($validated['note'] ?? null) ? ['note' => $validated['note']] : null,
             'paid_at' => now(),
         ]);
 
-        // Distribute payment across invoice items in ascending sort_order
-        $remainingPayment = $paymentAmount;
-        $items = $invoice->items()->orderBy('sort_order')->get();
-        
-        foreach ($items as $item) {
-            if ($remainingPayment <= 0) {
-                break;
-            }
-            
-            $itemBalance = $item->total - $item->amount_paid;
-            
-            if ($itemBalance > 0) {
-                $amountToApply = min($remainingPayment, $itemBalance);
-                $item->amount_paid = $item->amount_paid + $amountToApply;
-                $item->save();
-                $remainingPayment -= $amountToApply;
-            }
-        }
-
-        // Update invoice amount_paid and status
-        $newAmountPaid = $invoice->amount_paid + $paymentAmount;
-        $newStatus = $newAmountPaid >= $invoice->total ? 'paid' : 'partial';
-
-        $invoice->update([
-            'amount_paid' => $newAmountPaid,
-            'status' => $newStatus,
-        ]);
+        // Spreads the payment over the lines and records gifts for any pledge lines.
+        $invoice->applyPayment($payment);
+        $newStatus = $invoice->status;
 
         $message = $newStatus === 'paid'
             ? 'Invoice marked as paid successfully!'

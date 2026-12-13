@@ -83,6 +83,16 @@ class Member extends Model
     /**
      * Get all membership periods for this member.
      */
+    public function pledges(): HasMany
+    {
+        return $this->hasMany(Pledge::class);
+    }
+
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
+    }
+
     public function membershipPeriods(): HasMany
     {
         return $this->hasMany(MembershipPeriod::class);

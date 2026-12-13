@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\Member\PaymentController;
+use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
 use App\Http\Controllers\Member\RideRequestController;
 use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
 use App\Http\Controllers\Member\CommitteeController as MemberCommitteeController;
@@ -39,6 +40,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('seating', [MemberSeatingController::class, 'index'])->name('member.seating.index');
         Route::get('seating/{seatingSeason}', [MemberSeatingController::class, 'show'])->name('member.seating.show');
         Route::post('seating/{seatingSeason}/reserve', [MemberSeatingController::class, 'reserve'])->name('member.seating.reserve');
+
+        // Fundraising pledges
+        Route::get('pledges', [MemberPledgeController::class, 'index'])->name('member.pledges');
+        Route::post('pledges', [MemberPledgeController::class, 'store'])->name('member.pledges.store');
 
         // Payment Routes
         Route::get('invoices/{id}/pay', [PaymentController::class, 'create'])->name('member.invoices.pay');

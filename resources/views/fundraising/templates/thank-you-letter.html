@@ -1,0 +1,48 @@
+<style>
+    .fr-letter { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.55; color: #000; }
+    .fr-letter .letterhead { text-align: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #333; }
+    .fr-letter .letterhead h1 { margin: 0; font-size: 22pt; color: #333; }
+    .fr-letter .date { text-align: right; margin-bottom: 18px; }
+    .fr-letter .details { background-color: #f5f5f5; padding: 14px 18px; margin: 18px 0; border-left: 4px solid #1e40af; }
+    .fr-letter .details p { margin: 6px 0; }
+    .fr-letter .fine-print { font-size: 9.5pt; color: #444; margin-top: 22px; }
+    .fr-letter .signature { margin-top: 26px; }
+</style>
+
+<div class="fr-letter">
+    <div class="letterhead">
+        <h1>{{organization_name}}</h1>
+        <p>{{campaign_name}}</p>
+    </div>
+
+    <div class="date">{{letter_date}}</div>
+
+    <div class="recipient-address">
+        <p>{{donor_full_name}}</p>
+        {{#if donor_address_line_1}}<p>{{donor_address_line_1}}</p>{{/if}}
+        {{#if donor_address_line_2}}<p>{{donor_address_line_2}}</p>{{/if}}
+        {{#if donor_city_state_zip}}<p>{{donor_city_state_zip}}</p>{{/if}}
+    </div>
+
+    <p>Dear {{donor_first_name}},</p>
+
+    <p>Thank you for your generous support of our {{campaign_name}}. Your gift helps sustain our community and everything we do together.</p>
+
+    {{#if thank_you_message}}<p>{{thank_you_message}}</p>{{/if}}
+
+    <div class="details">
+        <p><strong>Gift received:</strong> {{gift_amount}} on {{gift_date}}</p>
+        {{#if pledge_amount}}<p><strong>Your pledge:</strong> {{pledge_amount}} &middot; <strong>Remaining:</strong> {{pledge_balance}}</p>{{/if}}
+        {{#if gift_level}}<p><strong>Giving level:</strong> {{gift_level}}</p>{{/if}}
+        {{#if dedication}}<p><em>{{dedication}}</em></p>{{/if}}
+    </div>
+
+    <p>With gratitude,</p>
+
+    <div class="signature">
+        <p style="margin-top: 36px;">_______________________</p>
+        <p>{{organization_name}}</p>
+    </div>
+
+    <p class="fine-print">{{organization_name}} is a tax-exempt religious organization. {{#if benefit_value}}You received goods or services valued at {{benefit_value}} in exchange for this gift; the deductible amount is {{deductible_amount}}.{{/if}}{{#if no_benefit}}No goods or services were provided in exchange for this contribution, other than intangible religious benefits.{{/if}} Please keep this letter for your records.</p>
+</div>

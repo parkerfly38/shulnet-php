@@ -27,3 +27,28 @@ Last completed audit: 2026-12-08. Next window opens 2027-01-07.
 - `ZoomService` now reads `zoom_account_id`, `zoom_client_id`, `zoom_client_secret` and `zoom_user_id` from settings (Settings → Integrations). The `services.zoom` block is gone from `config/services.php`.
 - Migration `2026_12_13_000001_move_zoom_credentials_from_env_to_settings` copies `ZOOM_*` values from `.env` into blank settings, so existing installs keep working.
 - Updated `ZOOM_INTEGRATION.md`, `README.md` and `public/user-docs/events.html`. Added `tests/Feature/ZoomSettingsTest.php`. Full PHPUnit suite passes (421 tests).
+- Follow-up: the Settings page shows a "Zoom" subheading over the Zoom fields, in setup order, with Spanish and Hebrew text. Suite passes (422 tests).
+
+### 2026-12-13 — Fundraising campaigns
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- New feature: campaigns, gift levels, pledges billed as invoice installments, gifts, non-member donors, thank-you letters, pledge reminders, appeals, public giving page and widget, member "My Pledges" page, year-end tax receipts, reports and CSV exports. Developer notes are in `FUNDRAISING_README.md`; the staff guide is `public/user-docs/fundraising.html`.
+- New `fundraising` permission (Synagogue Admin has it). Migrations `2026_12_13_000002` (tables, `invoice_items.pledge_id`) and `2026_12_13_000003` (three letter templates).
+- Invoice changes outside fundraising: `Invoice::applyPayment()` now records payments for both the admin "mark as paid" screen and member online payments, spreading them over line items. `generateInvoiceNumber()` now skips the `INV-2026-000085` style numbers from dashboard onboarding and any number already used; it reused numbers before. Fixed an undefined `note` key in `InvoiceController::markAsPaid`.
+- Added `tests/Feature/FundraisingTest.php` and an invoice-number test. Full suite passes (443 tests).
+
+### 2026-12-13 — Appeal unsubscribe links; member payment screen fix
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- Fundraising appeals now carry an unsubscribe link and RFC 8058 one-click headers. Opt-outs are stored by email in `fundraising_unsubscribes` (migration `2026_12_13_000004`) and left out of every later appeal; receipts, thank-yous and pledge reminders still go out. Details in `FUNDRAISING_README.md`.
+- Fixed `resources/js/pages/member/payment.tsx`: the Stripe, Authorize.Net and PayPal card forms used `t` without calling `useTranslation()`, so opening the payment screen threw `t is not defined`.
+
+### 2026-12-13 — Safe email campaign unsubscribe links
+
+- Monthly audit not due (last completed 2026-12-08). No scan was run.
+- Campaign emails now link to `campaigns/unsubscribe/{token}`. The token is the encrypted campaign and member ids in URL-safe base64 (`EmailCampaign::unsubscribeToken()`), so links can't be guessed.
+- GET shows a confirmation page (`campaigns/unsubscribe.blade.php`); POST unsubscribes; a resubscribe button sets the status back to confirmed. New `CampaignUnsubscribeController`.
+- New `App\Mail\CampaignMail` sends `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. One-click POSTs get an empty 200. `campaigns/unsubscribe/*` is exempt from CSRF in `bootstrap/app.php`.
+- Old `campaigns/{campaign}/unsubscribe/{member}` links no longer unsubscribe anyone, because plain ids can't be made safe. They show a page explaining how to unsubscribe. Removed `unsubscribePublic` and `campaigns/unsubscribed.blade.php`.
+- Spanish and Hebrew strings added. Tests: `tests/Feature/CampaignUnsubscribeTest.php`. User docs updated.
+- Merged into the 1.0.9.7 checkout alongside the fundraising work. The public unsubscribe page route is named `campaigns.unsubscribe.show`, because the admin route `POST admin/campaigns/{campaign}/unsubscribe` already uses `campaigns.unsubscribe`. Full suite passes (454 tests).

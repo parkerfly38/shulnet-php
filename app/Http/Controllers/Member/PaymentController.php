@@ -149,14 +149,9 @@ class PaymentController extends Controller
                 'paid_at' => now(),
             ]);
 
-            // Update invoice amount_paid and status
-            $newAmountPaid = $invoice->amount_paid + $paymentAmount;
-            $newStatus = $newAmountPaid >= $invoice->total ? 'paid' : 'partial';
-
-            $invoice->update([
-                'amount_paid' => $newAmountPaid,
-                'status' => $newStatus,
-            ]);
+            // Spreads the payment over the lines and records gifts for any pledge lines.
+            $invoice->applyPayment($payment);
+            $newStatus = $invoice->status;
 
             $message = $newStatus === 'paid'
                 ? 'Payment processed successfully! Invoice is now fully paid.'

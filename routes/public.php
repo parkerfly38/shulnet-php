@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\CampaignUnsubscribeController;
 use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\Fundraising\GiveController;
+use App\Http\Controllers\Fundraising\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -15,7 +18,28 @@ Route::get('/', function () {
 
 // Public campaign routes (no auth required)
 Route::get('campaigns/confirm/{token}', [EmailCampaignController::class, 'confirm'])->name('campaigns.confirm');
-Route::get('campaigns/{campaign}/unsubscribe/{member}', [EmailCampaignController::class, 'unsubscribePublic'])->name('campaigns.unsubscribe.public');
+
+// Unsubscribe link in campaign emails (the token is the encrypted campaign and member; exempt from CSRF in bootstrap/app.php)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('campaigns/unsubscribe/{token}', [CampaignUnsubscribeController::class, 'show'])->name('campaigns.unsubscribe.show');
+    Route::post('campaigns/unsubscribe/{token}', [CampaignUnsubscribeController::class, 'unsubscribe'])->name('campaigns.unsubscribe.store');
+    Route::post('campaigns/unsubscribe/{token}/resubscribe', [CampaignUnsubscribeController::class, 'resubscribe'])->name('campaigns.unsubscribe.resubscribe');
+    // Links in emails sent before tokens used guessable ids; they now explain how to unsubscribe.
+    Route::get('campaigns/{campaign}/unsubscribe/{member}', [CampaignUnsubscribeController::class, 'legacy'])
+        ->whereNumber(['campaign', 'member'])->name('campaigns.unsubscribe.legacy');
+});
 
 // Public form submission (no auth required)
 Route::post('forms/{form}/submit', [FormController::class, 'submit'])->name('forms.submit');
+
+// Public giving page for a fundraising campaign, and its embeddable progress widget
+Route::get('give/{slug}', [GiveController::class, 'show'])->name('give.show');
+Route::post('give/{slug}', [GiveController::class, 'store'])->middleware('throttle:10,1')->name('give.store');
+Route::get('give/{slug}/widget', [GiveController::class, 'widget'])->name('give.widget');
+
+// Unsubscribe link in fundraising appeal emails (the token is the encrypted address; exempt from CSRF in bootstrap/app.php)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('fundraising/unsubscribe/{token}', [UnsubscribeController::class, 'show'])->name('fundraising.unsubscribe');
+    Route::post('fundraising/unsubscribe/{token}', [UnsubscribeController::class, 'unsubscribe'])->name('fundraising.unsubscribe.store');
+    Route::post('fundraising/unsubscribe/{token}/resubscribe', [UnsubscribeController::class, 'resubscribe'])->name('fundraising.unsubscribe.resubscribe');
+});

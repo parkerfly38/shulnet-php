@@ -31,6 +31,7 @@ interface Props {
 }
 
 function StripePaymentForm({ invoice, member }: { invoice: Invoice; member: Member }) {
+    const { t } = useTranslation();
     const stripe = useStripe();
     const elements = useElements();
     const [error, setError] = useState<string | null>(null);
@@ -158,6 +159,7 @@ function StripePaymentForm({ invoice, member }: { invoice: Invoice; member: Memb
 }
 
 function AuthorizeNetPaymentForm({ invoice }: { invoice: Invoice }) {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({
         card_number: '',
         expiration_date: '',
@@ -259,6 +261,7 @@ function AuthorizeNetPaymentForm({ invoice }: { invoice: Invoice }) {
 }
 
 function PayPalPaymentForm({ invoice }: { invoice: Invoice }) {
+    const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 

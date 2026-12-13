@@ -16,6 +16,7 @@ class InvoiceItem extends Model
         'invoice_id',
         'description',
         'gl_account_id',
+        'pledge_id',
         'quantity',
         'unit_price',
         'total',
@@ -39,6 +40,11 @@ class InvoiceItem extends Model
     public function glAccount(): BelongsTo
     {
         return $this->belongsTo(ChartOfAccount::class, 'gl_account_id');
+    }
+
+    public function pledge(): BelongsTo
+    {
+        return $this->belongsTo(Pledge::class);
     }
 
     /**

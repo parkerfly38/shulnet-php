@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CampaignMail;
 use App\Models\CampaignEmail;
 use App\Models\EmailCampaign;
 use App\Models\EmailSetting;
@@ -342,19 +343,8 @@ class EmailCampaignController extends Controller
                 }
 
                 try {
-                    Mail::send('emails.campaign', [
-                        'campaign' => $campaign,
-                        'campaignEmail' => $campaignEmail,
-                        'member' => $subscriber,
-                        'content' => $campaignEmail->content,
-                        'unsubscribeUrl' => route('campaigns.unsubscribe.public', [
-                            'campaign' => $campaign->id,
-                            'member' => $subscriber->id,
-                        ]),
-                    ], function ($message) use ($subscriber, $campaignEmail) {
-                        $message->to($subscriber->email)
-                            ->subject($campaignEmail->subject);
-                    });
+                    $unsubscribeUrl = route('campaigns.unsubscribe.show', ['token' => $campaign->unsubscribeToken($subscriber->id)]);
+                    Mail::to($subscriber->email)->send(new CampaignMail($campaign, $campaignEmail, $subscriber, $unsubscribeUrl));
 
                     $sent++;
                 } catch (\Exception $e) {
@@ -368,24 +358,6 @@ class EmailCampaignController extends Controller
         }
 
         return back()->with('success', "Sent {$pendingEmails->count()} campaign email(s) to {$sent} total recipients.");
-    }
-
-    /**
-     * Public unsubscribe endpoint
-     */
-    public function unsubscribePublic(EmailCampaign $campaign, Member $member)
-    {
-        \DB::table('campaign_subscriptions')
-            ->where('email_campaign_id', $campaign->id)
-            ->where('member_id', $member->id)
-            ->update([
-                'status' => 'unsubscribed',
-                'unsubscribed_at' => now(),
-            ]);
-
-        return view('campaigns.unsubscribed', [
-            'campaign' => $campaign,
-        ]);
     }
 
     /**

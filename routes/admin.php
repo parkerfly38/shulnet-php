@@ -16,6 +16,9 @@ use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventTicketTypeController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\Fundraising\CampaignController as FundraisingCampaignController;
+use App\Http\Controllers\Fundraising\OutreachController as FundraisingOutreachController;
+use App\Http\Controllers\Fundraising\PledgeGiftController;
 use App\Http\Controllers\GLBatchController;
 use App\Http\Controllers\GravesiteController;
 use App\Http\Controllers\HtmlAssetController;
@@ -199,6 +202,40 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             'update' => 'admin.templates.update',
             'destroy' => 'admin.templates.destroy',
         ]);
+    });
+
+    Route::middleware('permission:fundraising')->prefix('fundraising')->group(function () {
+        // Fundraising campaigns (not email campaigns): pledges, gifts, letters, appeals, tax receipts
+        Route::get('/', [FundraisingCampaignController::class, 'index'])->name('fundraising.index');
+        Route::get('create', [FundraisingCampaignController::class, 'create'])->name('fundraising.create');
+        Route::post('/', [FundraisingCampaignController::class, 'store'])->name('fundraising.store');
+
+        Route::get('people', [PledgeGiftController::class, 'people'])->name('fundraising.people');
+        Route::get('donors', [FundraisingOutreachController::class, 'donors'])->name('fundraising.donors');
+        Route::put('donors/{donor}', [FundraisingOutreachController::class, 'updateDonor'])->name('fundraising.donors.update');
+        Route::get('tax-receipts', [FundraisingOutreachController::class, 'taxReceipts'])->name('fundraising.tax-receipts');
+        Route::get('tax-receipts/print', [FundraisingOutreachController::class, 'printTaxReceipts'])->name('fundraising.tax-receipts.print')->middleware('audit:exported,Contribution statements');
+        Route::post('tax-receipts/email', [FundraisingOutreachController::class, 'emailTaxReceipts'])->name('fundraising.tax-receipts.email');
+
+        Route::put('pledges/{pledge}', [PledgeGiftController::class, 'updatePledge'])->name('fundraising.pledges.update');
+        Route::post('pledges/{pledge}/cancel', [PledgeGiftController::class, 'cancelPledge'])->name('fundraising.pledges.cancel');
+        Route::post('pledges/{pledge}/payments', [PledgeGiftController::class, 'recordPledgePayment'])->name('fundraising.pledges.payments');
+        Route::put('gifts/{gift}', [PledgeGiftController::class, 'updateGift'])->name('fundraising.gifts.update');
+        Route::delete('gifts/{gift}', [PledgeGiftController::class, 'destroyGift'])->name('fundraising.gifts.destroy');
+
+        Route::get('{campaign}', [FundraisingCampaignController::class, 'show'])->name('fundraising.show');
+        Route::get('{campaign}/edit', [FundraisingCampaignController::class, 'edit'])->name('fundraising.edit');
+        Route::put('{campaign}', [FundraisingCampaignController::class, 'update'])->name('fundraising.update');
+        Route::delete('{campaign}', [FundraisingCampaignController::class, 'destroy'])->name('fundraising.destroy');
+        Route::post('{campaign}/pledges', [PledgeGiftController::class, 'storePledge'])->name('fundraising.pledges.store');
+        Route::post('{campaign}/gifts', [PledgeGiftController::class, 'storeGift'])->name('fundraising.gifts.store');
+        Route::post('{campaign}/thank-yous', [FundraisingOutreachController::class, 'emailThankYous'])->name('fundraising.thank-yous.email');
+        Route::get('{campaign}/thank-yous/print', [FundraisingOutreachController::class, 'printThankYous'])->name('fundraising.thank-yous.print');
+        Route::post('{campaign}/reminders', [FundraisingOutreachController::class, 'emailReminders'])->name('fundraising.reminders.email');
+        Route::get('{campaign}/reminders/print', [FundraisingOutreachController::class, 'printReminders'])->name('fundraising.reminders.print');
+        Route::post('{campaign}/appeals/preview', [FundraisingOutreachController::class, 'previewAppeal'])->name('fundraising.appeals.preview');
+        Route::post('{campaign}/appeals', [FundraisingOutreachController::class, 'sendAppeal'])->name('fundraising.appeals.send');
+        Route::get('{campaign}/export', [FundraisingOutreachController::class, 'export'])->name('fundraising.export')->middleware('audit:exported,Fundraising export');
     });
 
     Route::middleware('permission:audit')->group(function () {

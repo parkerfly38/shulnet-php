@@ -49,6 +49,13 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Event policies and permissions
 - **Zoom Integration** - Automatic Zoom meeting creation and registration for events and meetings (see [ZOOM_INTEGRATION.md](ZOOM_INTEGRATION.md))
 
+### Fundraising
+- Campaigns with goals, gift levels and a fund (GL account)
+- Pledges billed to members' invoices in installments, plus gifts from members and non-member donors
+- Thank-you letters, pledge reminders and appeals by email or print
+- Public giving page with online card payments, a donor wall and an embeddable progress thermometer
+- Year-end tax receipts across all campaigns, lapsed-donor lists, year-over-year comparison and pledge aging (see [FUNDRAISING_README.md](FUNDRAISING_README.md))
+
 ### Committee and Board Management
 - **Committee Management** - Create and manage synagogue committees
 - **Board Management** - Track board of directors and governance
@@ -601,6 +608,7 @@ Access committee management at `/admin/committees` and board management at `/adm
 - **[Committees and Boards](COMMITTEES_BOARDS_README.md)** - Committees, boards, meetings, minutes and reports
 - **[Membership Billing](MEMBERSHIP_BILLING_README.md)** and **[Quickstart](MEMBERSHIP_BILLING_QUICKSTART.md)** - Automated dues generation
 - **[GL Batch Export](GL_BATCH_EXPORT_README.md)** - Chart of accounts and accounting exports
+- **[Fundraising Campaigns](FUNDRAISING_README.md)** - Pledges, gifts, donor letters, appeals, online giving and tax receipts
 - **[High Holy Day Seating](SEATING_README.md)** - Seat maps, seat assignment, member seat sales and renewals
 - **[Banner System](BANNER_SYSTEM_README.md)** - Banners and push notifications
 - **[Firebase](FIREBASE_IMPLEMENTATION.md)** - Push notification setup

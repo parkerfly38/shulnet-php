@@ -1,0 +1,46 @@
+<style>
+    .fr-letter { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.55; color: #000; }
+    .fr-letter .letterhead { text-align: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #333; }
+    .fr-letter .letterhead h1 { margin: 0; font-size: 22pt; color: #333; }
+    .fr-letter .date { text-align: right; margin-bottom: 18px; }
+    .fr-letter .details { background-color: #f5f5f5; padding: 14px 18px; margin: 18px 0; border-left: 4px solid #1e40af; }
+    .fr-letter .details p { margin: 6px 0; }
+    .fr-letter .signature { margin-top: 26px; }
+</style>
+
+<div class="fr-letter">
+    <div class="letterhead">
+        <h1>{{organization_name}}</h1>
+        <p>{{campaign_name}}</p>
+    </div>
+
+    <div class="date">{{letter_date}}</div>
+
+    <div class="recipient-address">
+        <p>{{donor_full_name}}</p>
+        {{#if donor_address_line_1}}<p>{{donor_address_line_1}}</p>{{/if}}
+        {{#if donor_address_line_2}}<p>{{donor_address_line_2}}</p>{{/if}}
+        {{#if donor_city_state_zip}}<p>{{donor_city_state_zip}}</p>{{/if}}
+    </div>
+
+    <p>Dear {{donor_first_name}},</p>
+
+    <p>Thank you again for your pledge to our {{campaign_name}}. This is a friendly reminder of where your pledge stands.</p>
+
+    <div class="details">
+        <p><strong>Pledged:</strong> {{pledge_amount}}</p>
+        <p><strong>Paid so far:</strong> {{amount_paid}}</p>
+        <p><strong>Remaining:</strong> {{balance_due}}</p>
+        {{#if amount_overdue}}<p><strong>Now due:</strong> {{amount_overdue}}</p>{{/if}}
+        {{#if next_due_date}}<p><strong>Next installment due:</strong> {{next_due_date}}</p>{{/if}}
+    </div>
+
+    {{#if pay_url}}<p>You can pay online any time from your member portal: {{pay_url}}</p>{{/if}}
+
+    <p>If you have already sent your payment, thank you, and please disregard this note. Questions? Just reply or call the office.</p>
+
+    <div class="signature">
+        <p>With gratitude,</p>
+        <p>{{organization_name}}</p>
+    </div>
+</div>

@@ -80,6 +80,7 @@
           <ul>
             <li><a href="invoices.html">Managing Invoices</a></li>
             <li><a href="payments.html">Processing Payments</a></li>
+            <li><a href="fundraising.html">Fundraising Campaigns</a></li>
             <li><a href="membership-billing.html">Membership Billing</a></li>
             <li><a href="reports.html">Financial Reports</a></li>
             <li><a href="gl-export.html">Chart of Accounts &amp; GL Export</a></li>
@@ -326,8 +327,11 @@
 
       <p><strong>Public Unsubscribe (via email link):</strong></p>
       <ul>
-        <li>Member clicks unsubscribe link in email</li>
-        <li>Status automatically changed to "unsubscribed"</li>
+        <li>Every campaign email has a personal unsubscribe link at the bottom. The link can't be guessed, so nobody can unsubscribe someone else.</li>
+        <li>The link opens a page that asks the member to confirm. The status changes to "unsubscribed" only after they click <strong>Unsubscribe</strong>. Mail security scanners that open every link don't unsubscribe anyone.</li>
+        <li>The confirmation page offers a <strong>Resubscribe</strong> button, which sets the status back to "confirmed".</li>
+        <li>Campaign emails also tell mail apps such as Gmail and Apple Mail how to unsubscribe, so they can show their own one-click Unsubscribe button. It does the same thing as the link.</li>
+        <li>Unsubscribe links in emails sent before this change no longer work. They show a page that asks the member to use the link in a newer email or to contact the office. Unsubscribe them by hand if they ask.</li>
       </ul>
 
       <h2>Campaign Emails</h2>

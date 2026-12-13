@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Fundraising\PledgeService;
 use App\Traits\Auditable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\DB;
 
 class Invoice extends Model
 {
@@ -111,6 +113,45 @@ class Invoice extends Model
     }
 
     /**
+     * Record a completed payment against this invoice: spread it over the lines in sort order, update
+     * the invoice's paid amount and status, and record a campaign gift for any pledge lines it pays.
+     */
+    public function applyPayment(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $remaining = round((float) $payment->amount, 2);
+
+            foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $itemBalance = round((float) $item->total - (float) $item->amount_paid, 2);
+
+                if ($itemBalance <= 0) {
+                    continue;
+                }
+
+                $applied = min($remaining, $itemBalance);
+                $item->amount_paid = (float) $item->amount_paid + $applied;
+                $item->save();
+                $remaining = round($remaining - $applied, 2);
+
+                if ($item->pledge_id) {
+                    app(PledgeService::class)->recordInvoiceItemPayment($item, $applied, $payment);
+                }
+            }
+
+            $amountPaid = (float) $this->amount_paid + (float) $payment->amount;
+
+            $this->update([
+                'amount_paid' => $amountPaid,
+                'status' => $amountPaid >= (float) $this->total ? 'paid' : 'partial',
+            ]);
+        });
+    }
+
+    /**
      * Calculate totals from items
      */
     public function calculateTotals(): void
@@ -124,10 +165,17 @@ class Invoice extends Model
      */
     public static function generateInvoiceNumber(): string
     {
-        $lastInvoice = self::orderBy('id', 'desc')->first();
-        $number = $lastInvoice ? intval(substr($lastInvoice->invoice_number, 4)) + 1 : 1;
+        // Older screens also wrote numbers like INV-2026-000085, so read only plain INV-nnnnnn numbers
+        // and skip any number already taken; the newest invoice's number alone could repeat one.
+        $highest = self::where('invoice_number', 'like', 'INV-%')->pluck('invoice_number')
+            ->map(fn (string $n) => preg_match('/^INV-(\d+)$/', $n, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
 
-        return 'INV-'.str_pad($number, 6, '0', STR_PAD_LEFT);
+        do {
+            $candidate = 'INV-'.str_pad((string) ++$highest, 6, '0', STR_PAD_LEFT);
+        } while (self::where('invoice_number', $candidate)->exists());
+
+        return $candidate;
     }
 
     /**
