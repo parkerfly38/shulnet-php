@@ -453,19 +453,9 @@
         </li>
 
         <li>
-          <h4>Configure Environment Variables</h4>
-          <p>Add your Zoom credentials to the <code>.env</code> file:</p>
-          <div class="code-block">
-ZOOM_ACCOUNT_ID=your-account-id
-ZOOM_CLIENT_ID=your-client-id
-ZOOM_CLIENT_SECRET=your-client-secret
-ZOOM_USER_ID=me
-          </div>
-        </li>
-
-        <li>
-          <h4>Enable Zoom in Settings</h4>
-          <p>Navigate to Settings → Integrations and enable Zoom integration. The system will validate your credentials.</p>
+          <h4>Enter Your Zoom Credentials in Settings</h4>
+          <p>Go to Settings → Integrations. Turn on <strong>Enable Zoom</strong>, then paste the Account ID, Client ID and Client Secret from your Zoom app. Leave <strong>Zoom User</strong> as <code>me</code> to host meetings as the account owner, or enter a specific Zoom user's ID or email. Click Save.</p>
+          <p>The change applies to the next event or meeting you save. Nothing needs to be added to the server's <code>.env</code> file.</p>
         </li>
       </ol>
 

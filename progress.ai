@@ -20,3 +20,10 @@ Last completed audit: 2026-12-08. Next window opens 2027-01-07.
 - Added `CLAUDE.md` so Claude Code loads the instruction to follow `AGENTS.md` at launch.
 - Added `.cursor/rules/session-start.mdc` with `alwaysApply: true` so Cursor injects the same instruction every session.
 - No scan was run. The audit is still overdue.
+
+### 2026-12-13 — Zoom credentials moved from .env to the settings table
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- `ZoomService` now reads `zoom_account_id`, `zoom_client_id`, `zoom_client_secret` and `zoom_user_id` from settings (Settings → Integrations). The `services.zoom` block is gone from `config/services.php`.
+- Migration `2026_12_13_000001_move_zoom_credentials_from_env_to_settings` copies `ZOOM_*` values from `.env` into blank settings, so existing installs keep working.
+- Updated `ZOOM_INTEGRATION.md`, `README.md` and `public/user-docs/events.html`. Added `tests/Feature/ZoomSettingsTest.php`. Full PHPUnit suite passes (421 tests).

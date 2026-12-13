@@ -680,14 +680,10 @@ AUTHORIZE_NET_API_LOGIN_ID=
 AUTHORIZE_NET_TRANSACTION_KEY=
 AUTHORIZE_NET_ENVIRONMENT=sandbox
 
-ZOOM_ACCOUNT_ID=
-ZOOM_CLIENT_ID=
-ZOOM_CLIENT_SECRET=
-
 FIREBASE_CREDENTIALS=/storage/firebase/firebase-credentials.json
 ```
 
-Choose the active payment processor in Settings (`/admin/settings`).
+Choose the active payment processor in Settings (`/admin/settings`). Zoom credentials are entered there too, under Integrations, not in `.env`.
 
 ### Scheduled Jobs
 
