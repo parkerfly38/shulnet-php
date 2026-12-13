@@ -15,5 +15,8 @@ yarn-error.log
 .git
 .gitignore
 .gitattributes
+/.venv
+/.cursor
+/.github
 README.md
 docker-compose.yml
