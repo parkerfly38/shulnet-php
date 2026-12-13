@@ -2004,5 +2004,17 @@
     "Select department": "Seleccionar departamento",
     "General (synagogue office)": "General (oficina de la sinagoga)",
     "General notes are visible to synagogue administrators. Department notes are visible to that department.": "Las notas generales son visibles para los administradores de la sinagoga. Las notas de un departamento son visibles para ese departamento.",
-    "Created By": "Creado por"
+    "Created By": "Creado por",
+    "Integrations": "Integraciones",
+    "Zoom": "Zoom",
+    "Creates Zoom meetings for online events and committee meetings. Enter the credentials from a Server-to-Server OAuth app in the Zoom Marketplace.": "Crea reuniones de Zoom para eventos en línea y reuniones de comités. Introduzca las credenciales de una aplicación Server-to-Server OAuth del Zoom Marketplace.",
+    "Enable Zoom": "Activar Zoom",
+    "Create Zoom meetings for online events and meetings.": "Crear reuniones de Zoom para eventos y reuniones en línea.",
+    "Zoom Account ID": "ID de cuenta de Zoom",
+    "Zoom Client ID": "ID de cliente de Zoom",
+    "Zoom Client Secret": "Secreto de cliente de Zoom",
+    "From your Zoom Server-to-Server OAuth app.": "De su aplicación Server-to-Server OAuth de Zoom.",
+    "From your Zoom Server-to-Server OAuth app. Keep this private.": "De su aplicación Server-to-Server OAuth de Zoom. Manténgalo en privado.",
+    "Zoom User": "Usuario de Zoom",
+    "Enter \"me\" to host meetings as the account owner, or the email or user ID of another Zoom user.": "Escriba \"me\" para organizar reuniones como propietario de la cuenta, o el correo electrónico o ID de otro usuario de Zoom."
 }

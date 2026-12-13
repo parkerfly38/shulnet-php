@@ -36,4 +36,20 @@ class SettingsPageTest extends TestCase
 
         $this->assertSame('fixed_date', Setting::get('membership_billing_method'));
     }
+
+    // The Zoom section lists its on/off switch first, then the credentials in the order Zoom shows them.
+    public function test_zoom_settings_are_listed_under_integrations_in_setup_order(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/settings')
+            ->assertInertia(fn ($page) => $page
+                ->where('settings.integrations', fn ($settings) => collect($settings)->pluck('key')
+                    ->filter(fn ($key) => str_starts_with($key, 'zoom_'))->values()->all() === [
+                        'zoom_enabled',
+                        'zoom_account_id',
+                        'zoom_client_id',
+                        'zoom_client_secret',
+                        'zoom_user_id',
+                    ]));
+    }
 }

@@ -59,8 +59,8 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     zoom_enabled: { label: 'Enable Zoom', help: 'Create Zoom meetings for online events and meetings.' },
     zoom_account_id: { label: 'Zoom Account ID', help: 'From your Zoom Server-to-Server OAuth app.' },
     zoom_client_id: { label: 'Zoom Client ID', help: 'From your Zoom Server-to-Server OAuth app.' },
-    zoom_client_secret: { label: 'Zoom Client Secret', help: 'From your Zoom Server-to-Server OAuth app.' },
-    zoom_user_id: { label: 'Zoom User', help: 'Enter "me" to host meetings as the account owner.' },
+    zoom_client_secret: { label: 'Zoom Client Secret', help: 'From your Zoom Server-to-Server OAuth app. Keep this private.' },
+    zoom_user_id: { label: 'Zoom User', help: 'Enter "me" to host meetings as the account owner, or the email or user ID of another Zoom user.' },
 
     // Website content
     asset_storage_provider: { label: 'Image & File Storage', help: 'Where uploaded images and files for web pages are kept.' },
@@ -70,6 +70,19 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     html_publish_azure_container: { label: 'Azure Container' },
     html_publish_azure_path: { label: 'Azure Folder (optional)' },
 };
+
+// Subheadings inside a group's card, shown above the first setting whose key starts with the prefix.
+const SUBSECTIONS: { prefix: string; title: string; help?: string }[] = [
+    {
+        prefix: 'zoom_',
+        title: 'Zoom',
+        help: 'Creates Zoom meetings for online events and committee meetings. Enter the credentials from a Server-to-Server OAuth app in the Zoom Marketplace.',
+    },
+];
+
+function subsectionFor(key: string) {
+    return SUBSECTIONS.find((s) => key.startsWith(s.prefix));
+}
 
 function timeZoneOptions(current: string) {
     let zones: string[] = [];
@@ -326,24 +339,39 @@ export default function SettingsIndex({ settings: initialSettings }: Readonly<Pr
                             </h2>
                             
                             <div className="space-y-6">
-                                {groupSettings.map((setting) => (
-                                    <div key={setting.key} className="space-y-2">
-                                        <Label htmlFor={setting.key}>
-                                            {t(SETTING_LABELS[setting.key]?.label ?? humanize(setting.key))}
-                                        </Label>
-                                        {renderSettingInput(setting)}
-                                        {(SETTING_LABELS[setting.key]?.help ?? setting.description) && (
-                                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                {t(SETTING_LABELS[setting.key]?.help ?? setting.description ?? '')}
-                                            </p>
-                                        )}
-                                        {errors[`settings.${setting.key}`] && (
-                                            <p className="text-sm text-red-600">
-                                                {errors[`settings.${setting.key}`]}
-                                            </p>
-                                        )}
-                                    </div>
-                                ))}
+                                {groupSettings.map((setting, index) => {
+                                    const subsection = subsectionFor(setting.key);
+                                    const startsSubsection = subsection && subsection !== subsectionFor(groupSettings[index - 1]?.key ?? '');
+
+                                    return (
+                                        <React.Fragment key={setting.key}>
+                                            {startsSubsection && (
+                                                <div className={index > 0 ? 'border-t border-gray-200 pt-6 dark:border-gray-700' : undefined}>
+                                                    <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">{t(subsection.title)}</h3>
+                                                    {subsection.help && (
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">{t(subsection.help)}</p>
+                                                    )}
+                                                </div>
+                                            )}
+                                            <div className="space-y-2">
+                                                <Label htmlFor={setting.key}>
+                                                    {t(SETTING_LABELS[setting.key]?.label ?? humanize(setting.key))}
+                                                </Label>
+                                                {renderSettingInput(setting)}
+                                                {(SETTING_LABELS[setting.key]?.help ?? setting.description) && (
+                                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                        {t(SETTING_LABELS[setting.key]?.help ?? setting.description ?? '')}
+                                                    </p>
+                                                )}
+                                                {errors[`settings.${setting.key}`] && (
+                                                    <p className="text-sm text-red-600">
+                                                        {errors[`settings.${setting.key}`]}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </React.Fragment>
+                                    );
+                                })}
                             </div>
                         </div>
                     ))}

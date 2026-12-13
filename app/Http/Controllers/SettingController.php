@@ -10,7 +10,7 @@ class SettingController extends Controller
 {
     /**
      * Where settings appear within their group: the basics, then the payment processor followed by
-     * each processor's credentials, grouped by processor.
+     * each processor's credentials, grouped by processor. Zoom lists its on/off switch before its credentials.
      */
     private const DISPLAY_ORDER = [
         'site_name',
@@ -25,6 +25,11 @@ class SettingController extends Controller
         'paypal_mode',
         'stripe_public_key',
         'stripe_secret_key',
+        'zoom_enabled',
+        'zoom_account_id',
+        'zoom_client_id',
+        'zoom_client_secret',
+        'zoom_user_id',
     ];
 
     /**

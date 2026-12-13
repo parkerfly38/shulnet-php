@@ -2004,5 +2004,17 @@
     "Select department": "בחר מחלקה",
     "General (synagogue office)": "כללי (משרד בית הכנסת)",
     "General notes are visible to synagogue administrators. Department notes are visible to that department.": "הערות כלליות גלויות למנהלי בית הכנסת. הערות מחלקה גלויות לאותה מחלקה.",
-    "Created By": "נוצר על ידי"
+    "Created By": "נוצר על ידי",
+    "Integrations": "אינטגרציות",
+    "Zoom": "Zoom",
+    "Creates Zoom meetings for online events and committee meetings. Enter the credentials from a Server-to-Server OAuth app in the Zoom Marketplace.": "יוצר פגישות Zoom לאירועים מקוונים ולישיבות ועדות. הזינו את פרטי ההתחברות מאפליקציית Server-to-Server OAuth ב-Zoom Marketplace.",
+    "Enable Zoom": "הפעלת Zoom",
+    "Create Zoom meetings for online events and meetings.": "יצירת פגישות Zoom לאירועים ולישיבות מקוונים.",
+    "Zoom Account ID": "מזהה חשבון Zoom",
+    "Zoom Client ID": "מזהה לקוח Zoom",
+    "Zoom Client Secret": "סוד לקוח Zoom",
+    "From your Zoom Server-to-Server OAuth app.": "מאפליקציית Server-to-Server OAuth שלכם ב-Zoom.",
+    "From your Zoom Server-to-Server OAuth app. Keep this private.": "מאפליקציית Server-to-Server OAuth שלכם ב-Zoom. שמרו זאת בסוד.",
+    "Zoom User": "משתמש Zoom",
+    "Enter \"me\" to host meetings as the account owner, or the email or user ID of another Zoom user.": "הזינו \"me\" כדי לארח פגישות כבעל החשבון, או את הדוא\"ל או מזהה המשתמש של משתמש Zoom אחר."
 }
