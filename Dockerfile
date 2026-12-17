@@ -1,5 +1,5 @@
 # Base stage - common dependencies
-FROM php:8.5.13-fpm AS base
+FROM php:8.5.14-fpm AS base
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
