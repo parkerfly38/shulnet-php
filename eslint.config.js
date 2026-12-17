@@ -40,7 +40,7 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js','wordpress-plugin'],
+        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', 'wordpress-plugin', '.claude', '.github/modernize/.runtime'],
     },
     {
         files: ['**/*.{js,jsx,ts,tsx}'],

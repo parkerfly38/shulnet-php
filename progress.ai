@@ -6,7 +6,7 @@ A **completed** monthly vulnerability audit entry records that `composer audit` 
 
 ## Monthly vulnerability audit
 
-Last completed audit: 2026-12-08. Next window opens 2027-01-07.
+Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 
 ## Log
 
@@ -52,3 +52,10 @@ Last completed audit: 2026-12-08. Next window opens 2027-01-07.
 - Old `campaigns/{campaign}/unsubscribe/{member}` links no longer unsubscribe anyone, because plain ids can't be made safe. They show a page explaining how to unsubscribe. Removed `unsubscribePublic` and `campaigns/unsubscribed.blade.php`.
 - Spanish and Hebrew strings added. Tests: `tests/Feature/CampaignUnsubscribeTest.php`. User docs updated.
 - Merged into the 1.0.9.7 checkout alongside the fundraising work. The public unsubscribe page route is named `campaigns.unsubscribe.show`, because the admin route `POST admin/campaigns/{campaign}/unsubscribe` already uses `campaigns.unsubscribe`. Full suite passes (454 tests).
+
+### 2026-12-16 — Monthly vulnerability audit (completed); ESLint ignores
+
+- Monthly audit ran. Earlier entries treated 2026-12-08 as a completed run, but that entry says no scan ran, so the audit was overdue.
+- `composer audit --locked`: no advisories. `npm audit --audit-level=high`: 0 vulnerabilities (0 critical, 0 high, 0 moderate, 0 low). Nothing to fix and nothing deferred, so no bumps and no test runs were needed.
+- Both scans read the working-tree lockfiles, which already had uncommitted dependency updates (`composer.lock`, `package-lock.json`) that this session did not make.
+- `eslint.config.js` now ignores `.claude` (Claude Code worktrees, each a full checkout with its own `vendor/`) and `.github/modernize/.runtime` (generated agent-hook scripts). `npx eslint . --quiet` exits 0.
