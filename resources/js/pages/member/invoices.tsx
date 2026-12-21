@@ -38,10 +38,12 @@ export default function InvoicesPage({ member, invoices }: Props) {
     };
 
     const formatDate = (dateString: string) => {
+        // Invoice dates are calendar days sent as midnight UTC; local time would show the day before.
         return new Date(dateString).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
+            timeZone: 'UTC',
         });
     };
 

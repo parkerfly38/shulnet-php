@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HtmlPage;
 use App\Models\Setting;
+use App\Services\Autopay\RetryPolicy;
 use App\Services\Website\PublicSite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -31,6 +32,7 @@ class SettingController extends Controller
         'stripe_public_key',
         'stripe_secret_key',
         'stripe_webhook_secret',
+        'autopay_retry_days',
         'zoom_enabled',
         'zoom_account_id',
         'zoom_client_id',
@@ -79,6 +81,14 @@ class SettingController extends Controller
             ], [
                 'settings.website_path_prefix.regex' => 'The website folder may contain only letters, numbers and dashes.',
                 'settings.website_path_prefix.not_in' => 'That website folder is already used by ShulNET. Choose another name.',
+            ])->validate();
+        }
+
+        if (array_key_exists('autopay_retry_days', $validated['settings'])) {
+            Validator::make($validated, [
+                'settings.autopay_retry_days' => ['nullable', 'regex:'.RetryPolicy::FORMAT],
+            ], [
+                'settings.autopay_retry_days.regex' => 'Enter up to five waits of 1 to 60 days, separated by commas, such as 3,7.',
             ])->validate();
         }
 

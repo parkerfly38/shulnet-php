@@ -2,6 +2,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { type SharedData } from '@/types';
 import AppLayout from '@/layouts/app-layout';
+import { formatDay } from '@/components/payments/saved-method';
 
 interface InvoiceItem {
     id: number;
@@ -33,6 +34,7 @@ interface Invoice {
     balance: number;
     payable_balance?: number;
     pending_amount?: number;
+    autopay?: { status: 'scheduled' | 'retrying' | 'failed'; date: string | null } | null;
     notes: string | null;
     items: InvoiceItem[];
     payments: Payment[];
@@ -67,10 +69,12 @@ export default function InvoiceView({ member, invoice }: Props) {
     };
 
     const formatDate = (dateString: string) => {
+        // Invoice dates are calendar days sent as midnight UTC; local time would show the day before.
         return new Date(dateString).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
+            timeZone: 'UTC',
         });
     };
 
@@ -133,6 +137,16 @@ export default function InvoiceView({ member, invoice }: Props) {
                             </button>
                         </div>
                     </div>
+
+                    {invoice.autopay && (
+                        <div
+                            className={`mb-6 rounded border px-4 py-3 print:hidden ${invoice.autopay.status === 'scheduled' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-yellow-300 bg-yellow-50 text-yellow-900'}`}
+                        >
+                            {invoice.autopay.status === 'scheduled' && t('Autopay will charge this invoice on :date.', { date: formatDay(invoice.autopay.date) })}
+                            {invoice.autopay.status === 'retrying' && t('Autopay could not collect this payment. It will try again on :date, or you can pay now.', { date: formatDay(invoice.autopay.date) })}
+                            {invoice.autopay.status === 'failed' && t('Autopay could not collect this payment and will not try again. Please pay it here or contact the office.')}
+                        </div>
+                    )}
 
                     {/* Invoice Container */}
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg p-8">

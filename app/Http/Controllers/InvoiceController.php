@@ -168,7 +168,7 @@ class InvoiceController extends Controller
      */
     public function show(Invoice $invoice)
     {
-        $invoice->load(['member', 'items', 'payments' => function ($query) {
+        $invoice->load(['member', 'items', 'autopayCharge', 'payments' => function ($query) {
             $query->orderBy('paid_at', 'desc');
         }]);
 

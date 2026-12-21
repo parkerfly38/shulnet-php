@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { RecordHistory } from '@/components/audit/record-history';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { AutopayBadge } from '@/components/payments/autopay-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -88,11 +89,13 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
     return formatCurrency(parseFloat(amount), currency);
   };
 
-  const formatDate = (dateString: string) => {
+  // Calendar days arrive as midnight UTC, so they need timeZone 'UTC' to avoid showing the day before.
+  const formatDate = (dateString: string, timeZone?: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone,
     });
   };
 
@@ -259,6 +262,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                         {t('Bank payment pending')}
                       </Badge>
                     )}
+                    <AutopayBadge invoice={invoice} showReason />
                   </div>
                 </div>
               </CardHeader>
@@ -286,13 +290,13 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div className="mb-4">
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Invoice Date')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.invoice_date)}
+                        {formatDate(invoice.invoice_date, 'UTC')}
                       </p>
                     </div>
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Due Date')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.due_date)}
+                        {formatDate(invoice.due_date, 'UTC')}
                       </p>
                     </div>
                   </div>
@@ -395,7 +399,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Next Invoice')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.next_invoice_date)}
+                        {formatDate(invoice.next_invoice_date, 'UTC')}
                       </p>
                     </div>
                   )}
@@ -403,7 +407,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Last Generated')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.last_invoice_date)}
+                        {formatDate(invoice.last_invoice_date, 'UTC')}
                       </p>
                     </div>
                   )}
@@ -411,7 +415,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Ends On')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.recurring_end_date)}
+                        {formatDate(invoice.recurring_end_date, 'UTC')}
                       </p>
                     </div>
                   )}

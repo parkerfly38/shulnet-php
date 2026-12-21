@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
 use App\Models\Yahrzeit;
+use App\Services\Autopay\Autopay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -255,6 +256,7 @@ class MemberDashboardController extends Controller
                 'balance' => $invoice->balance,
                 'payable_balance' => $invoice->payableBalance(),
                 'pending_amount' => $invoice->pendingAmount(),
+                'autopay' => app(Autopay::class)->noticeFor($invoice),
                 'notes' => $invoice->notes,
                 'created_at' => $invoice->created_at,
                 'items' => $invoice->items->map(function ($item) {

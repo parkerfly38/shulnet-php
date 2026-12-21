@@ -52,5 +52,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // A failed form keeps its input in the session, which can be a database table. Never these.
+        $exceptions->dontFlash(['card_number', 'cvv', 'expiration_date', 'account_number', 'routing_number']);
     })->create();

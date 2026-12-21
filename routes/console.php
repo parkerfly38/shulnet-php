@@ -40,3 +40,9 @@ Schedule::command('audit:prune')
 Schedule::command('payments:reconcile-bank')
     ->hourly()
     ->withoutOverlapping();
+
+// Autopay: after dues are generated, and late enough that receipts arrive in the morning.
+Schedule::command('autopay:charge')
+    ->daily()
+    ->at('12:00')
+    ->withoutOverlapping();

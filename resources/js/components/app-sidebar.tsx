@@ -15,7 +15,7 @@ import { isNavItemActive } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarDays, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
+import { BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -37,6 +37,11 @@ const memberNavItems: NavItem[] = [
         title: 'My Invoices',
         href: '/member/invoices',
         icon: Receipt,
+    },
+    {
+        title: 'Payment Methods',
+        href: '/member/payment-methods',
+        icon: CreditCard,
     },
     {
         title: 'My Pledges',
@@ -110,6 +115,12 @@ const adminNavItems: NavItem[] = [
         href: '/admin/invoices',
         permission: 'finance',
         icon: Receipt,
+    },
+    {
+        title: 'Autopay',
+        href: '/admin/autopay',
+        permission: 'finance',
+        icon: CalendarClock,
     },
     {
         title: 'Fundraising',

@@ -11,6 +11,6 @@
         <p style="margin: 6px 0;">{{ $line }}</p>
     @endforeach
     <p style="margin-top: 20px;"><a href="{{ $url }}" style="color: #2563eb;">Open it in ShulNET</a></p>
-    <p style="margin-top: 20px; color: #6b7280; font-size: 12px;">Sent automatically by ShulNET when a bank payment fails.</p>
+    <p style="margin-top: 20px; color: #6b7280; font-size: 12px;">Sent automatically by ShulNET when a payment fails.</p>
 </body>
 </html>

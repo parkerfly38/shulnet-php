@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\AutopayCharge;
 use App\Models\Invoice;
+use App\Models\Member;
 use App\Models\Payment;
 use App\Services\Payments\AuthorizeNetEcheck;
 use App\Services\Payments\BankPaymentException;
 use App\Services\Payments\BankPayments;
 use App\Services\Payments\StripeAch;
+use App\Services\Payments\Vault\GatewayUnavailableException;
+use App\Services\Payments\Vault\InvoiceCharger;
+use App\Services\Payments\Vault\PaymentDeclinedException;
+use App\Services\Payments\Vault\SavedMethods;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -74,6 +80,7 @@ class PaymentController extends Controller
                 'pending_amount' => $invoice->pendingAmount(),
             ]),
             'achEnabled' => BankPayments::enabled(),
+            'savedMethods' => app(SavedMethods::class)->for($member)->map->summary()->values(),
             'member' => $member,
             'processor' => $processor,
             'stripePublicKey' => $stripePublicKey,
@@ -114,6 +121,14 @@ class PaymentController extends Controller
         ]);
 
         $paymentAmount = (float) $request->amount;
+
+        if ($this->autopayIsCharging($invoice)) {
+            return back()->with('error', __('Autopay is charging this invoice right now. Please check again in a few minutes.'));
+        }
+
+        if ($request->filled('saved_payment_method_id')) {
+            return $this->storeSavedMethodPayment($request, $invoice, $member, $paymentAmount);
+        }
 
         if ($request->input('method') === 'bank') {
             return $this->storeBankPayment($request, $invoice, $member, $paymentAmount);
@@ -193,6 +208,40 @@ class PaymentController extends Controller
         }
     }
 
+    /** Pay with a card or bank account the member saved earlier. */
+    private function storeSavedMethodPayment(Request $request, Invoice $invoice, Member $member, float $amount): RedirectResponse
+    {
+        $method = app(SavedMethods::class)->find($member, $request->integer('saved_payment_method_id')) ?? abort(404);
+
+        // The same submission sent twice makes the same key; a declined try is recorded, so the next one differs.
+        $key = implode('-', ['pay', $invoice->id, $method->id, (int) round($amount * 100), $invoice->payments()->count()]);
+
+        try {
+            $payment = app(InvoiceCharger::class)->charge($invoice, $method, $amount, $key);
+        } catch (PaymentDeclinedException $e) {
+            return back()->with('error', 'Payment failed: '.$e->getMessage());
+        } catch (GatewayUnavailableException $e) {
+            report($e);
+
+            return back()->with('error', __('Payments are not available right now. You were not charged. Please try again later.'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', __('We could not confirm this payment. Please contact the office before trying again, so you are not charged twice.'));
+        }
+
+        return redirect()->route('member.invoices.show', $invoice->id)->with('success', match (true) {
+            $payment->status === Payment::STATUS_PENDING => 'Bank payment submitted. It usually takes 3 to 5 business days to clear; the invoice shows Pending until then.',
+            $invoice->status === 'paid' => 'Payment processed successfully! Invoice is now fully paid.',
+            default => 'Partial payment processed successfully!',
+        });
+    }
+
+    private function autopayIsCharging(Invoice $invoice): bool
+    {
+        return $invoice->autopayCharge()->where('status', AutopayCharge::PROCESSING)->exists();
+    }
+
     /**
      * Start a Stripe bank (ACH) payment: the browser uses the client secret to link the member's bank account
      * and confirm, then posts the intent back to store().
@@ -263,23 +312,5 @@ class PaymentController extends Controller
         };
 
         return redirect()->route('member.invoices.show', $invoice->id)->with('success', $message);
-    }
-
-    /**
-     * Get Stripe setup intent for payment method
-     */
-    public function setupIntent(Request $request)
-    {
-        if ($this->paymentService->getActiveProcessor() !== 'stripe') {
-            abort(403, 'Stripe is not the active payment processor.');
-        }
-
-        \Stripe\Stripe::setApiKey(config('services.stripe.secret_key'));
-
-        $intent = \Stripe\SetupIntent::create();
-
-        return response()->json([
-            'client_secret' => $intent->client_secret,
-        ]);
     }
 }

@@ -337,8 +337,18 @@ export interface Invoice {
     member?: Member;
     items?: InvoiceItem[];
     payments?: Payment[];
+    /** Set once autopay has tried this invoice. */
+    autopay_charge?: AutopayCharge | null;
     created_at: string;
     updated_at: string;
+}
+
+export interface AutopayCharge {
+    id: number;
+    status: 'processing' | 'clearing' | 'paid' | 'retrying' | 'failed';
+    attempts: number;
+    next_attempt_on: string | null;
+    last_error: string | null;
 }
 
 export interface InvoiceItem {

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\GabbaiController;
 use App\Http\Controllers\Admin\RoleReportController;
+use App\Http\Controllers\AutopayController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CalendarController;
@@ -376,6 +377,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('invoices/{invoice}/generate-next', [InvoiceController::class, 'generateNext'])->name('invoices.generate-next');
         Route::post('invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid'])->name('invoices.mark-as-paid');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+
+        // Members on autopay
+        Route::get('autopay', [AutopayController::class, 'index'])->name('autopay.index');
+        Route::delete('autopay/{enrollment}', [AutopayController::class, 'destroy'])->name('autopay.destroy');
     });
 
     Route::middleware('permission:members')->group(function () {

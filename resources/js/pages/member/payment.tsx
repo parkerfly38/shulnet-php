@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { FormEvent, useEffect, useState } from 'react';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { SavedMethod, SavedMethodPicker } from '@/components/payments/saved-method';
 import { BankMandate, EcheckAccount, EcheckFields, emptyEcheckAccount, PayMethod, PayMethodToggle, payByStripeBank } from '@/components/payments/bank-account';
 
 interface Invoice {
@@ -31,6 +32,7 @@ interface Props {
     processor: string;
     stripePublicKey?: string;
     achEnabled?: boolean;
+    savedMethods?: SavedMethod[];
 }
 
 function StripePaymentForm({ invoice, member }: { invoice: Invoice; member: Member }) {
@@ -355,6 +357,51 @@ function BankPaymentForm({ invoice, member, processor, stripe }: { invoice: Invo
     );
 }
 
+/** Pay with a saved method: only its id is sent, and the server charges the token kept by the processor. */
+function SavedMethodPaymentForm({ invoice, methodId }: { invoice: Invoice; methodId: number }) {
+    const { t } = useTranslation();
+    const { data, setData, transform, post, processing, errors } = useForm({ amount: invoice.balance.toFixed(2) });
+    const amount = parseFloat(data.amount || '0');
+
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        transform((form) => ({ ...form, saved_payment_method_id: methodId }));
+        post(`/member/invoices/${invoice.id}/pay`);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+                <label htmlFor="saved_amount" className="mb-2 block text-sm font-medium text-gray-700">
+                    {t('Payment Amount')}
+                </label>
+                <div className="relative">
+                    <span className="absolute start-3 top-2.5 text-gray-500">$</span>
+                    <input
+                        id="saved_amount"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max={invoice.balance.toFixed(2)}
+                        value={data.amount}
+                        onChange={(e) => setData('amount', e.target.value)}
+                        className="w-full rounded-md border border-gray-300 py-2 ps-8 pe-3"
+                        required
+                    />
+                </div>
+                {errors.amount && <p className="mt-1 text-sm text-red-600">{errors.amount}</p>}
+            </div>
+            <button
+                type="submit"
+                disabled={processing}
+                className="w-full rounded-md bg-green-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-700 disabled:bg-gray-400"
+            >
+                {processing ? t('Processing...') : t('Pay :amount', { amount: `$${amount.toFixed(2)}` })}
+            </button>
+        </form>
+    );
+}
+
 function StripeBankPaymentForm(props: { invoice: Invoice; member: Member }) {
     const stripe = useStripe();
 
@@ -423,10 +470,12 @@ function PayPalPaymentForm({ invoice }: { invoice: Invoice }) {
     );
 }
 
-export default function PaymentPage({ invoice, member, processor, stripePublicKey, achEnabled = false }: Props) {
+export default function PaymentPage({ invoice, member, processor, stripePublicKey, achEnabled = false, savedMethods = [] }: Props) {
     const { t } = useTranslation();
     const [method, setMethod] = useState<PayMethod>('card');
     const bank = achEnabled && method === 'bank';
+    // null means paying with a card or bank account that isn't saved.
+    const [savedId, setSavedId] = useState<number | null>(savedMethods[0]?.id ?? null);
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
@@ -435,10 +484,12 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
     };
 
     const formatDate = (dateString: string) => {
+        // Invoice dates are calendar days sent as midnight UTC; local time would show the day before.
         return new Date(dateString).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
+            timeZone: 'UTC',
         });
     };
 
@@ -507,19 +558,26 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('Payment Method')}</h2>
                             
-                            {achEnabled && (
+                            {savedMethods.length > 0 && (
+                                <div className="mb-6">
+                                    <SavedMethodPicker methods={savedMethods} value={savedId} onChange={setSavedId} />
+                                </div>
+                            )}
+                            {savedId !== null && <SavedMethodPaymentForm invoice={invoice} methodId={savedId} />}
+
+                            {savedId === null && achEnabled && (
                                 <div className="mb-6">
                                     <PayMethodToggle value={method} onChange={setMethod} />
                                 </div>
                             )}
 
-                            {processor === 'stripe' && stripePromise && (
+                            {savedId === null && processor === 'stripe' && stripePromise && (
                                 <Elements stripe={stripePromise}>
                                     {bank ? <StripeBankPaymentForm invoice={invoice} member={member} /> : <StripePaymentForm invoice={invoice} member={member} />}
                                 </Elements>
                             )}
 
-                            {processor === 'authorize_net' && (
+                            {savedId === null && processor === 'authorize_net' && (
                                 bank ? <BankPaymentForm invoice={invoice} member={member} processor="authorize_net" stripe={null} /> : <AuthorizeNetPaymentForm invoice={invoice} />
                             )}
 

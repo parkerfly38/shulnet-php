@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Member\MemberDashboardController;
+use App\Http\Controllers\Member\AutopayController;
 use App\Http\Controllers\Member\PaymentController;
+use App\Http\Controllers\Member\PaymentMethodController;
 use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
 use App\Http\Controllers\Member\RideRequestController;
 use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
@@ -50,7 +52,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('invoices/{id}/pay', [PaymentController::class, 'create'])->name('member.invoices.pay');
         Route::post('invoices/{id}/pay', [PaymentController::class, 'store'])->name('member.invoices.payment.store');
         Route::post('invoices/{id}/pay/bank-intent', [PaymentController::class, 'bankIntent'])->name('member.invoices.payment.bank-intent');
-        Route::get('payment/setup-intent', [PaymentController::class, 'setupIntent'])->name('member.payment.setup-intent');
+
+        // Saved payment methods and autopay. Adding is throttled, since each try can test a card number.
+        Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('member.payment-methods');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('payment/setup-intent', [PaymentMethodController::class, 'setupIntent'])->name('member.payment.setup-intent');
+            Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('member.payment-methods.store');
+        });
+        Route::put('payment-methods/{id}/default', [PaymentMethodController::class, 'makeDefault'])->whereNumber('id')->name('member.payment-methods.default');
+        Route::delete('payment-methods/{id}', [PaymentMethodController::class, 'destroy'])->whereNumber('id')->name('member.payment-methods.destroy');
+        Route::post('autopay', [AutopayController::class, 'store'])->name('member.autopay.store');
+        Route::delete('autopay', [AutopayController::class, 'destroy'])->name('member.autopay.destroy');
     });
 
     // Onboarding routes

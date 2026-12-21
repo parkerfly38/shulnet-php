@@ -9,7 +9,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Tells the office that a bank (ACH) payment or gift failed or was returned, so they can follow up.
+ * Tells the office that a bank (ACH) payment or gift failed or was returned, or that autopay needs attention,
+ * so they can follow up.
  */
 class BankPaymentFailedMail extends Mailable
 {

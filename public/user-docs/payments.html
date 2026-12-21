@@ -481,52 +481,37 @@
       <h3>Failed ACH Transfers</h3>
       <p>If the bank rejects a debit before it clears, the payment changes to "Failed". It never counted toward the invoice, so the invoice stays open.</p>
       <p>If the bank returns a debit after it cleared (for example, the account was closed or the payer disputed it), the payment changes to "Reversed". ShulNET takes it back off the invoice, which reopens the invoice. For a pledge payment, the gift is removed and the pledge shows the balance again.</p>
-      <p>Either way, everyone with the Finance permission gets an email with the payer, amount and the bank's reason. The member is not emailed automatically, so contact them to arrange another payment.</p>
+      <p>Either way, everyone with the Finance permission gets an email with the payer, amount and the bank's reason. Unless autopay made the payment, the member is not emailed, so contact them to arrange another one.</p>
 
-      <h2>Recurring Payments</h2>
+      <h2 id="saved-methods">Saved Payment Methods</h2>
+      <p>Members can save cards and bank accounts under <strong>Payment Methods</strong> in the member portal, choose a default, and remove them. When they pay an invoice, their saved methods are listed first. This works with Stripe and Authorize.Net, not PayPal. Bank accounts appear only when Bank Account Payments (ACH) is on.</p>
+      <p>The payment processor keeps the card or account. ShulNET stores only a reference to it, the last four digits and the card's expiration date. With Authorize.Net, turn on Customer Information Manager (CIM) in your account first.</p>
 
-      <h3>Setting Up Auto-Pay</h3>
-      <p>Members can authorize automatic payments:</p>
-
-      <ol class="steps">
-        <li>
-          <h4>Member Opts In</h4>
-          <p>From member portal, click "Set Up Auto-Pay".</p>
-        </li>
-
-        <li>
-          <h4>Select Payment Method</h4>
-          <p>Save credit card or bank account details securely.</p>
-        </li>
-
-        <li>
-          <h4>Choose Schedule</h4>
-          <ul>
-            <li>Pay all invoices automatically</li>
-            <li>Only specific invoice types (e.g., dues)</li>
-            <li>Custom schedule (monthly on 1st, etc.)</li>
-          </ul>
-        </li>
-
-        <li>
-          <h4>Set Limits (Optional)</h4>
-          <p>Max amount per charge, notification thresholds.</p>
-        </li>
-
-        <li>
-          <h4>Confirm Authorization</h4>
-          <p>Member agrees to automatic billing terms.</p>
-        </li>
+      <h2 id="autopay">Autopay</h2>
+      <h3>Turning it on</h3>
+      <ol>
+        <li>The member saves a payment method.</li>
+        <li>Under <strong>Payment Methods → Autopay</strong>, the member checks the authorization and clicks <strong>Turn on autopay</strong>.</li>
       </ol>
+      <p>From then on, each of the member's invoices (dues, pledge installments, tuition, events) is charged to their default method on its due date. The member gets a receipt by email. For a bank account, the receipt goes out when the payment clears.</p>
 
-      <h3>Auto-Pay Benefits</h3>
+      <h3>What is charged</h3>
       <ul>
-        <li>Members never miss payments</li>
-        <li>Improved cash flow for synagogue</li>
-        <li>Reduced administrative work</li>
-        <li>Lower transaction costs (vs. manual processing)</li>
-        <li>Member convenience</li>
+        <li>Invoices due on or after the day the member turned autopay on. Older unpaid invoices are left for the member to pay.</li>
+        <li>Only the remaining balance.</li>
+        <li>Not drafts. New membership dues for members on autopay are issued as Open instead of Draft, so they are charged when due. If a member already had a draft dues invoice when they turned autopay on, change it to Open.</li>
       </ul>
+
+      <h3>When a charge fails</h3>
+      <p>ShulNET tries again on the schedule in <strong>Settings → General → Autopay Retry Days</strong>. The default, <code>3,7</code>, tries again after 3 days, then 7 days after that. If the last try fails, ShulNET emails the member and everyone with the Finance permission, and marks the invoice <strong>Autopay failed</strong>. It does not charge that invoice again; the member can pay it online.</p>
+      <p>Bank accounts are retried at most twice, because bank rules allow no more. A bank payment returned after it cleared is not retried.</p>
+      <div class="alert alert-info">
+        <strong>"Autopay needs checking":</strong> If the processor's answer never arrives, ShulNET can't tell whether the member was charged. It stops and emails the office. Look for the payment in your processor account. If it is there, record it on the invoice. If not, ask the member to pay online.
+      </div>
+
+      <h3>Seeing who is on autopay</h3>
+      <p>Open <strong>Autopay</strong> in the admin menu (Finance permission). It lists each member on autopay, their payment method and next charge, and the invoices autopay could not collect. Click <strong>Turn off</strong> to stop autopay for a member.</p>
+      <p>Autopay runs once a day. The scheduler (<code>php artisan schedule:run</code>) must be running. To see what would be charged without charging anything, run <code>php artisan autopay:charge --dry-run</code>.</p>
 
       <h2>Payment Receipts</h2>
 
@@ -664,7 +649,7 @@
       <p>Credit cards: ~3%. ACH: $0.25-$1.00 flat. Checks/cash: no processing fees but require manual handling. Consider passing fees to payers for online payments.</p>
 
       <h3>Can members save payment methods for future use?</h3>
-      <p>Yes, with their permission. Payment details are tokenized and stored securely with the payment processor, not in ShulNET.</p>
+      <p>Yes. See <a href="#saved-methods">Saved Payment Methods</a>. The processor keeps the details, not ShulNET.</p>
 
       <h2>Related Documentation</h2>
 

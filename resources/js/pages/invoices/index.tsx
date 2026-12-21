@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { AutopayBadge } from '@/components/payments/autopay-badge';
 import {
   Dialog,
   DialogContent,
@@ -134,10 +135,12 @@ export default function InvoicesIndex({ invoices, members, stats, filters }: Rea
   };
 
   const formatDate = (dateString: string) => {
+    // Invoice dates are calendar days sent as midnight UTC; local time would show the day before.
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
+      timeZone: 'UTC',
     });
   };
 
@@ -356,6 +359,7 @@ export default function InvoicesIndex({ invoices, members, stats, filters }: Rea
                         <Badge className={statusColors[invoice.status]}>
                           {statusLabels[invoice.status]}
                         </Badge>
+                        <AutopayBadge invoice={invoice} />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {invoice.recurring && (

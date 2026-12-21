@@ -2,19 +2,13 @@
 
 namespace App\Services\Payments;
 
-use App\Enums\Permission;
-use App\Mail\BankPaymentFailedMail;
-use App\Models\EmailSetting;
 use App\Models\Gift;
 use App\Models\Payment;
-use App\Models\User;
 use App\Services\Fundraising\EmailNotConfiguredException;
 use App\Services\Fundraising\FundraisingOutreachService;
 use App\Services\Payments\Contracts\ReportsSettlement;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 /**
  * What happens when a bank payment clears or doesn't. The webhook and the reconcile command both end here,
@@ -22,6 +16,8 @@ use Illuminate\Support\Facades\Mail;
  */
 class BankSettlement
 {
+    public function __construct(private readonly FinanceNotifier $office) {}
+
     /**
      * Apply a processor's report about one transaction to every payment and gift it covers.
      *
@@ -86,7 +82,7 @@ class BankSettlement
 
         if ($changed) {
             $payment->refresh()->load('invoice', 'member');
-            $this->notifyOffice(
+            $this->office->notify(
                 'Bank payment failed: invoice '.$payment->invoice?->invoice_number,
                 [
                     'Member: '.trim(($payment->member?->first_name ?? '').' '.($payment->member?->last_name ?? '')),
@@ -141,7 +137,7 @@ class BankSettlement
             'notes' => trim(($gift->notes ? $gift->notes."\n" : '').'Bank debit failed: '.$reason),
         ]);
 
-        $this->notifyOffice(
+        $this->office->notify(
             'Bank gift failed: '.$gift->campaign?->name,
             [
                 'Giver: '.$gift->giver_name,
@@ -172,31 +168,5 @@ class BankSettlement
             ->where('reference', $transactionId)
             ->where('settlement_processor', $processor)
             ->get();
-    }
-
-    /** Email everyone who can see finances. A mail failure is logged, never thrown: the money record matters more. */
-    private function notifyOffice(string $subject, array $lines, string $url): void
-    {
-        $recipients = User::whereNotNull('email')->get()
-            ->filter(fn (User $user) => $user->hasPermission(Permission::Finance))
-            ->pluck('email')->unique()->values();
-
-        Log::warning($subject, ['details' => $lines]);
-
-        if ($recipients->isEmpty()) {
-            return;
-        }
-
-        try {
-            EmailSetting::configureMailer();
-        } catch (\Throwable) {
-            // Email Settings not filled in: fall back to the mailer in .env.
-        }
-
-        try {
-            Mail::to($recipients->all())->send(new BankPaymentFailedMail($subject, $lines, $url));
-        } catch (\Throwable $e) {
-            report($e);
-        }
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 
@@ -114,6 +115,12 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** Where autopay stands on this invoice; null until autopay tries it. */
+    public function autopayCharge(): HasOne
+    {
+        return $this->hasOne(AutopayCharge::class);
     }
 
     public function parentInvoice(): BelongsTo
@@ -258,6 +265,8 @@ class Invoice extends Model
         $newInvoice->invoice_date = $this->next_invoice_date;
         $newInvoice->due_date = $this->next_invoice_date->copy()->addDays(30);
         $newInvoice->status = 'draft';
+        // What was paid on this invoice doesn't carry over to the next one.
+        $newInvoice->amount_paid = 0;
         $newInvoice->parent_invoice_id = $this->id;
         $newInvoice->last_invoice_date = null;
 
@@ -270,6 +279,7 @@ class Invoice extends Model
         foreach ($this->items as $item) {
             $newItem = $item->replicate();
             $newItem->invoice_id = $newInvoice->id;
+            $newItem->amount_paid = 0;
             $newItem->save();
         }
 

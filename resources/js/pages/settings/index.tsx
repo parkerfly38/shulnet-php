@@ -41,6 +41,7 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     stripe_secret_key: { label: 'Stripe Secret Key', help: 'Starts with sk_. Keep this private.' },
     stripe_webhook_secret: { label: 'Stripe Webhook Signing Secret', help: 'Needed for bank payments. In Stripe, add a webhook endpoint for /webhooks/stripe on this site with the events payment_intent.succeeded, payment_intent.payment_failed, payment_intent.canceled and charge.dispute.created, then paste its signing secret (whsec_...).' },
     ach_enabled: { label: 'Bank Account Payments (ACH)', help: 'Let members and donors pay from a bank account, which costs less than a card. Works with Stripe (ACH Direct Debit) and Authorize.Net (eCheck); turn it on in your processor account first. Bank payments show as Pending for a few business days until they clear.' },
+    autopay_retry_days: { label: 'Autopay Retry Days', help: 'How many days to wait before each retry of a failed autopay charge, separated by commas. "3,7" tries again after 3 days, then 7 days after that, then emails the member and flags the invoice. Leave blank for no retries. Bank accounts are retried at most twice.' },
     authorize_net_api_login_id: { label: 'Authorize.Net API Login ID' },
     authorize_net_transaction_key: { label: 'Authorize.Net Transaction Key' },
     authorize_net_environment: { label: 'Authorize.Net Mode', help: "Use Sandbox for testing and Live for real payments. Currently read from the server's .env file, not this page." },

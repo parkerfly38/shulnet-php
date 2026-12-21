@@ -108,3 +108,17 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Spanish and Hebrew strings added; README, `public/user-docs/payments.html` and `fundraising.html` updated.
 - Tests: `tests/Feature/BankPaymentsTest.php` (13), covering a signed Stripe webhook for settle, fail and dispute, the eCheck reconcile path including a late return, pledge-gift reversal, and bank gifts hidden until they clear. Full suite passes. `npm run build` passes, and `tsc` and ESLint show no errors in changed files.
 - Not verified against live sandboxes: the Stripe.js bank-linking flow and Authorize.Net's eCheck responses are exercised only through mocks. Not done: saved bank accounts for repeat payments, and a member email when a debit fails (the office is emailed).
+
+### 2026-12-21 — Saved payment methods and autopay (issue #88)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Two new modules, each with a README: `app/Services/Payments/Vault` (saved cards and bank accounts at Stripe or Authorize.Net CIM; `InvoiceCharger` charges one for an invoice) and `app/Services/Autopay` (enrollment, `AutopayRunner`, `RetryPolicy`, member emails). PayPal can't save methods.
+- Migration `2026_12_23_000001_add_saved_payment_methods_and_autopay`: `saved_payment_methods` (tokens, label, last four, expiry; soft-deleted), `autopay_enrollments` (ended, not deleted, so the authorization text is kept), `autopay_charges` (one per invoice), and the `autopay_retry_days` setting (default "3,7").
+- `autopay:charge` runs daily at 12:00 (`--dry-run` lists only). It charges open, partial and overdue invoices due on or after the day the member enrolled, using `site_timezone` dates. A charge is saved as `processing` before the processor is called; an unclear answer or a crash is flagged for the office and never charged again automatically. Bank debits are retried at most twice, and not at all if returned after clearing.
+- Dues for members on autopay are now created as `open` rather than `draft`, because autopay never charges drafts.
+- Screens: member Payment Methods page (`/member/payment-methods`), saved methods on the pay page, an autopay notice on member invoices, admin Autopay page (`/admin/autopay`, Finance), and an "Autopay failed" badge on admin invoices.
+- `member.payment.setup-intent` is now a POST handled by `Member\PaymentMethodController`. The old GET route was unused, read only the .env key and created an intent with no customer.
+- Also fixed: card and bank fields are no longer flashed to the session when a form is rejected (sessions are in the database by default); the next recurring invoice no longer copies `amount_paid`; invoice dates no longer show a day early in US time zones on the member and admin invoice pages.
+- `FinanceNotifier` was extracted from `BankSettlement`; both use it to email the Finance staff.
+- Tests: `tests/Feature/SavedPaymentMethodsTest.php` (11), `tests/Feature/AutopayTest.php` (18) and `tests/Feature/StripeVaultTest.php` (5, the real Stripe SDK against canned HTTP answers). Full suite passes (542 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser against a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified against live sandboxes: Stripe.js card saving and bank linking, Stripe charges, and Authorize.Net CIM calls are exercised only through mocks or canned responses. Not done: saved methods and autopay in the mobile API.

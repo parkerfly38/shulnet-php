@@ -112,6 +112,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Print functionality** for invoices (index and edit pages)
 - **Email invoices** with PDF attachments
 - **Chart of Accounts and GL Batch Export** - Map revenue to GL accounts and export batches for your accounting system (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
+- **Saved payment methods and autopay** - Members save cards and bank accounts (kept by Stripe or Authorize.Net, never here) and can have invoices charged on their due date. Failed charges are retried on a schedule you set, then the member is emailed and the invoice flagged. The office sees who is on autopay at `/admin/autopay`
 - **Financial Reports** - Income summary, outstanding balances, aging, revenue by source, member growth, tuition revenue, payment methods, event revenue and budget vs. actual
 - **Exports** - Members, invoices, students, financial summaries and yahrzeits
 
@@ -389,7 +390,8 @@ app/
 │   ├── FinancialReportService.php
 │   ├── MembershipBillingService.php
 │   ├── PaymentService.php        # Stripe, PayPal and Authorize.Net gateways
-│   ├── Payments/                 # Bank account (ACH) payments and settlement
+│   ├── Payments/                 # Bank account (ACH) payments, settlement, and saved payment methods
+│   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
 │   └── SettingsService.php
