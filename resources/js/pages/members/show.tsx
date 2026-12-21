@@ -18,6 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FinancialHistoryCard, type FinancialHistory } from '@/components/members/financial-history-card';
 
 interface ContributionData {
   boards_count: number;
@@ -30,10 +31,11 @@ interface ContributionData {
 interface Props {
   member: Member;
   contributionData: ContributionData;
+  financialHistory: FinancialHistory;
   relationshipTypes: Record<string, string>;
 }
 
-export default function MembersShow({ member, contributionData, relationshipTypes }: Readonly<Props>) {
+export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes }: Readonly<Props>) {
     const { t } = useTranslation();
   const [showAddFamilyMember, setShowAddFamilyMember] = useState(false);
   const [showAddRelationship, setShowAddRelationship] = useState(false);
@@ -1124,6 +1126,8 @@ export default function MembersShow({ member, contributionData, relationshipType
             </div>
           </div>
         </div>
+
+        <FinancialHistoryCard history={financialHistory} />
 
         {/* Membership Periods Section */}
         <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-6 mt-6">

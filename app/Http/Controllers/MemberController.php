@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Members\GetMemberContribution;
+use App\Actions\Members\GetMemberFinancialHistory;
 use App\Actions\Members\ListMembers;
 use App\Enums\UserRole;
 use App\Imports\MembersImport;
@@ -125,7 +126,7 @@ class MemberController extends Controller
     /**
      * Display the specified member.
      */
-    public function show(Member $member, GetMemberContribution $getMemberContribution)
+    public function show(Member $member, GetMemberContribution $getMemberContribution, GetMemberFinancialHistory $getFinancialHistory)
     {
         $member->load([
             'parent',
@@ -156,6 +157,7 @@ class MemberController extends Controller
         return Inertia::render('members/show', [
             'member' => $member,
             'contributionData' => $contributionData,
+            'financialHistory' => $getFinancialHistory->handle($member),
             'relationshipTypes' => \App\Models\MemberRelationship::RELATIONSHIP_TYPES,
         ]);
     }

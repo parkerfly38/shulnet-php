@@ -49,7 +49,7 @@ class PledgeService
                 'invoiceable_type' => Pledge::class,
                 'invoiceable_id' => $pledge->id,
                 'invoice_number' => Invoice::generateInvoiceNumber(),
-                'invoice_date' => now()->toDateString(),
+                'invoice_date' => ($pledge->pledged_on ?? now())->toDateString(),
                 'due_date' => $installment['due_on']->toDateString(),
                 'status' => 'open',
                 'subtotal' => $installment['amount'],

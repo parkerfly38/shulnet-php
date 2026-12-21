@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Migration - ShulNET 2.0</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <a href="index.html" class="logo">ShulNET 2.0</a>
+      <nav class="header-nav">
+        <a href="index.html">Documentation</a>
+        <a href="../">Back to App</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Getting Started</div>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="getting-started.html">Getting Started</a></li>
+            <li><a href="user-roles.html">User Roles</a></li>
+            <li><a href="account-settings.html">Account Settings</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Member Management</div>
+          <ul>
+            <li><a href="members.html">Managing Members</a></li>
+            <li><a href="member-onboarding.html">Member Onboarding</a></li>
+            <li><a href="membership-periods.html">Membership Periods</a></li>
+            <li><a href="member-portal.html">Member Portal</a></li>
+            <li><a href="rides.html">Ride Sharing</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">School Management</div>
+          <ul>
+            <li><a href="students.html">Managing Students</a></li>
+            <li><a href="student-onboarding.html">Student Onboarding</a></li>
+            <li><a href="tuition-tiers.html">Tuition Tiers</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Leadership</div>
+          <ul>
+            <li><a href="committees-boards.html">Committees &amp; Boards</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Ritual &amp; Cemetery</div>
+          <ul>
+            <li><a href="gabbai.html">Gabbai Dashboard</a></li>
+            <li><a href="high-holy-day-seating.html">High Holy Day Seating</a></li>
+            <li><a href="cemetery.html">Cemetery Management</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Events</div>
+          <ul>
+            <li><a href="events.html">Managing Events</a></li>
+            <li><a href="calendars.html">Calendars</a></li>
+            <li><a href="rsvps.html">Event RSVPs</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Financial</div>
+          <ul>
+            <li><a href="invoices.html">Managing Invoices</a></li>
+            <li><a href="payments.html">Processing Payments</a></li>
+            <li><a href="fundraising.html">Fundraising Campaigns</a></li>
+            <li><a href="membership-billing.html">Membership Billing</a></li>
+            <li><a href="reports.html">Financial Reports</a></li>
+            <li><a href="gl-export.html">Chart of Accounts &amp; GL Export</a></li>
+            <li><a href="data-migration.html" class="active">Data Migration</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Communication</div>
+          <ul>
+            <li><a href="email-campaigns.html">Email Campaigns</a></li>
+            <li><a href="banners.html">Banner Messages</a></li>
+            <li><a href="content-management.html">Content Management</a></li>
+            <li><a href="custom-forms.html">Custom Forms</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Other Features</div>
+          <ul>
+            <li><a href="ai-assistant.html">AI Assistant</a></li>
+            <li><a href="yahrzeits.html">Yahrzeit Tracking</a></li>
+            <li><a href="notes-tasks.html">Notes &amp; Tasks</a></li>
+            <li><a href="pdf-templates.html">PDF Templates</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Developer Resources</div>
+          <ul>
+            <li><a href="api-access.html">API Access</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <h1>Data Migration</h1>
+
+      <p class="lead">Move to ShulNET from another synagogue management system without losing history: people and households, charges, payments, pledges, yahrzeits, seats and honors.</p>
+
+      <p>Go to <strong>Data Migration</strong> under System in the admin menu (<code>/admin/data-migration</code>). Only staff with the Settings permission can use it.</p>
+
+      <h2>Before you start</h2>
+      <ul>
+        <li>Export each kind of record from your old system as a CSV or Excel file with a header row and one record per row.</li>
+        <li>Every file needs the old system's own ID for each record (person ID, charge ID, payment ID and so on). ShulNET remembers these IDs, so importing a file twice never creates duplicates.</li>
+        <li>Set up what records will point to: your <a href="gl-export.html">GL accounts</a>, <a href="fundraising.html">fundraising campaigns</a>, and <a href="high-holy-day-seating.html">seating charts and seasons</a> (with the same seat labels as your old system).</li>
+      </ul>
+
+      <h2>Import order</h2>
+      <p>Records refer to each other by the old system's IDs, so import them in this order:</p>
+      <ol>
+        <li><strong>People and households.</strong> People who share an account (household) ID are linked as a family. The first person listed for each account is the account holder, so list heads of household first. A person whose email matches an existing ShulNET member updates that member instead of creating a new one.</li>
+        <li><strong>Yahrzeits.</strong> Linked to the mourner. Give a Gregorian date of death, or a Hebrew day and month. Repeat the same yahrzeit ID on several rows to link several mourners.</li>
+        <li><strong>Charges.</strong> Each charge becomes an invoice on the GL account its charge type is mapped to.</li>
+        <li><strong>Pledges.</strong> Each pledge becomes a campaign pledge with an open invoice, just like a pledge entered in the office.</li>
+        <li><strong>Payments and donations.</strong> A payment with a pledge ID pays that pledge. One with a campaign is recorded as a donation. One with a charge ID pays that charge. Any other payment pays the person's oldest open charges first.</li>
+        <li><strong>Seats.</strong> Seat assignments for a season. Import what was billed for seats as charges.</li>
+        <li><strong>Honors (kibbudim).</strong> Added to the gabbai schedule. Past honors are marked as already sent, so nobody is emailed about them.</li>
+      </ol>
+
+      <h2>Importing a file</h2>
+      <ol class="steps">
+        <li>
+          <h4>Upload</h4>
+          <p>Choose the source format and the record type, then upload the file.</p>
+        </li>
+        <li>
+          <h4>Map columns</h4>
+          <p>ShulNET guesses which column holds each field from the header names. Check every choice; fields marked * are required.</p>
+        </li>
+        <li>
+          <h4>Map values</h4>
+          <p>Match the values found in your file to ShulNET choices: charge types to GL accounts, funds to campaigns, payment methods, member types, family relationships and seating seasons.</p>
+        </li>
+        <li>
+          <h4>Dry run</h4>
+          <p>The dry run does the whole import and then undoes it. It shows how many records would be created, updated or skipped as already imported, every rejected row with the reason, and any values that have no mapping. Fix your mapping or your file and run it again.</p>
+        </li>
+        <li>
+          <h4>Import</h4>
+          <p>Once a dry run has finished with the current mapping, click <strong>Import</strong>. Rejected rows are skipped and everything else is saved. After fixing the file, upload it again: rows already imported are skipped.</p>
+        </li>
+      </ol>
+
+      <div class="alert alert-info">
+        <strong>Balances:</strong> A payment that is more than what it can pay is rejected rather than left floating, so each household's balance in ShulNET matches your old system. If payments are rejected for this reason, check that all charges and pledges were imported first. Credits and refunds can't be imported as charges yet.
+      </div>
+
+      <p>Imported invoices and pledges show on each member's page under <strong>Billing History</strong>, and imported pledges and donations count in the fundraising campaign reports.</p>
+
+      <h2>Related Documentation</h2>
+      <ul>
+        <li><a href="members.html">Managing Members</a></li>
+        <li><a href="invoices.html">Managing Invoices</a></li>
+        <li><a href="fundraising.html">Fundraising Campaigns</a></li>
+      </ul>
+    </main>
+  </div>
+</body>
+</html>

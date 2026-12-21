@@ -15,7 +15,7 @@ import { isNavItemActive } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarDays, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart } from 'lucide-react';
+import { BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarDays, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -324,6 +324,12 @@ const systemNavItems: NavItem[] = [
         href: '/admin/role-report',
         permission: 'audit',
         icon: ShieldCheck,
+    },
+    {
+        title: 'Data Migration',
+        href: '/admin/data-migration',
+        permission: 'settings',
+        icon: DatabaseZap,
     },
     {
         title: 'API Tokens',

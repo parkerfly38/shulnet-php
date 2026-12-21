@@ -20,6 +20,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Family Relationships** - Link related members (spouses, children, etc.)
 - **Notes and Member Care Alerts** - Notes on member records, with care alerts (Hospitalized, Mourning, Immediate Follow-Up, Other Emergency) surfaced on the dashboard
 - **Excel Import** - Bulk import members from a downloadable template
+- **Data Migration** - Move from another synagogue management system: map an export's columns and values, dry-run it, then import people and households, charges, payments, pledges, yahrzeits, seats and honors. Re-importing never duplicates records
 
 ### Member Portal
 - Personal dashboard, profile editing and linked students

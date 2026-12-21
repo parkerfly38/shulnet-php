@@ -43,6 +43,7 @@ use App\Http\Controllers\Seating\SeatingSeasonController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
+use App\Http\Controllers\DataMigrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -486,6 +487,17 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::put('settings/membership-billing', [MembershipBillingController::class, 'update'])->name('settings.membership-billing.update');
         Route::get('settings/membership-billing/preview', [MembershipBillingController::class, 'preview'])->name('settings.membership-billing.preview');
         Route::post('settings/membership-billing/generate', [MembershipBillingController::class, 'generate'])->name('settings.membership-billing.generate');
+    });
+
+    Route::middleware('permission:settings')->prefix('data-migration')->group(function () {
+        // Migration from other synagogue management systems (App\Services\Migration)
+        Route::get('/', [DataMigrationController::class, 'index'])->name('admin.data-migration.index');
+        Route::post('/', [DataMigrationController::class, 'store'])->name('admin.data-migration.store');
+        Route::get('{import}', [DataMigrationController::class, 'show'])->name('admin.data-migration.show');
+        Route::put('{import}/mapping', [DataMigrationController::class, 'updateMapping'])->name('admin.data-migration.mapping');
+        Route::post('{import}/dry-run', [DataMigrationController::class, 'dryRun'])->name('admin.data-migration.dry-run');
+        Route::post('{import}/commit', [DataMigrationController::class, 'commit'])->name('admin.data-migration.commit')->middleware('audit:imported,Data migration');
+        Route::delete('{import}', [DataMigrationController::class, 'destroy'])->name('admin.data-migration.destroy');
     });
 
     Route::middleware('permission:settings')->group(function () {
