@@ -24,7 +24,11 @@ interface Props {
     settings: {
         [group: string]: Setting[];
     };
+    websitePages?: { slug: string; title: string }[];
 }
+
+// Select items can't have an empty value, so "no home page" uses this stand-in.
+const NO_HOME_PAGE = '__welcome__';
 
 // A short label per setting, plus help text where the stored description is blank or too technical.
 const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
@@ -69,6 +73,8 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     html_publish_s3_path: { label: 'Amazon S3 Folder (optional)' },
     html_publish_azure_container: { label: 'Azure Container' },
     html_publish_azure_path: { label: 'Azure Folder (optional)' },
+    website_home_page: { label: 'Website Home Page', help: 'The published page visitors see at your home address. Choose the welcome screen to keep the ShulNET sign-in page there.' },
+    website_path_prefix: { label: 'Website Folder (optional)', help: 'Leave blank to serve pages at /about. Enter a name such as "site" to serve them at /site/about instead.' },
 };
 
 // Subheadings inside a group's card, shown above the first setting whose key starts with the prefix.
@@ -102,7 +108,7 @@ function humanize(key: string) {
     return key.split('_').map((w) => ACRONYMS[w] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
-export default function SettingsIndex({ settings: initialSettings }: Readonly<Props>) {
+export default function SettingsIndex({ settings: initialSettings, websitePages = [] }: Readonly<Props>) {
     const { t } = useTranslation();
 
     // Links like /admin/settings#site_name jump straight to that field.
@@ -210,6 +216,28 @@ export default function SettingsIndex({ settings: initialSettings }: Readonly<Pr
                         { value: 'sandbox', label: 'Sandbox (testing)' },
                         { value: 'production', label: 'Live (real payments)' },
                     ];
+                } else if (setting.key === 'website_home_page') {
+                    options = [
+                        { value: NO_HOME_PAGE, label: t('Welcome screen (no home page)') },
+                        ...websitePages.map((p) => ({ value: p.slug, label: p.title })),
+                    ];
+                    if (value && !websitePages.some((p) => p.slug === value)) {
+                        options.push({ value, label: t(':page (not published)', { page: value }) });
+                    }
+                    return (
+                        <Select value={value || NO_HOME_PAGE} onValueChange={(val) => updateSetting(setting.key, val === NO_HOME_PAGE ? '' : val)}>
+                            <SelectTrigger id={setting.key}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {options.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    );
                 } else if (setting.key === 'html_publish_destination') {
                     options = [
                         { value: 'local', label: 'Local Server (public/published)' },

@@ -2279,5 +2279,16 @@
     "Unsubscribe from this mailing list?": "להסיר אותך מרשימת התפוצה הזו?",
     ":email will stop getting :campaign emails from :organization.": ":email יפסיק לקבל הודעות :campaign מ-:organization.",
     ":email will no longer get :campaign emails from :organization.": ":email לא יקבל עוד הודעות :campaign מ-:organization.",
-    ":email will get :campaign emails from :organization again.": ":email יקבל שוב הודעות :campaign מ-:organization."
+    ":email will get :campaign emails from :organization again.": ":email יקבל שוב הודעות :campaign מ-:organization.",
+    "Website Home Page": "דף הבית של האתר",
+    "The published page visitors see at your home address. Choose the welcome screen to keep the ShulNET sign-in page there.": "הדף שפורסם ושהמבקרים רואים בכתובת הראשית. בחרו במסך הפתיחה כדי להשאיר שם את דף הכניסה של ShulNET.",
+    "Website Folder (optional)": "תיקיית האתר (רשות)",
+    "Leave blank to serve pages at /about. Enter a name such as \"site\" to serve them at /site/about instead.": "השאירו ריק כדי להציג דפים בכתובת ‎/about. הזינו שם כמו \"site\" כדי להציג אותם בכתובת ‎/site/about.",
+    "Welcome screen (no home page)": "מסך פתיחה (ללא דף בית)",
+    ":page (not published)": ":page (לא פורסם)",
+    "Publish date (optional)": "תאריך פרסום (רשות)",
+    "A published page appears on the public website from this date and time (server time, UTC). Leave blank to show it as soon as it is published.": "דף שפורסם מופיע באתר הציבורי החל מתאריך ושעה אלה (שעון השרת, UTC). השאירו ריק כדי להציג אותו מיד עם הפרסום.",
+    "View on website": "הצגה באתר",
+    "Leave blank to use the menu ShulNET builds from pages marked \"Show in navigation\". To place that menu yourself, type {{site_navigation}} in the header, navigation or footer.": "השאירו ריק כדי להשתמש בתפריט ש-ShulNET בונה מהדפים המסומנים \"הצג בניווט\". כדי למקם את התפריט בעצמכם, הקלידו {{site_navigation}} בכותרת העליונה, בניווט או בכותרת התחתונה.",
+    "Type {{site_navigation}} where the site menu should go. Without it, ShulNET adds the menu under the header, unless the header has its own <nav> menu.": "הקלידו {{site_navigation}} במקום שבו צריך להופיע תפריט האתר. בלעדיו, ShulNET מוסיף את התפריט מתחת לכותרת העליונה, אלא אם יש בכותרת תפריט <nav> משלה."
 }

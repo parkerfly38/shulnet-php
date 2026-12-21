@@ -5,16 +5,15 @@ use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
+use App\Http\Controllers\PublicSiteController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Laravel\Fortify\Features;
 
-// Home page
-Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
-})->name('home');
+// Home page: the website home page chosen in Settings, or the welcome screen
+Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+
+// Public website: published HTML Publisher pages at /{slug} (or /{prefix}/{slug}).
+// A fallback route runs only when no other route matched, so it never shadows the app.
+Route::fallback([PublicSiteController::class, 'show'])->name('website.page');
 
 // Public campaign routes (no auth required)
 Route::get('campaigns/confirm/{token}', [EmailCampaignController::class, 'confirm'])->name('campaigns.confirm');

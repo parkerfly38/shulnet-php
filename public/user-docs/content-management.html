@@ -311,8 +311,8 @@ URL: https://yoursite.com/pages/about-us
       <ol>
         <li><strong>Create Draft</strong> - Start with status = "draft"</li>
         <li><strong>Add Content</strong> - Write and format content</li>
-        <li><strong>Preview</strong> - Review the page (if preview feature enabled)</li>
-        <li><strong>Publish</strong> - Change status to "published"</li>
+        <li><strong>Preview</strong> - Review the page in a new tab</li>
+        <li><strong>Publish</strong> - Change status to "published". It goes live on your public website straight away, or on its Publish date if you set one</li>
         <li><strong>Update Navigation</strong> - Toggle "Show in Navigation" if desired</li>
       </ol>
 
@@ -326,11 +326,46 @@ URL: https://yoursite.com/pages/about-us
         <li>Use templates for consistency</li>
       </ul>
 
+      <h2>Your Public Website</h2>
+
+      <p>ShulNET serves your published pages as a public website. Visitors don't need to sign in. A page with the slug <code>about</code> is at <code>https://your-address/about</code>.</p>
+
+      <h3>Which Pages Visitors Can See</h3>
+      <ul>
+        <li><strong>Published</strong> pages are shown.</li>
+        <li><strong>Draft</strong> and <strong>Archived</strong> pages are not. Visitors get a "page not found" error.</li>
+        <li><strong>Scheduled</strong> pages: set a <strong>Publish date</strong> on the page. A published page stays hidden until that date and time (server time, UTC), then appears without you doing anything. Leave the date blank to show the page as soon as it is published.</li>
+      </ul>
+      <p>On the HTML Pages list, the <strong>View on website</strong> button appears next to every page visitors can see right now.</p>
+
+      <h3>Home Page</h3>
+      <p>Go to Settings → Website Content and choose a <strong>Website Home Page</strong>. That page is then shown at your main address (<code>/</code>) in place of the ShulNET welcome screen. Staff still sign in at <code>/login</code>. If the chosen page is unpublished or scheduled for later, the welcome screen comes back until it is live.</p>
+
+      <h3>Website Folder</h3>
+      <p>By default pages sit at the top level (<code>/about</code>). To keep them apart, enter a <strong>Website Folder</strong> such as <code>site</code> in Settings → Website Content. Pages then live at <code>/site/about</code>, the home page at <code>/site</code>, and <code>/</code> stays the welcome screen.</p>
+
+      <h3>Reserved Addresses</h3>
+      <p>Some addresses belong to ShulNET itself, such as <code>login</code>, <code>admin</code>, <code>dashboard</code>, <code>member</code> and <code>give</code>. A page can't use one of them as its slug, and you'll see an error if you try. Pick another slug, such as <code>about-giving</code>.</p>
+
+      <h3>Using Your Own Domain</h3>
+      <ol>
+        <li>At your domain registrar, point your domain (for example <code>www.bethshalom.org</code>) at your ShulNET server: an <code>A</code> record to its IP address, or a <code>CNAME</code> to its host name.</li>
+        <li>Set <code>APP_URL=https://www.bethshalom.org</code> in the server's <code>.env</code> file, then run <code>php artisan config:clear</code> (or restart the container). Links in the menu and in emails use this address.</li>
+        <li><strong>Self-hosted:</strong> add the domain to your web server's site configuration (<code>server_name</code> in nginx, <code>ServerName</code> in Apache) and get a certificate, for example with Let's Encrypt (<code>certbot</code>).</li>
+        <li><strong>Docker:</strong> the image's nginx answers on any host name, so put a reverse proxy that handles HTTPS in front of the container (Caddy, Traefik or nginx with Let's Encrypt) and route the domain to the container's port 80. The proxy must pass the <code>Host</code> and <code>X-Forwarded-Proto</code> headers.</li>
+        <li>Open your domain in a private browser window to check that a published page appears without signing in.</li>
+      </ol>
+
+      <div class="alert alert-info">
+        <strong>Embedding:</strong> pages are plain HTML, so you can embed other ShulNET public features. For example, a fundraising campaign's progress widget: <code>&lt;iframe src="/give/your-campaign/widget"&gt;&lt;/iframe&gt;</code>.
+      </div>
+
       <h2>Navigation Management</h2>
 
       <h3>Auto-Generated Navigation</h3>
 
-      <p>Pages with <code>show_in_nav = true</code> automatically appear in the site navigation menu.</p>
+      <p>Pages marked <strong>Show in navigation</strong> appear in the site menu, if visitors can see them (published and not scheduled for later). The page being viewed is highlighted.</p>
+      <p>To choose where the menu goes, type <code>{{site_navigation}}</code> in a template's or page's header, navigation or footer. If you don't, ShulNET puts the menu under the header when the Navigation section is empty. If your header already has its own <code>&lt;nav&gt;</code> menu, ShulNET leaves it alone and adds nothing. To restyle the menu, target <code>.site-nav</code> in your template CSS.</p>
 
       <h3>Navigation Order</h3>
 

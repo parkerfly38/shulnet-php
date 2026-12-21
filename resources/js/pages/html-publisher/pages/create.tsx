@@ -29,6 +29,7 @@ interface HtmlPageFormData {
   status: 'draft' | 'published' | 'archived';
   sort_order: number;
   show_in_nav: boolean;
+  published_at: string;
 }
 
 interface Props {
@@ -50,6 +51,7 @@ export default function HtmlPageCreate({ templates }: Readonly<Props>) {
     status: 'draft',
     sort_order: 0,
     show_in_nav: true,
+    published_at: '',
   });
 
   const breadcrumbs: BreadcrumbItem[] = [
@@ -175,6 +177,19 @@ export default function HtmlPageCreate({ templates }: Readonly<Props>) {
                 />
                 <Label htmlFor="show_in_nav">Show in navigation</Label>
               </div>
+              <div className="max-w-sm">
+                <Label htmlFor="published_at">{t('Publish date (optional)')}</Label>
+                <Input
+                  id="published_at"
+                  type="datetime-local"
+                  value={data.published_at}
+                  onChange={(e) => setData('published_at', e.target.value)}
+                />
+                <p className="text-sm text-gray-500">
+                  {t('A published page appears on the public website from this date and time (server time, UTC). Leave blank to show it as soon as it is published.')}
+                </p>
+                {errors.published_at && <p className="text-sm text-red-600">{errors.published_at}</p>}
+              </div>
             </CardContent>
           </Card>
 
@@ -228,6 +243,9 @@ export default function HtmlPageCreate({ templates }: Readonly<Props>) {
 
                 <TabsContent value="navigation" className="space-y-2">
                   <Label>Navigation HTML</Label>
+                  <p className="text-sm text-gray-500">
+                    {t('Leave blank to use the menu ShulNET builds from pages marked "Show in navigation". To place that menu yourself, type {{site_navigation}} in the header, navigation or footer.')}
+                  </p>
                   <RichTextEditor
                     value={data.navigation}
                     onChange={(value) => setData('navigation', value)}

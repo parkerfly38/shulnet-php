@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HtmlPage;
 use App\Models\Setting;
+use App\Services\Website\PublicSite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SettingController extends Controller
@@ -48,6 +52,8 @@ class SettingController extends Controller
 
         return Inertia::render('settings/index', [
             'settings' => $settings,
+            // Choices for the website home page: published pages (a scheduled one shows once its date arrives).
+            'websitePages' => HtmlPage::where('status', 'published')->orderBy('title')->get(['slug', 'title']),
         ]);
     }
 
@@ -60,6 +66,19 @@ class SettingController extends Controller
             'settings' => 'required|array',
             'settings.*' => 'nullable',
         ]);
+
+        // The website folder is stored without slashes ("/site/" → "site") and must not be an app address.
+        if (array_key_exists('website_path_prefix', $validated['settings'])) {
+            $prefix = strtolower(trim((string) $validated['settings']['website_path_prefix'], "/ "));
+            $validated['settings']['website_path_prefix'] = $prefix;
+
+            Validator::make(['settings' => ['website_path_prefix' => $prefix]], [
+                'settings.website_path_prefix' => ['nullable', 'max:50', 'regex:/^[a-z0-9-]*$/', Rule::notIn(PublicSite::reservedSlugs())],
+            ], [
+                'settings.website_path_prefix.regex' => 'The website folder may contain only letters, numbers and dashes.',
+                'settings.website_path_prefix.not_in' => 'That website folder is already used by ShulNET. Choose another name.',
+            ])->validate();
+        }
 
         foreach ($validated['settings'] as $key => $value) {
             Setting::set($key, $value);

@@ -124,6 +124,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **SEO Optimization** - Meta descriptions, keywords, and custom slugs
 - **Publishing Workflow** - Draft and published states with scheduling
 - **Navigation Management** - Control which pages appear in site navigation
+- **Public Website** - Published pages are served at `/{slug}` without login, with a generated menu and a configurable home page
 
 ### Email Campaign Management
 - **Campaign Creation** - Manage multiple email campaigns and newsletters
@@ -512,6 +513,13 @@ The HTML Publisher provides a complete content management system for creating an
 - Navigation menu integration (show/hide pages)
 - Sort order control for menu placement
 - Per-page header/footer overrides
+
+**Public Website:**
+- Live pages (published, and not scheduled for later) are served at `/{slug}` with no login; drafts, archived and future pages return 404
+- Settings → Website Content: **Website Home Page** serves a page at `/` in place of the welcome screen; **Website Folder** moves pages under a prefix such as `/site/about`
+- A menu is generated from live pages marked "Show in navigation", in sort order; put `{{site_navigation}}` in a header, navigation or footer to place it
+- Served by a fallback route (`PublicSiteController`), so application routes always win and page slugs that clash with them are rejected
+- Custom domains: point DNS at the server, set `APP_URL`, and give your web server or reverse proxy the domain (see `public/user-docs/content-management.html`)
 
 **Template System:**
 - Create reusable templates with headers and footers

@@ -2279,5 +2279,16 @@
     "Unsubscribe from this mailing list?": "¿Darse de baja de esta lista de correo?",
     ":email will stop getting :campaign emails from :organization.": ":email dejará de recibir los correos de :campaign de :organization.",
     ":email will no longer get :campaign emails from :organization.": ":email ya no recibirá los correos de :campaign de :organization.",
-    ":email will get :campaign emails from :organization again.": ":email volverá a recibir los correos de :campaign de :organization."
+    ":email will get :campaign emails from :organization again.": ":email volverá a recibir los correos de :campaign de :organization.",
+    "Website Home Page": "Página de inicio del sitio web",
+    "The published page visitors see at your home address. Choose the welcome screen to keep the ShulNET sign-in page there.": "La página publicada que ven los visitantes en su dirección principal. Elija la pantalla de bienvenida para mantener allí la página de inicio de sesión de ShulNET.",
+    "Website Folder (optional)": "Carpeta del sitio web (opcional)",
+    "Leave blank to serve pages at /about. Enter a name such as \"site\" to serve them at /site/about instead.": "Déjelo en blanco para servir las páginas en /about. Escriba un nombre como \"site\" para servirlas en /site/about.",
+    "Welcome screen (no home page)": "Pantalla de bienvenida (sin página de inicio)",
+    ":page (not published)": ":page (no publicada)",
+    "Publish date (optional)": "Fecha de publicación (opcional)",
+    "A published page appears on the public website from this date and time (server time, UTC). Leave blank to show it as soon as it is published.": "Una página publicada aparece en el sitio web público a partir de esta fecha y hora (hora del servidor, UTC). Déjelo en blanco para mostrarla en cuanto se publique.",
+    "View on website": "Ver en el sitio web",
+    "Leave blank to use the menu ShulNET builds from pages marked \"Show in navigation\". To place that menu yourself, type {{site_navigation}} in the header, navigation or footer.": "Déjelo en blanco para usar el menú que ShulNET crea con las páginas marcadas \"Mostrar en la navegación\". Para colocar ese menú usted mismo, escriba {{site_navigation}} en el encabezado, la navegación o el pie de página.",
+    "Type {{site_navigation}} where the site menu should go. Without it, ShulNET adds the menu under the header, unless the header has its own <nav> menu.": "Escriba {{site_navigation}} donde debe ir el menú del sitio. Sin él, ShulNET añade el menú debajo del encabezado, salvo que el encabezado tenga su propio menú <nav>."
 }

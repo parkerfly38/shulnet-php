@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { type BreadcrumbItem } from '@/types';
-import { Edit, Eye, FileText, Globe, Trash2, Download } from 'lucide-react';
+import { Edit, Eye, ExternalLink, FileText, Globe, Trash2, Download } from 'lucide-react';
 
 interface HtmlTemplate {
   id: number;
@@ -20,6 +20,7 @@ interface HtmlPage {
   published_at: string | null;
   show_in_nav: boolean;
   sort_order: number;
+  public_url: string | null;
 }
 
 interface Props {
@@ -152,6 +153,13 @@ export default function HtmlPagesIndex({ pages }: Readonly<Props>) {
                             <Globe className="h-4 w-4" />
                           </a>
                         </Button>
+                        {page.public_url && (
+                          <Button variant="ghost" size="sm" title={t('View on website')} asChild>
+                            <a href={page.public_url} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        )}
                         {page.status !== 'published' && (
                           <Button
                             variant="ghost"

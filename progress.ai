@@ -59,3 +59,14 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - `composer audit --locked`: no advisories. `npm audit --audit-level=high`: 0 vulnerabilities (0 critical, 0 high, 0 moderate, 0 low). Nothing to fix and nothing deferred, so no bumps and no test runs were needed.
 - Both scans read the working-tree lockfiles, which already had uncommitted dependency updates (`composer.lock`, `package-lock.json`) that this session did not make.
 - `eslint.config.js` now ignores `.claude` (Claude Code worktrees, each a full checkout with its own `vendor/`) and `.github/modernize/.runtime` (generated agent-hook scripts). `npx eslint . --quiet` exits 0.
+
+### 2026-12-19 — Public website from HTML Publisher pages (issue #84)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Published HTML Publisher pages are now served without login. A `Route::fallback` (`PublicSiteController::show`) serves `/{slug}`, so app routes always win. `/` serves the page chosen in the new `website_home_page` setting, or the welcome screen. An optional `website_path_prefix` setting moves pages to `/{prefix}/{slug}`. Both settings are read per request, so `route:cache` is safe. Migration `2026_12_19_000001_add_public_website_settings`.
+- `HtmlPage::scopeLive()`: published, and `published_at` null or past. Drafts, archived pages and future-scheduled pages 404. Page forms gained a "Publish date" field (UTC, like meetings). The Publish button now keeps a scheduled date instead of overwriting it with now().
+- `App\Services\Website\PublicSite` builds the menu from live `show_in_nav` pages in sort order. `{{site_navigation}}` places the menu. Without it, the menu fills an empty navigation slot unless the header already has a `<nav>`. Preview and ZIP export also get the menu (the export links to `slug.html`). The seeded main template now uses the placeholder.
+- Page slugs must be `alpha_dash` and can't match the first segment of any app route (`PublicSite::reservedSlugs()`). A blank slug is generated from the title before validation. The website folder setting is normalized and checked the same way.
+- Admin page list and detail screens show "View on website" for live pages. Spanish and Hebrew strings added. Updated README and `public/user-docs/content-management.html`, including custom-domain steps for self-hosted and Docker installs.
+- Tests: `tests/Feature/PublicWebsiteTest.php` (14). Full suite passes (468 tests). `npm run lint` and `npm run build` pass. `tsc` shows no errors in changed files. Its errors elsewhere predate this work, and so does the `ignoreDeprecations` problem in tsconfig.
+- Not done, left for follow-ups: embedding upcoming events (#85), forms and banners on public pages. The giving widget can already be embedded with an iframe.
