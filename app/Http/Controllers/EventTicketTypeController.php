@@ -51,6 +51,15 @@ class EventTicketTypeController extends Controller
 
         $event->ticketTypes()->create($validated);
 
+        // For a repeating event, optionally add the same ticket type to every upcoming occurrence.
+        if ($event->series_id && $request->boolean('apply_to_series')) {
+            Event::where('series_id', $event->series_id)
+                ->whereKeyNot($event->id)
+                ->where('event_start', '>=', now()->format('Y-m-d H:i:s'))
+                ->get()
+                ->each(fn (Event $occurrence) => $occurrence->ticketTypes()->create($validated));
+        }
+
         return redirect()->route('events.ticket-types.index', $event)
             ->with('success', 'Ticket type created successfully.');
     }

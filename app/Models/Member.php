@@ -19,6 +19,9 @@ class Member extends Model
     /** @use HasFactory<\Database\Factories\MemberFactory> */
     use HasFactory;
 
+    /** The private calendar feed secret never goes to pages or the API. */
+    protected $hidden = ['calendar_token'];
+
     protected $fillable = [
         'member_type',
         'last_renewal',
@@ -201,6 +204,26 @@ class Member extends Model
         return $this->belongsToMany(EmailCampaign::class, 'campaign_subscriptions')
             ->withPivot('status', 'confirmation_token', 'confirmed_at', 'unsubscribed_at')
             ->withTimestamps();
+    }
+
+    /**
+     * The secret in this member's private calendar feed URL, created on first use.
+     */
+    public function calendarFeedToken(): string
+    {
+        if (! $this->calendar_token) {
+            $this->forceFill(['calendar_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+        }
+
+        return $this->calendar_token;
+    }
+
+    /** A new feed URL; the old one stops working. */
+    public function resetCalendarFeedToken(): string
+    {
+        $this->forceFill(['calendar_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+
+        return $this->calendar_token;
     }
 
     /**

@@ -662,7 +662,23 @@ class MemberDashboardController extends Controller
             'upcomingRsvps' => $upcomingRsvps,
             'pastRsvps' => $pastRsvps,
             'availableEvents' => $availableEvents,
+            'calendarFeed' => route('public-calendar.member-feed', $member->calendarFeedToken()),
+            'publicCalendar' => route('public-calendar.index'),
         ]);
+    }
+
+    /** Replace the member's private calendar feed address; the old one stops working. */
+    public function resetCalendarFeed(Request $request)
+    {
+        $member = $request->user()->member;
+
+        if (! $member) {
+            return redirect()->route('dashboard')->with('error', 'No member profile found.');
+        }
+
+        $member->resetCalendarFeedToken();
+
+        return back()->with('success', 'Your calendar feed has a new address. Subscribe again with the new link.');
     }
 
     public function registerForEvent(Request $request, Event $event)
@@ -675,17 +691,12 @@ class MemberDashboardController extends Controller
         }
 
         // Validate registration is allowed
-        if (! $event->registration_required || ! $event->public) {
+        if (! $event->public) {
             return back()->with('error', 'Registration is not available for this event.');
         }
 
-        $now = now();
-        if ($event->registration_ends && $event->registration_ends < $now) {
-            return back()->with('error', 'Registration for this event has closed.');
-        }
-
-        if ($event->registration_starts && $event->registration_starts > $now) {
-            return back()->with('error', 'Registration for this event has not yet opened.');
+        if ($reason = $event->registrationClosedReason()) {
+            return back()->with('error', $reason);
         }
 
         // Check if already registered

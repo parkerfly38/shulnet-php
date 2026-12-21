@@ -29,6 +29,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 interface CalendarFormData {
     name: string;
+    slug: string;
+    description: string;
     members_only: boolean;
     public: boolean;
 }
@@ -37,6 +39,8 @@ export default function CalendarCreate() {
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CalendarFormData>({
         name: '',
+        slug: '',
+        description: '',
         members_only: false,
         public: false,
     });
@@ -82,6 +86,29 @@ export default function CalendarCreate() {
                                     placeholder={t('Enter calendar name...')}
                                 />
                                 {errors.name && <p className="text-sm text-red-600 mt-1">{errors.name}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="slug">{t('Web address name')}</Label>
+                                <Input
+                                    id="slug"
+                                    value={data.slug}
+                                    onChange={(e) => setData('slug', e.target.value)}
+                                    className={errors.slug ? 'border-red-500' : ''}
+                                    placeholder={t('Made from the name if left blank')}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">{t('Used in the public calendar and feed addresses. Letters, numbers and dashes only.')}</p>
+                                {errors.slug && <p className="text-sm text-red-600 mt-1">{errors.slug}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="description">{t('Description')}</Label>
+                                <Textarea
+                                    id="description"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    rows={2}
+                                    placeholder={t('Shown on the public calendar page')}
+                                />
+                                {errors.description && <p className="text-sm text-red-600 mt-1">{errors.description}</p>}
                             </div>
                         </CardContent>
                     </Card>

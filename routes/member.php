@@ -26,6 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('yahrzeits/request-change', [MemberDashboardController::class, 'requestYahrzeitChange'])->name('member.yahrzeits.request-change');
         Route::get('events', [MemberDashboardController::class, 'events'])->name('member.events');
         Route::post('events/{event}/register', [MemberDashboardController::class, 'registerForEvent'])->name('member.events.register');
+        Route::post('calendar-feed/reset', [MemberDashboardController::class, 'resetCalendarFeed'])->name('member.calendar-feed.reset');
         Route::get('rides', [RideRequestController::class, 'index'])->name('member.rides.index');
         Route::post('rides', [RideRequestController::class, 'store'])->name('member.rides.store');
         Route::post('rides/{rideRequest}/claim', [RideRequestController::class, 'claim'])->name('member.rides.claim');

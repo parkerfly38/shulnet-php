@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BreadcrumbItem } from '@/types';
@@ -14,6 +15,8 @@ import { BreadcrumbItem } from '@/types';
 interface Calendar {
     id: number;
     name: string;
+    slug: string | null;
+    description: string | null;
     members_only: boolean;
     public: boolean;
 }
@@ -24,6 +27,8 @@ interface CalendarEditProps {
 
 interface CalendarFormData {
     name: string;
+    slug: string;
+    description: string;
     members_only: boolean;
     public: boolean;
 }
@@ -47,6 +52,8 @@ export default function CalendarEdit({ calendar }: CalendarEditProps) {
     
     const { data, setData, put, processing, errors } = useForm<CalendarFormData>({
         name: calendar.name,
+        slug: calendar.slug ?? '',
+        description: calendar.description ?? '',
         members_only: calendar.members_only,
         public: calendar.public,
     });
@@ -92,6 +99,29 @@ export default function CalendarEdit({ calendar }: CalendarEditProps) {
                                     placeholder={t('Enter calendar name...')}
                                 />
                                 {errors.name && <p className="text-sm text-red-600 mt-1">{errors.name}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="slug">{t('Web address name')}</Label>
+                                <Input
+                                    id="slug"
+                                    value={data.slug}
+                                    onChange={(e) => setData('slug', e.target.value)}
+                                    className={errors.slug ? 'border-red-500' : ''}
+                                    placeholder={t('Made from the name if left blank')}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">{t('Used in the public calendar and feed addresses. Letters, numbers and dashes only.')}</p>
+                                {errors.slug && <p className="text-sm text-red-600 mt-1">{errors.slug}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="description">{t('Description')}</Label>
+                                <Textarea
+                                    id="description"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    rows={2}
+                                    placeholder={t('Shown on the public calendar page')}
+                                />
+                                {errors.description && <p className="text-sm text-red-600 mt-1">{errors.description}</p>}
                             </div>
                         </CardContent>
                     </Card>

@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, Users, Globe, Plus, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Users, Globe, Plus, Edit, Trash2, Rss, Code, ExternalLink } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type BreadcrumbItem } from '@/types';
@@ -21,9 +21,25 @@ interface Calendar {
 
 interface CalendarShowProps {
     calendar: Calendar;
+    links: { page: string; feed: string; widget: string } | null;
 }
 
-export default function CalendarShow({ calendar }: CalendarShowProps) {
+function CopyField({ label, value }: { label: string; value: string }) {
+    const { t } = useTranslation();
+    return (
+        <div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</p>
+            <div className="mt-1 flex gap-2">
+                <input readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} className="w-full rounded-md border bg-gray-50 px-2 py-1 font-mono text-xs dark:bg-gray-900" />
+                <Button type="button" variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(value)}>
+                    {t('Copy')}
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+export default function CalendarShow({ calendar, links }: CalendarShowProps) {
     const { t } = useTranslation();
     const breadcrumbs: BreadcrumbItem[] = useMemo(() => [
     {
@@ -196,6 +212,37 @@ export default function CalendarShow({ calendar }: CalendarShowProps) {
                 </div>
 
                 {/* Visibility Information */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Rss className="h-5 w-5" />
+                            {t('Share this calendar')}
+                        </CardTitle>
+                        <CardDescription>
+                            {links
+                                ? t('Anyone can open these links. Members can also subscribe to a private feed from the member portal.')
+                                : t('Make this calendar public (and not members only) to get a public page, a subscribable feed and a website widget.')}
+                        </CardDescription>
+                    </CardHeader>
+                    {links && (
+                        <CardContent className="space-y-4">
+                            <a href={links.page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400">
+                                <ExternalLink className="h-4 w-4" />
+                                {t('Open the public calendar')}
+                            </a>
+                            <CopyField label={t('Calendar feed (iCal) — paste into Google Calendar, Apple Calendar or Outlook')} value={links.feed} />
+                            <CopyField
+                                label={t('Website widget — paste into an HTML Publisher page or any website')}
+                                value={`<iframe src="${links.widget}" title="${calendar.name.replace(/"/g, '&quot;')}" style="width:100%;max-width:420px;height:420px;border:0"></iframe>`}
+                            />
+                            <p className="flex items-center gap-1 text-xs text-gray-500">
+                                <Code className="h-3 w-3" />
+                                {t('Add &limit=10 to the widget address to show more events.')}
+                            </p>
+                        </CardContent>
+                    )}
+                </Card>
+
                 <Card>
                     <CardHeader>
                         <CardTitle>{t('Visibility Information')}</CardTitle>

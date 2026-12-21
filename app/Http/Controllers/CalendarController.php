@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Calendar;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Dedoc\Scramble\Attributes\Group;
 
@@ -21,7 +22,7 @@ class CalendarController extends Controller
 
         $query = Calendar::query()
             ->select([
-                'id', 'name', 'members_only', 'public',
+                'id', 'name', 'slug', 'members_only', 'public',
                 'created_at', 'updated_at',
             ])
             ->orderBy('name');
@@ -53,11 +54,7 @@ class CalendarController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'members_only' => 'boolean',
-            'public' => 'boolean',
-        ]);
+        $validated = $request->validate($this->formRules());
 
         Calendar::create($validated);
 
@@ -72,7 +69,24 @@ class CalendarController extends Controller
     {
         return Inertia::render('calendars/show', [
             'calendar' => $calendar,
+            'links' => $calendar->isPubliclyVisible() ? [
+                'page' => route('public-calendar.index', ['calendar' => $calendar->slug]),
+                'feed' => route('public-calendar.feed', $calendar->slug),
+                'widget' => route('public-calendar.widget', ['calendar' => $calendar->slug]),
+            ] : null,
         ]);
+    }
+
+    /** Validation for the create and edit forms. A blank slug is made from the name. */
+    private function formRules(?Calendar $calendar = null): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:100', 'alpha_dash:ascii', Rule::unique('calendars', 'slug')->ignore($calendar?->id)],
+            'description' => 'nullable|string|max:1000',
+            'members_only' => 'boolean',
+            'public' => 'boolean',
+        ];
     }
 
     /**
@@ -90,11 +104,7 @@ class CalendarController extends Controller
      */
     public function update(Request $request, Calendar $calendar)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'members_only' => 'boolean',
-            'public' => 'boolean',
-        ]);
+        $validated = $request->validate($this->formRules($calendar));
 
         $calendar->update($validated);
 

@@ -7,11 +7,15 @@ use App\Exports\EventRSVPExport;
 use App\Models\Calendar;
 use App\Models\Event;
 use Carbon\Carbon;
+use App\Models\EventSeries;
+use App\Services\Events\EventSeriesService;
+use App\Services\Events\Recurrence;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Support\Facades\Log;
 
 #[Group(name: 'Synagogue Management')]
 class EventController extends Controller
@@ -36,6 +40,8 @@ class EventController extends Controller
                     'location' => $event->location,
                     'members_only' => $event->members_only,
                     'calendar' => $event->calendar,
+                    'series_id' => $event->series_id,
+                    'is_exception' => (bool) $event->is_exception,
                     'created_at' => $event->created_at,
                     'updated_at' => $event->updated_at,
                 ];
@@ -72,47 +78,142 @@ class EventController extends Controller
     /**
      * Store a newly created event in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, EventSeriesService $series)
     {
-        Log::info('Storing new event', $request->all());
-        $validated = $request->validate([
-            'calendar_id' => 'required|exists:calendars,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string|max:1000',
-            'start_date' => 'required|string',
-            'start_time' => 'nullable|string',
-            'end_date' => 'nullable|string',
-            'end_time' => 'nullable|string',
-            'all_day' => 'boolean',
-            'location' => 'nullable|string|max:255',
-            'members_only' => 'boolean',
-        ]);
+        $validated = $request->validate($this->formRules());
+        $attributes = $this->eventAttributes($validated);
 
-        // Combine date and time
-        $startDateTime = $validated['start_date'] . ' ' . ($validated['start_time'] ?? '00:00');
-        $endDateTime = $validated['end_date'] ? $validated['end_date'] . ' ' . ($validated['end_time'] ?? '23:59') : null;
+        if ($request->boolean('repeat')) {
+            // Registration of each occurrence closes when it starts; one fixed window can't fit them all.
+            $attributes = array_merge($attributes, ['registration_starts' => null, 'registration_ends' => null]);
+            $series->create($attributes, $this->rule($validated));
 
-        // Map frontend field names to model field names
-        $eventData = [
-            'calendar_id' => $validated['calendar_id'],
-            'name' => $validated['title'],
-            'description' => $validated['description'],
-            'event_start' => Carbon::parse($startDateTime),
-            'event_end' => $endDateTime ? Carbon::parse($endDateTime) : null,
-            'all_day' => $validated['all_day'],
-            'location' => $validated['location'] ?? null,
-            'members_only' => $validated['members_only'],
-        ];
+            return redirect('/admin/events')->with('success', 'Repeating event created.');
+        }
 
-        Log::info('Event data to save', [
-            'event_start' => $eventData['event_start']->toDateTimeString(),
-            'event_end' => $eventData['event_end'] ? $eventData['event_end']->toDateTimeString() : null,
-        ]);
-
-        Event::create($eventData);
+        Event::create($attributes);
 
         return redirect('/admin/events')
             ->with('success', 'Event created successfully.');
+    }
+
+    /** Validation shared by create and edit. */
+    private function formRules(): array
+    {
+        return [
+            'calendar_id' => 'required|exists:calendars,id',
+            'title' => 'required|string|max:255',
+            'tagline' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'start_date' => 'required|date_format:Y-m-d',
+            'start_time' => 'nullable|date_format:H:i',
+            'end_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date',
+            'end_time' => 'nullable|date_format:H:i',
+            'all_day' => 'boolean',
+            'location' => 'nullable|string|max:255',
+            'members_only' => 'boolean',
+            'public' => 'boolean',
+            'registration_required' => 'boolean',
+            'registration_starts' => 'nullable|date',
+            'registration_ends' => 'nullable|date',
+            'maxrsvp' => 'nullable|integer|min:1',
+            'allow_guests' => 'boolean',
+            'max_guests' => 'nullable|integer|min:0|max:50',
+            'repeat' => 'boolean',
+            // The repeat fields count only when "repeat" is ticked.
+            'frequency' => ['exclude_unless:repeat,true', 'required', Rule::in(EventSeries::FREQUENCIES)],
+            'interval' => 'exclude_unless:repeat,true|nullable|integer|min:1|max:30',
+            'by_day' => 'exclude_unless:repeat,true|nullable|array',
+            'by_day.*' => ['exclude_unless:repeat,true', Rule::in(EventSeries::WEEKDAYS)],
+            'monthly_mode' => ['exclude_unless:repeat,true', 'nullable', Rule::in(EventSeries::MONTHLY_MODES)],
+            'ends' => ['exclude_unless:repeat,true', 'required', Rule::in(['until', 'count'])],
+            'until' => 'exclude_unless:repeat,true|exclude_unless:ends,until|required|date_format:Y-m-d|after_or_equal:start_date',
+            'count' => 'exclude_unless:repeat,true|exclude_unless:ends,count|required|integer|min:2|max:'.Recurrence::MAX_OCCURRENCES,
+        ];
+    }
+
+    /** Model attributes from the validated form. Times are wall-clock times in the site time zone. */
+    private function eventAttributes(array $validated): array
+    {
+        $allDay = (bool) ($validated['all_day'] ?? false);
+        $start = Carbon::parse($validated['start_date'].' '.($allDay ? '00:00' : ($validated['start_time'] ?? '00:00')));
+        $end = null;
+
+        if (! empty($validated['end_date'])) {
+            $end = Carbon::parse($validated['end_date'].' '.($allDay ? '23:59' : ($validated['end_time'] ?? '23:59')));
+        } elseif (! $allDay && ! empty($validated['end_time'])) {
+            $end = Carbon::parse($validated['start_date'].' '.$validated['end_time']);
+        }
+
+        if ($end && $end->lt($start)) {
+            throw ValidationException::withMessages(['end_time' => 'The event must end after it starts.']);
+        }
+
+        return [
+            'calendar_id' => $validated['calendar_id'],
+            'name' => $validated['title'],
+            'tagline' => $validated['tagline'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'event_start' => $start->format('Y-m-d H:i:s'),
+            'event_end' => $end?->format('Y-m-d H:i:s'),
+            'all_day' => $allDay,
+            'location' => $validated['location'] ?? null,
+            'members_only' => (bool) ($validated['members_only'] ?? false),
+            'public' => (bool) ($validated['public'] ?? true),
+            'registration_required' => (bool) ($validated['registration_required'] ?? false),
+            'registration_starts' => $validated['registration_starts'] ?? null,
+            'registration_ends' => $validated['registration_ends'] ?? null,
+            'maxrsvp' => $validated['maxrsvp'] ?? null,
+            'allow_guests' => (bool) ($validated['allow_guests'] ?? false),
+            'max_guests' => $validated['max_guests'] ?? null,
+        ];
+    }
+
+    /** The repeat rule from the validated form. */
+    private function rule(array $validated): array
+    {
+        $byCount = ($validated['ends'] ?? null) === 'count';
+
+        return [
+            'frequency' => $validated['frequency'],
+            'interval' => $validated['interval'] ?? 1,
+            'by_day' => $validated['by_day'] ?? [],
+            'monthly_mode' => $validated['monthly_mode'] ?? 'day_of_month',
+            'until' => $byCount ? null : ($validated['until'] ?? null),
+            'count' => $byCount ? (int) $validated['count'] : null,
+        ];
+    }
+
+    /** Form fields for an event, as the create and edit pages use them. */
+    private function formData(Event $event): array
+    {
+        $start = $event->startsAt();
+        $end = $event->endsAt();
+        $series = $event->series;
+
+        return [
+            'id' => $event->id,
+            'calendar_id' => $event->calendar_id,
+            'title' => $event->name,
+            'tagline' => $event->tagline,
+            'description' => $event->description,
+            'start_date' => $start->toDateString(),
+            'start_time' => $event->all_day ? '' : $start->format('H:i'),
+            'end_date' => $end?->toDateString() ?? '',
+            'end_time' => ($end && ! $event->all_day) ? $end->format('H:i') : '',
+            'all_day' => (bool) $event->all_day,
+            'location' => $event->location,
+            'members_only' => (bool) $event->members_only,
+            'public' => (bool) $event->public,
+            'registration_required' => (bool) $event->registration_required,
+            'registration_starts' => $event->registration_starts ? Carbon::parse($event->registration_starts)->format('Y-m-d\TH:i') : '',
+            'registration_ends' => $event->registration_ends ? Carbon::parse($event->registration_ends)->format('Y-m-d\TH:i') : '',
+            'maxrsvp' => $event->maxrsvp,
+            'allow_guests' => (bool) $event->allow_guests,
+            'max_guests' => $event->max_guests,
+            'is_exception' => (bool) $event->is_exception,
+            'series' => $series ? $series->toRule() + ['occurrences' => $series->events()->count()] : null,
+        ];
     }
 
     /**
@@ -120,7 +221,7 @@ class EventController extends Controller
      */
     public function show(Event $event)
     {
-        $event->load(['calendar', 'rsvps.member', 'rsvps.ticketType', 'ticketTypes']);
+        $event->load(['calendar', 'series', 'rsvps.member', 'rsvps.donor', 'rsvps.ticketType', 'ticketTypes']);
 
         // Map database fields to frontend expected fields
         $eventData = [
@@ -134,6 +235,14 @@ class EventController extends Controller
             'location' => $event->location,
             'members_only' => $event->members_only,
             'calendar' => $event->calendar,
+            'registration_required' => (bool) $event->registration_required,
+            'series_id' => $event->series_id,
+            'public_url' => $event->isPubliclyVisible() ? route('public-calendar.event', $event) : null,
+            'series' => $event->series ? [
+                'rule' => $event->series->toRule(),
+                'occurrences' => $event->series->events()->count(),
+                'is_exception' => (bool) $event->is_exception,
+            ] : null,
             'created_at' => $event->created_at,
             'updated_at' => $event->updated_at,
             'ticket_types' => $event->ticketTypes->map(function ($ticketType) {
@@ -157,6 +266,8 @@ class EventController extends Controller
                     'status' => $rsvp->status,
                     'notes' => $rsvp->notes,
                     'event_ticket_type_id' => $rsvp->event_ticket_type_id,
+                    'is_guest' => $rsvp->donor_id !== null,
+                    'payment_reference' => $rsvp->payment_reference,
                     'created_at' => $rsvp->created_at,
                     'member' => $rsvp->member ? [
                         'id' => $rsvp->member->id,
@@ -182,83 +293,62 @@ class EventController extends Controller
      */
     public function edit(Event $event)
     {
-        $event->load(['calendar']);
-
         $calendars = Calendar::select('id', 'name', 'members_only', 'public')
             ->orderBy('name')
             ->get();
 
-        // Map database fields to frontend expected fields
-        $eventData = [
-            'id' => $event->id,
-            'calendar_id' => $event->calendar_id,
-            'title' => $event->name, // Map name to title
-            'description' => $event->description,
-            'start_date' => $event->event_start, // Map event_start to start_date
-            'end_date' => $event->event_end, // Map event_end to end_date
-            'all_day' => $event->all_day,
-            'location' => $event->location,
-            'members_only' => $event->members_only,
-        ];
-
         return Inertia::render('events/edit', [
-            'event' => $eventData,
+            'event' => $this->formData($event),
             'calendars' => $calendars,
         ]);
     }
 
     /**
-     * Update the specified event in storage.
+     * Update the specified event. For a repeating event, scope "all" edits the whole series
+     * (and its repeat rule); scope "this" edits only this occurrence.
      */
-    public function update(Request $request, Event $event)
+    public function update(Request $request, Event $event, EventSeriesService $series)
     {
-        Log::info("Updating event", $request->all());
-        $validated = $request->validate([
-            'calendar_id' => 'required|exists:calendars,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string|max:1000',
-            'start_date' => 'required|string',
-            'start_time' => 'nullable|string',
-            'end_date' => 'nullable|string',
-            'end_time' => 'nullable|string',
-            'all_day' => 'boolean',
-            'location' => 'nullable|string|max:255',
-            'members_only' => 'boolean',
+        $validated = $request->validate($this->formRules() + [
+            'scope' => ['nullable', Rule::in(['this', 'all'])],
         ]);
+        $attributes = $this->eventAttributes($validated);
 
-        // Combine date and time
-        $startDateTime = $validated['start_date'] . ' ' . ($validated['start_time'] ?? '00:00');
-        $endDateTime = $validated['end_date'] ? $validated['end_date'] . ' ' . ($validated['end_time'] ?? '23:59') : null;
+        if ($event->series_id && ($validated['scope'] ?? 'this') === 'all') {
+            if (! $request->boolean('repeat')) {
+                throw ValidationException::withMessages(['repeat' => 'To stop repeating, shorten the series or delete it.']);
+            }
+            unset($attributes['registration_starts'], $attributes['registration_ends']);
+            $series->updateSeries($event, $attributes, $this->rule($validated));
 
-        // Map frontend field names to model field names
-        $eventData = [
-            'calendar_id' => $validated['calendar_id'],
-            'name' => $validated['title'],
-            'description' => $validated['description'],
-            'event_start' => Carbon::parse($startDateTime),
-            'event_end' => $endDateTime ? Carbon::parse($endDateTime) : null,
-            'all_day' => $validated['all_day'],
-            'location' => $validated['location'] ?? null,
-            'members_only' => $validated['members_only'],
-        ];
+            return redirect('/admin/events')->with('success', 'All events in the series were updated.');
+        }
 
-        Log::info('Event data to save', [
-            'event_start' => $eventData['event_start']->toDateTimeString(),
-            'event_end' => $eventData['event_end'] ? $eventData['event_end']->toDateTimeString() : null,
-        ]);
+        if (! $event->series_id && $request->boolean('repeat')) {
+            $attributes = array_merge($attributes, ['registration_starts' => null, 'registration_ends' => null]);
+            $series->makeRecurring($event, $attributes, $this->rule($validated));
 
-        $event->update($eventData);
+            return redirect('/admin/events')->with('success', 'The event now repeats.');
+        }
+
+        $series->updateOccurrence($event, $attributes);
 
         return redirect('/admin/events')
-            ->with('success', 'Event updated successfully.');
+            ->with('success', $event->series_id ? 'This occurrence was updated.' : 'Event updated successfully.');
     }
 
     /**
      * Remove the specified event from storage.
      */
-    public function destroy(Event $event)
+    public function destroy(Request $request, Event $event, EventSeriesService $series)
     {
-        $event->delete();
+        if ($event->series && $request->input('scope') === 'all') {
+            $series->deleteSeries($event->series);
+
+            return redirect('/admin/events')->with('success', 'All events in the series were deleted.');
+        }
+
+        $series->deleteOccurrence($event);
 
         return redirect('/admin/events')
             ->with('success', 'Event deleted successfully.');

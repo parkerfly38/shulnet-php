@@ -164,9 +164,10 @@
         <li>
           <h3>Visibility Settings</h3>
           <ul>
-            <li><strong>Public:</strong> Visible to non-members and guests</li>
+            <li><strong>Show on the public and member calendars:</strong> Untick to keep the event in the admin only</li>
             <li><strong>Members Only:</strong> Requires login to view</li>
           </ul>
+          <p>An event appears on the <a href="#public-calendar">public calendar</a> only when this box is ticked, the event is not members-only, and its calendar is public and not members-only.</p>
         </li>
 
         <li>
@@ -176,9 +177,9 @@
             <li><strong>Registration Required:</strong> Enable RSVP system</li>
             <li><strong>Registration Opens:</strong> When RSVPs can start</li>
             <li><strong>Registration Closes:</strong> RSVP deadline</li>
-            <li><strong>Max Attendees:</strong> Capacity limit</li>
-            <li><strong>Allow Guests:</strong> Can members bring guests?</li>
-            <li><strong>Max Guests Per RSVP:</strong> Guest limit</li>
+            <li><strong>Capacity:</strong> The most people who can register (tickets plus guests). Registration closes when it is reached.</li>
+            <li><strong>Members may bring guests:</strong> Lets members add guests when they register in the member portal</li>
+            <li><strong>Most guests per member:</strong> Guest limit</li>
           </ul>
         </li>
 
@@ -196,7 +197,7 @@
 
         <li>
           <h3>Save Event</h3>
-          <p>Click "Create Event" to publish. The event is immediately visible based on your visibility settings.</p>
+          <p>Click "Create Event" to publish. The event is immediately visible based on your visibility settings. Enter times in the synagogue's time zone (Settings → Time Zone).</p>
         </li>
       </ol>
 
@@ -215,19 +216,46 @@
       <h3>Creating Calendars</h3>
       <ol>
         <li>Navigate to Calendars → Create Calendar</li>
-        <li>Enter calendar name and description</li>
-        <li>Set default visibility (public/members only)</li>
-        <li>Choose a color for visual identification</li>
+        <li>Enter the calendar name and, optionally, a description for the public calendar page</li>
+        <li>Optionally set the <strong>web address name</strong> used in its public links (made from the name if left blank)</li>
+        <li>Set visibility (public or members only)</li>
         <li>Save the calendar</li>
       </ol>
 
       <h3>Calendar Permissions</h3>
       <p>Each calendar can have different visibility:</p>
       <ul>
-        <li><strong>Public:</strong> Anyone can view events</li>
-        <li><strong>Members Only:</strong> Login required</li>
-        <li><strong>Admin Only:</strong> Staff use only</li>
+        <li><strong>Public:</strong> Anyone can view events on the public calendar, the website widget and the calendar feed</li>
+        <li><strong>Members Only:</strong> Members see it after logging in and in their private feed. It takes precedence over Public.</li>
+        <li><strong>Neither:</strong> Staff use only; never shown outside the admin</li>
       </ul>
+
+      <h2 id="public-calendar">Public Calendar, Feeds and Website Widget</h2>
+
+      <p>Every public calendar is published at <code>/calendar</code> on your ShulNET address. Visitors see a month view and a list of upcoming events, can filter by calendar, and open each event's page at <code>/calendar/events/{id}</code>. Logged-in members also see members-only calendars and events.</p>
+
+      <p>Open a calendar under Calendars to find its links in <strong>Share this calendar</strong>:</p>
+      <ul>
+        <li><strong>Public calendar page:</strong> <code>/calendar?calendar={web-address-name}</code></li>
+        <li><strong>Calendar feed (iCal):</strong> <code>/calendar/feeds/{web-address-name}.ics</code>. Anyone can subscribe in Google Calendar, Apple Calendar or Outlook. Calendar apps check it again on their own (usually every few hours), so changes, cancellations and series edits reach subscribers without any action.</li>
+        <li><strong>Website widget:</strong> an <code>&lt;iframe&gt;</code> snippet listing upcoming events. Paste it into an HTML Publisher page or any other website. Add <code>&amp;limit=10</code> to the address to show more events.</li>
+      </ul>
+
+      <h3>Member Calendar Feed</h3>
+      <p>Each member has a private feed address on their <strong>My Events</strong> page in the member portal. It includes public and members-only events plus everything the member registered for. The address works without logging in, so members should keep it private. <strong>Get a new address</strong> replaces it; calendars subscribed with the old one stop updating.</p>
+
+      <div class="alert alert-info">
+        <strong>Note:</strong> The public calendar uses the <code>/calendar</code> address. If an HTML Publisher page already uses the web address <code>calendar</code>, the calendar takes its place; rename that page.
+      </div>
+
+      <h2 id="guest-registration">Guest Registration</h2>
+      <p>People without a member login can register for a public event from its page on the public calendar:</p>
+      <ol>
+        <li>Turn on <strong>Take registrations for this event</strong> and make sure the event is public.</li>
+        <li>For a free event, leave out ticket types. Guests give their name, email and the number of people.</li>
+        <li>For a paid event, add ticket types. Guests choose a ticket and pay by card. Guest card payments need Stripe or Authorize.Net (Settings → Payment Processor), as on the giving page.</li>
+      </ol>
+      <p>Each guest registration is linked to a contact record (the same donor contacts fundraising uses, matched by email). It appears in the event's RSVP list marked <em>Guest (registered online)</em>, and in the Excel export with <strong>Registered As</strong> = Guest, its contact ID and the payment reference. Members-only events take registrations only through the member portal.</p>
 
       <h2 id="rsvp">Managing RSVPs</h2>
 
@@ -365,23 +393,28 @@
       <h2>Recurring Events</h2>
 
       <h3>Creating Event Series</h3>
-      <p>For weekly or monthly events:</p>
+      <p>For daily, weekly or monthly events:</p>
       <ol>
-        <li>Create the first event normally</li>
-        <li>Enable "Recurring Event"</li>
-        <li>Set recurrence pattern:
+        <li>Create the first event normally (or edit an existing event)</li>
+        <li>Tick <strong>This event repeats</strong></li>
+        <li>Set the pattern:
           <ul>
-            <li>Daily, Weekly, Monthly, Yearly</li>
-            <li>Days of week (for weekly)</li>
-            <li>End date or number of occurrences</li>
+            <li>Every N days, weeks or months</li>
+            <li>Days of the week (weekly)</li>
+            <li>Same day of the month, or the same weekday such as "2nd Tuesday" or "last Friday" (monthly). Months without that day are skipped.</li>
+            <li>An end date or a number of events (up to 366)</li>
           </ul>
         </li>
-        <li>System generates all event instances</li>
+        <li>ShulNET creates every event in the series</li>
       </ol>
+      <p>Each repeat is its own event with its own RSVPs and tickets. When you add a ticket type to one event in a series, tick <strong>Also add to every upcoming event in this series</strong> to copy it. For repeating events, registration for each event stays open until it starts.</p>
 
-      <div class="alert alert-info">
-        <strong>Note:</strong> Each recurrence becomes a separate event that can be individually edited or cancelled.
-      </div>
+      <h3>Editing and Deleting a Series</h3>
+      <ul>
+        <li><strong>This event only:</strong> changes one event. Later changes to the whole series leave it as it is.</li>
+        <li><strong>All events in the series:</strong> changes every event and the repeat pattern. Moving the event you are editing by some days moves every event by the same days. Events that the new pattern no longer includes are removed, except those with registrations, which are kept as separate events.</li>
+        <li><strong>Deleting:</strong> choose this event only or the whole series. A deleted date is not recreated by later series edits.</li>
+      </ul>
 
       <h2>Best Practices</h2>
 
@@ -424,7 +457,7 @@
       <p>Yes, set the event visibility to "Members Only". Non-members won't see the event or be able to RSVP.</p>
 
       <h3>What happens when an event reaches capacity?</h3>
-      <p>Once max attendees is reached, the RSVP button is replaced with "Event Full" message. You can manually add waitlist attendees if space opens.</p>
+      <p>Once the capacity is reached, registration closes in the member portal and on the public event page, which shows "This event is full". You can still add RSVPs manually.</p>
 
       <h3>Can I cancel an event after people have RSVP'd?</h3>
       <p>Yes. Update the event status to "Cancelled" and the system can send cancellation emails to all attendees with refund information if applicable.</p>

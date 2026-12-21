@@ -1,7 +1,7 @@
 import { useTranslation } from '@/hooks/use-translation';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Calendar, MapPin, Users, Clock } from 'lucide-react';
+import { Calendar, MapPin, Users, Clock, Rss } from 'lucide-react';
 import { useState } from 'react';
 import EventRegistrationDialog from '@/components/event-registration-dialog';
 
@@ -43,9 +43,54 @@ interface Props {
     upcomingRsvps: RSVP[];
     pastRsvps: RSVP[];
     availableEvents: Event[];
+    calendarFeed: string;
+    publicCalendar: string;
 }
 
-export default function EventsPage({ upcomingRsvps, pastRsvps, availableEvents }: Props) {
+function CalendarFeedCard({ feed, calendarUrl }: { feed: string; calendarUrl: string }) {
+    const { t } = useTranslation();
+    const [copied, setCopied] = useState(false);
+
+    const copy = () => {
+        navigator.clipboard?.writeText(feed).then(() => setCopied(true));
+    };
+    const reset = () => {
+        if (confirm(t('Make a new feed address? Calendars subscribed with the old one stop updating.'))) {
+            router.post('/member/calendar-feed/reset', {}, { preserveScroll: true });
+        }
+    };
+
+    return (
+        <div className="rounded-lg border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Rss className="h-5 w-5" />
+                {t('Subscribe to the synagogue calendar')}
+            </h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {t('Add this private address to Google Calendar, Apple Calendar or Outlook. It includes members-only events and the events you registered for. Keep it to yourself.')}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+                <input readOnly value={feed} aria-label={t('Calendar feed address')} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-md border bg-gray-50 px-2 py-1 font-mono text-xs dark:bg-gray-900" />
+                <button type="button" onClick={copy} className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                    {copied ? t('Copied') : t('Copy')}
+                </button>
+                <a href={feed.replace(/^https?:/, 'webcal:')} className="rounded-md bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700">
+                    {t('Subscribe')}
+                </a>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                <a href={calendarUrl} className="text-blue-600 hover:underline dark:text-blue-400">
+                    {t('View the calendar')}
+                </a>
+                <button type="button" onClick={reset} className="text-gray-600 hover:underline dark:text-gray-400">
+                    {t('Get a new address')}
+                </button>
+            </div>
+        </div>
+    );
+}
+
+export default function EventsPage({ upcomingRsvps, pastRsvps, availableEvents, calendarFeed, publicCalendar }: Props) {
     const { t } = useTranslation();
     const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -104,6 +149,8 @@ export default function EventsPage({ upcomingRsvps, pastRsvps, availableEvents }
                         {t('Back to Dashboard')}
                     </Link>
                 </div>
+
+                <CalendarFeedCard feed={calendarFeed} calendarUrl={publicCalendar} />
 
                 {/* Upcoming RSVPs */}
                 <div className="bg-white dark:bg-black rounded-lg border">

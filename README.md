@@ -44,6 +44,10 @@ This is a replacement for the previous open source solution based on Zenbership.
 
 ### Event Management
 - Multiple calendars (public or members-only) and event creation
+- **Public calendar** at `/calendar` (month view, upcoming list, event pages) and an embeddable website widget, showing only public calendars and events to visitors
+- **iCal feeds** - A subscribable feed per public calendar (`/calendar/feeds/{slug}.ics`) and a private, resettable feed per member
+- **Recurring events** - Daily, weekly or monthly repeats ending on a date or after a count; edit or delete one event or the whole series
+- **Guest registration** - Non-members register (and pay by card through Stripe or Authorize.Net) on a public event's page; RSVPs link to a contact record
 - Event RSVP tracking with Excel export
 - Ticket type management
 - Event policies and permissions

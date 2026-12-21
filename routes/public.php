@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CampaignUnsubscribeController;
 use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\PublicCalendarController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
 use App\Http\Controllers\PublicSiteController;
@@ -35,6 +37,20 @@ Route::post('forms/{form}/submit', [FormController::class, 'submit'])->name('for
 Route::get('give/{slug}', [GiveController::class, 'show'])->name('give.show');
 Route::post('give/{slug}', [GiveController::class, 'store'])->middleware('throttle:10,1')->name('give.store');
 Route::get('give/{slug}/widget', [GiveController::class, 'widget'])->name('give.widget');
+
+// Public calendar, embeddable widget, iCal feeds, event pages and guest registration.
+// Everything sits under /calendar, so the public website gives up only that one page address.
+Route::prefix('calendar')->name('public-calendar.')->group(function () {
+    Route::get('/', [PublicCalendarController::class, 'index'])->name('index');
+    Route::get('widget', [PublicCalendarController::class, 'widget'])->name('widget');
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('feeds/member/{token}.ics', [CalendarFeedController::class, 'member'])->where('token', '[A-Za-z0-9]+')->name('member-feed');
+        Route::get('feeds/{slug}.ics', [CalendarFeedController::class, 'calendar'])->where('slug', '[A-Za-z0-9_-]+')->name('feed');
+    });
+    Route::get('events/{event}', [PublicCalendarController::class, 'show'])->whereNumber('event')->name('event');
+    Route::get('events/{event}/ics', [PublicCalendarController::class, 'eventIcs'])->whereNumber('event')->name('event-ics');
+    Route::post('events/{event}/register', [PublicCalendarController::class, 'register'])->whereNumber('event')->middleware('throttle:10,1')->name('register');
+});
 
 // Unsubscribe link in fundraising appeal emails (the token is the encrypted address; exempt from CSRF in bootstrap/app.php)
 Route::middleware('throttle:30,1')->group(function () {
