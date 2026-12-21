@@ -5,8 +5,15 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Payments\AuthorizeNetEcheck;
+use App\Services\Payments\BankPaymentException;
+use App\Services\Payments\BankPayments;
+use App\Services\Payments\StripeAch;
 use App\Services\PaymentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class PaymentController extends Controller
@@ -55,10 +62,18 @@ class PaymentController extends Controller
         $stripePublicKey = \App\Models\Setting::where('key', 'stripe_public_key')->value('value')
             ?: config('services.stripe.public_key');
 
+        if ($invoice->payableBalance() <= 0) {
+            return redirect()->route('member.invoices.show', $invoice->id)
+                ->with('error', 'A bank payment for this invoice is still clearing.');
+        }
+
         return Inertia::render('member/payment', [
             'invoice' => array_merge($invoice->toArray(), [
-                'balance' => $invoice->balance,
+                // Money already on its way from a bank account can't be paid twice.
+                'balance' => $invoice->payableBalance(),
+                'pending_amount' => $invoice->pendingAmount(),
             ]),
+            'achEnabled' => BankPayments::enabled(),
             'member' => $member,
             'processor' => $processor,
             'stripePublicKey' => $stripePublicKey,
@@ -95,10 +110,14 @@ class PaymentController extends Controller
 
         // Validate payment amount
         $request->validate([
-            'amount' => 'required|numeric|min:0.01|max:'.$invoice->balance,
+            'amount' => 'required|numeric|min:0.01|max:'.$invoice->payableBalance(),
         ]);
 
         $paymentAmount = (float) $request->amount;
+
+        if ($request->input('method') === 'bank') {
+            return $this->storeBankPayment($request, $invoice, $member, $paymentAmount);
+        }
 
         $processor = $this->paymentService->getActiveProcessor();
 
@@ -172,6 +191,78 @@ class PaymentController extends Controller
 
             return back()->with('error', 'Payment failed: '.($result['error'] ?? 'Unknown error'));
         }
+    }
+
+    /**
+     * Start a Stripe bank (ACH) payment: the browser uses the client secret to link the member's bank account
+     * and confirm, then posts the intent back to store().
+     */
+    public function bankIntent(Request $request, $invoiceId, StripeAch $stripe): JsonResponse
+    {
+        $member = $request->user()->member ?? abort(403, 'You must have a member profile to make payments.');
+        $invoice = Invoice::findOrFail($invoiceId);
+
+        abort_unless($invoice->member_id === $member->id, 403, 'You do not have permission to pay this invoice.');
+        abort_unless(BankPayments::enabled() && PaymentService::activeProcessor() === 'stripe', 403, 'Bank payments are not available.');
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.5|max:'.$invoice->payableBalance(),
+        ]);
+
+        return response()->json($stripe->createIntent(
+            (float) $validated['amount'],
+            ['kind' => 'invoice', 'invoice_id' => $invoice->id, 'member_id' => $member->id],
+            "Invoice #{$invoice->invoice_number}",
+        ));
+    }
+
+    /**
+     * A bank payment is recorded as pending; it counts toward the invoice only once the bank settles it.
+     */
+    private function storeBankPayment(Request $request, Invoice $invoice, \App\Models\Member $member, float $amount): RedirectResponse
+    {
+        if (! BankPayments::enabled()) {
+            return back()->with('error', 'Bank payments are not available. Please pay by card or contact the office.');
+        }
+
+        $processor = PaymentService::activeProcessor();
+
+        try {
+            if ($processor === 'stripe') {
+                $validated = $request->validate(['payment_intent_id' => 'required|string|max:255']);
+                $result = app(StripeAch::class)->confirmedIntent(
+                    $validated['payment_intent_id'],
+                    $amount,
+                    ['kind' => 'invoice', 'invoice_id' => $invoice->id],
+                );
+            } else {
+                $account = $request->validate([
+                    'account_name' => 'required|string|max:100',
+                    'routing_number' => ['required', 'regex:/^\d{9}$/'],
+                    'account_number' => ['required', 'regex:/^\d{4,17}$/'],
+                    'account_type' => ['required', Rule::in(AuthorizeNetEcheck::ACCOUNT_TYPES)],
+                    'authorized' => 'accepted',
+                ]);
+                $result = app(AuthorizeNetEcheck::class)->charge($amount, [
+                    'name' => $account['account_name'],
+                    'routing_number' => $account['routing_number'],
+                    'account_number' => $account['account_number'],
+                    'account_type' => $account['account_type'],
+                ], "Invoice #{$invoice->invoice_number}");
+            }
+        } catch (BankPaymentException $e) {
+            return back()->with('error', 'Bank payment failed: '.$e->getMessage());
+        }
+
+        $payment = app(BankPayments::class)->recordInvoicePayment($invoice, $member, $amount, $result);
+
+        $message = match (true) {
+            $payment->status === Payment::STATUS_COMPLETED => 'Bank payment received. Thank you!',
+            isset($result['details']['verification_url']) => 'Bank payment started. Stripe will send two small deposits to your account; confirm their amounts with the link on this invoice to finish the payment.',
+            default => 'Bank payment submitted. It usually takes 3 to 5 business days to clear; the invoice shows Pending until then.',
+        };
+
+        return redirect()->route('member.invoices.show', $invoice->id)->with('success', $message);
     }
 
     /**

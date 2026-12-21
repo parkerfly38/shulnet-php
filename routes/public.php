@@ -15,6 +15,9 @@ Route::get('/', [PublicSiteController::class, 'home'])->name('home');
 
 // Public website: published HTML Publisher pages at /{slug} (or /{prefix}/{slug}).
 // A fallback route runs only when no other route matched, so it never shadows the app.
+// Bank (ACH) settlement reports from Stripe (App\\Services\\Payments).
+Route::post('webhooks/stripe', \App\Http\Controllers\StripeWebhookController::class)->middleware('throttle:120,1')->name('webhooks.stripe');
+
 Route::fallback([PublicSiteController::class, 'show'])->name('website.page');
 
 // Public campaign routes (no auth required)
@@ -36,6 +39,7 @@ Route::post('forms/{form}/submit', [FormController::class, 'submit'])->name('for
 // Public giving page for a fundraising campaign, and its embeddable progress widget
 Route::get('give/{slug}', [GiveController::class, 'show'])->name('give.show');
 Route::post('give/{slug}', [GiveController::class, 'store'])->middleware('throttle:10,1')->name('give.store');
+Route::post('give/{slug}/bank-intent', [GiveController::class, 'bankIntent'])->middleware('throttle:10,1')->name('give.bank-intent');
 Route::get('give/{slug}/widget', [GiveController::class, 'widget'])->name('give.widget');
 
 // Public calendar, embeddable widget, iCal feeds, event pages and guest registration.

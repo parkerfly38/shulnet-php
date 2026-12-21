@@ -12,6 +12,7 @@ interface Invoice {
     total: number;
     amount_paid: number;
     balance: number;
+    payable_balance?: number;
     notes: string | null;
 }
 
@@ -54,6 +55,8 @@ export default function InvoicesPage({ member, invoices }: Props) {
                 return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
             case 'overdue':
                 return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+            case 'pending':
+                return 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200';
             default:
                 return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
         }
@@ -63,6 +66,7 @@ export default function InvoicesPage({ member, invoices }: Props) {
         if (invoice.status === 'paid') return 'Paid';
         if (invoice.status === 'partial') return `Partial (${formatCurrency(invoice.balance)} due)`;
         if (invoice.status === 'overdue') return 'Overdue';
+        if (invoice.status === 'pending') return t('Pending (bank payment clearing)');
         return 'Open';
     };
 
@@ -176,7 +180,7 @@ export default function InvoicesPage({ member, invoices }: Props) {
                                                     >
                                                         {t('View')}
                                                     </Link>
-                                                    {onlinePayments && invoice.balance > 0 && (
+                                                    {onlinePayments && (invoice.payable_balance ?? invoice.balance) > 0 && (
                                                         <Link
                                                             href={`/member/invoices/${invoice.id}/pay`}
                                                             className="text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300"

@@ -365,6 +365,8 @@ export interface Payment {
     status: string;
     payment_details?: any;
     paid_at?: string;
+    settled_at?: string | null;
+    failure_reason?: string | null;
     created_at: string;
     updated_at: string;
 }

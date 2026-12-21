@@ -205,6 +205,27 @@
         <strong>Setup Required:</strong> Payment processors require API credentials. Contact your processor to obtain API keys and configure them in ShulNET settings.
       </div>
 
+      <h2>Bank Account Payments (ACH)</h2>
+      <p>Members can pay invoices, and donors can give on the public giving page, straight from a checking or savings account. Bank payments cost much less than cards. They work with Stripe (ACH Direct Debit) and Authorize.Net (eCheck), not PayPal.</p>
+
+      <h3>Turning it on</h3>
+      <ol>
+        <li>Turn on ACH Direct Debit (Stripe) or eCheck (Authorize.Net) in your processor account.</li>
+        <li>In <strong>Settings → General</strong>, check <strong>Bank Account Payments (ACH)</strong>.</li>
+        <li>Stripe only: in the Stripe Dashboard, add a webhook endpoint at <code>https://your-site/webhooks/stripe</code> with the events <code>payment_intent.succeeded</code>, <code>payment_intent.payment_failed</code>, <code>payment_intent.canceled</code> and <code>charge.dispute.created</code>. Paste its signing secret into <strong>Stripe Webhook Signing Secret</strong>.</li>
+      </ol>
+
+      <h3>What the payer does</h3>
+      <ul>
+        <li><strong>Stripe:</strong> a Stripe window links the bank, either by signing in to the bank or by entering routing and account numbers. Accounts entered by hand are confirmed with two small deposits a day or two later; the invoice shows a "Confirm the two small deposits" link until then.</li>
+        <li><strong>Authorize.Net:</strong> the payer enters the name on the account, routing number, account number and account type. Only the last four digits are kept.</li>
+        <li>Both: the payer checks a box authorizing the one-time debit.</li>
+      </ul>
+
+      <h3>Pending until it clears</h3>
+      <p>A bank payment takes 3 to 5 business days to clear. Until then the invoice shows <strong>Pending</strong>, the payment shows "clearing", and the amount can't be paid a second time. The payment counts toward the invoice, the reports and the GL export only once it clears. A bank gift on the giving page counts toward the campaign, and its receipt is emailed, only once it clears.</p>
+      <p>Stripe tells ShulNET when a payment clears through the webhook. Authorize.Net has no such message, so ShulNET checks eChecks every hour, and keeps checking cleared eChecks for 14 days in case the bank returns one. The scheduler (<code>php artisan schedule:run</code>) must be running for this.</p>
+
       <h2>Online Payments (Members)</h2>
 
       <h3>How Members Pay Online</h3>
@@ -458,13 +479,9 @@
       </ol>
 
       <h3>Failed ACH Transfers</h3>
-      <p>If ACH payment is rejected:</p>
-      <ul>
-        <li>Payment status changes to "Failed"</li>
-        <li>Member notified via email</li>
-        <li>Invoice marked unpaid</li>
-        <li>Member must update bank info or use different method</li>
-      </ul>
+      <p>If the bank rejects a debit before it clears, the payment changes to "Failed". It never counted toward the invoice, so the invoice stays open.</p>
+      <p>If the bank returns a debit after it cleared (for example, the account was closed or the payer disputed it), the payment changes to "Reversed". ShulNET takes it back off the invoice, which reopens the invoice. For a pledge payment, the gift is removed and the pledge shows the balance again.</p>
+      <p>Either way, everyone with the Finance permission gets an email with the payer, amount and the bank's reason. The member is not emailed automatically, so contact them to arrange another payment.</p>
 
       <h2>Recurring Payments</h2>
 

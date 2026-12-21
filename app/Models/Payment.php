@@ -15,6 +15,19 @@ class Payment extends Model
     protected array $auditRedact = ['payment_details'];
 
     use HasFactory;
+
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_COMPLETED = 'completed';
+
+    public const STATUS_FAILED = 'failed';
+
+    /** A bank payment that settled and was later returned; it no longer counts toward the invoice. */
+    public const STATUS_REVERSED = 'reversed';
+
+    /** Bank account (ACH / eCheck) payments, whichever processor took them. */
+    public const METHOD_ACH = 'ach';
+
     protected $fillable = [
         'invoice_id',
         'member_id',
@@ -24,11 +37,14 @@ class Payment extends Model
         'status',
         'payment_details',
         'paid_at',
+        'settled_at',
+        'failure_reason',
     ];
 
     protected $casts = [
         'payment_details' => 'array',
         'paid_at' => 'datetime',
+        'settled_at' => 'datetime',
     ];
 
     public function invoice(): BelongsTo

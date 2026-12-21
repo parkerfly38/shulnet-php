@@ -42,7 +42,7 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'description' => $invoice->notes ?? 'Invoice',
                     'total_amount' => $invoice->total,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'due_date' => $invoice->due_date,
                     'created_at' => $invoice->created_at,
                 ];
@@ -194,10 +194,11 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'invoice_date' => $invoice->invoice_date,
                     'due_date' => $invoice->due_date,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'total' => $invoice->total,
                     'amount_paid' => $invoice->amount_paid,
                     'balance' => $invoice->balance,
+                    'payable_balance' => $invoice->payableBalance(),
                     'notes' => $invoice->notes,
                 ];
             });
@@ -246,12 +247,14 @@ class MemberDashboardController extends Controller
                 'invoice_number' => $invoice->invoice_number,
                 'invoice_date' => $invoice->invoice_date,
                 'due_date' => $invoice->due_date,
-                'status' => $invoice->status,
+                'status' => $invoice->displayStatus(),
                 'subtotal' => $invoice->subtotal,
                 'tax_amount' => $invoice->tax_amount,
                 'total' => $invoice->total,
                 'amount_paid' => $invoice->amount_paid,
                 'balance' => $invoice->balance,
+                'payable_balance' => $invoice->payableBalance(),
+                'pending_amount' => $invoice->pendingAmount(),
                 'notes' => $invoice->notes,
                 'created_at' => $invoice->created_at,
                 'items' => $invoice->items->map(function ($item) {
@@ -271,6 +274,8 @@ class MemberDashboardController extends Controller
                         'status' => $payment->status,
                         'paid_at' => $payment->paid_at,
                         'transaction_id' => $payment->transaction_id,
+                        // Stripe micro-deposit verification, while a bank payment waits on it.
+                        'verification_url' => $payment->status === 'pending' ? ($payment->payment_details['verification_url'] ?? null) : null,
                     ];
                 }),
             ],
@@ -906,7 +911,7 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'description' => $invoice->notes ?? 'Invoice',
                     'total_amount' => $invoice->total,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'due_date' => $invoice->due_date,
                     'created_at' => $invoice->created_at,
                 ];
@@ -1155,10 +1160,11 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'invoice_date' => $invoice->invoice_date,
                     'due_date' => $invoice->due_date,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'total' => $invoice->total,
                     'amount_paid' => $invoice->amount_paid,
                     'balance' => $invoice->balance,
+                    'payable_balance' => $invoice->payableBalance(),
                     'notes' => $invoice->notes,
                 ];
             });
@@ -1210,12 +1216,14 @@ class MemberDashboardController extends Controller
                 'invoice_number' => $invoice->invoice_number,
                 'invoice_date' => $invoice->invoice_date,
                 'due_date' => $invoice->due_date,
-                'status' => $invoice->status,
+                'status' => $invoice->displayStatus(),
                 'subtotal' => $invoice->subtotal,
                 'tax_amount' => $invoice->tax_amount,
                 'total' => $invoice->total,
                 'amount_paid' => $invoice->amount_paid,
                 'balance' => $invoice->balance,
+                'payable_balance' => $invoice->payableBalance(),
+                'pending_amount' => $invoice->pendingAmount(),
                 'notes' => $invoice->notes,
                 'created_at' => $invoice->created_at,
                 'items' => $invoice->items->map(function ($item) {
@@ -1235,6 +1243,8 @@ class MemberDashboardController extends Controller
                         'status' => $payment->status,
                         'paid_at' => $payment->paid_at,
                         'transaction_id' => $payment->transaction_id,
+                        // Stripe micro-deposit verification, while a bank payment waits on it.
+                        'verification_url' => $payment->status === 'pending' ? ($payment->payment_details['verification_url'] ?? null) : null,
                     ];
                 }),
             ],

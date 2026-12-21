@@ -18,6 +18,7 @@ interface Payment {
     status: string;
     paid_at: string;
     transaction_id: string | null;
+    verification_url?: string | null;
 }
 
 interface Invoice {
@@ -30,6 +31,8 @@ interface Invoice {
     total: number;
     amount_paid: number;
     balance: number;
+    payable_balance?: number;
+    pending_amount?: number;
     notes: string | null;
     items: InvoiceItem[];
     payments: Payment[];
@@ -108,7 +111,7 @@ export default function InvoiceView({ member, invoice }: Props) {
                             {t('Back to Dashboard')}
                         </Link>
                         <div className="flex gap-3">
-                            {onlinePayments && invoice.balance > 0 && (
+                            {onlinePayments && (invoice.payable_balance ?? invoice.balance) > 0 && (
                                 <Link
                                     href={`/member/invoices/${invoice.id}/pay`}
                                     className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center"
@@ -222,6 +225,12 @@ export default function InvoiceView({ member, invoice }: Props) {
                                         <span className="text-green-600 font-semibold">{formatCurrency(invoice.amount_paid)}</span>
                                     </div>
                                 )}
+                                {(invoice.pending_amount ?? 0) > 0 && (
+                                    <div className="flex justify-between py-2 border-b border-gray-200">
+                                        <span className="text-gray-600">{t('Bank payment clearing:')}</span>
+                                        <span className="text-amber-700 font-semibold">{formatCurrency(invoice.pending_amount ?? 0)}</span>
+                                    </div>
+                                )}
                                 {invoice.balance > 0 && (
                                     <div className="flex justify-between py-3 border-t-2 border-gray-900">
                                         <span className="text-gray-900 font-bold text-lg">{t('Balance Due:')}</span>
@@ -249,7 +258,7 @@ export default function InvoiceView({ member, invoice }: Props) {
                                             <div>
                                                 <span className="font-medium">{formatCurrency(payment.amount)}</span>
                                                 <span className="text-gray-600 text-sm ms-2">
-                                                    via {payment.payment_method.replace('_', ' ')}
+                                                    via {payment.payment_method === 'ach' ? t('bank account') : payment.payment_method.replace('_', ' ')}
                                                 </span>
                                                 {payment.transaction_id && (
                                                     <span className="text-gray-500 text-xs ms-2">
@@ -266,12 +275,21 @@ export default function InvoiceView({ member, invoice }: Props) {
                                                     })}
                                                 </div>
                                                 <span className={`text-xs px-2 py-1 rounded ${
-                                                    payment.status === 'completed' 
-                                                        ? 'bg-green-100 text-green-800' 
-                                                        : 'bg-red-100 text-red-800'
+                                                    payment.status === 'completed'
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : payment.status === 'pending'
+                                                          ? 'bg-amber-100 text-amber-800'
+                                                          : 'bg-red-100 text-red-800'
                                                 }`}>
-                                                    {payment.status}
+                                                    {payment.status === 'pending' ? t('clearing') : payment.status}
                                                 </span>
+                                                {payment.verification_url && (
+                                                    <div className="mt-1">
+                                                        <a href={payment.verification_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
+                                                            {t('Confirm the two small deposits')}
+                                                        </a>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

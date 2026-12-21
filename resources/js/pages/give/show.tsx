@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripeCard, Tokenizer } from '@/components/payments/stripe-card';
+import { BankMandate, EcheckAccount, EcheckFields, emptyEcheckAccount, PayMethod, PayMethodToggle, payByStripeBank } from '@/components/payments/bank-account';
 import { useTranslation } from '@/hooks/use-translation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,12 +30,12 @@ interface Props {
     };
     progress: { raised: number; committed: number; donor_count: number; percent: number | null };
     donorWall: { level: string; names: string[]; anonymous: number }[] | null;
-    payment: { enabled: boolean; processor: string; stripePublicKey: string | null };
+    payment: { enabled: boolean; processor: string; achEnabled?: boolean; stripePublicKey: string | null };
     member: { first_name: string; last_name: string; email: string | null } | null;
-    thanks: { amount: number; first_name: string; email: string | null } | null;
+    thanks: { amount: number; first_name: string; email: string | null; pending?: boolean; verification_url?: string | null } | null;
 }
 
-function GiveForm({ props, stripeReady }: { props: Props; stripeReady: boolean }) {
+function GiveForm({ props, stripeReady, stripePromise }: { props: Props; stripeReady: boolean; stripePromise: Promise<Stripe | null> | null }) {
     const { campaign, payment, member } = props;
     const { t } = useTranslation();
     const money = useMoney();
@@ -57,6 +58,11 @@ function GiveForm({ props, stripeReady }: { props: Props; stripeReady: boolean }
     const [website, setWebsite] = useState('');
     const [processing, setProcessing] = useState(false);
     const [cardError, setCardError] = useState('');
+    const [method, setMethod] = useState<PayMethod>('card');
+    const [account, setAccount] = useState<EcheckAccount>(emptyEcheckAccount);
+    const [authorized, setAuthorized] = useState(false);
+    const { organization } = usePage().props as unknown as { organization?: { name: string } };
+    const bank = !!payment.achEnabled && method === 'bank';
 
     const set = (k: keyof typeof donor, v: string) => setDonor({ ...donor, [k]: v });
 
@@ -64,9 +70,22 @@ function GiveForm({ props, stripeReady }: { props: Props; stripeReady: boolean }
         e.preventDefault();
         setCardError('');
         setProcessing(true);
-        let paymentFields: Record<string, string> = {};
+        let paymentFields: Record<string, string | boolean> = {};
 
-        if (payment.processor === 'stripe') {
+        if (bank && payment.processor === 'stripe') {
+            const result = await payByStripeBank(stripePromise ? await stripePromise : null, `/give/${campaign.slug}/bank-intent`, Number(amount), {
+                name: `${donor.first_name} ${donor.last_name}`.trim(),
+                email: donor.email,
+            });
+            if ('cancelled' in result || 'error' in result) {
+                if ('error' in result) setCardError(t(result.error));
+                setProcessing(false);
+                return;
+            }
+            paymentFields = { method: 'bank', authorized, payment_intent_id: result.payment_intent_id };
+        } else if (bank) {
+            paymentFields = { method: 'bank', authorized, ...account };
+        } else if (payment.processor === 'stripe') {
             const result = await tokenizerRef.current?.({ name: `${donor.first_name} ${donor.last_name}`.trim(), email: donor.email });
             if (!result || result.error) {
                 setCardError(result?.error ?? t('The card form has not loaded yet.'));
@@ -153,7 +172,23 @@ function GiveForm({ props, stripeReady }: { props: Props; stripeReady: boolean }
             {/* Hidden from people; bots fill it in. */}
             <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
 
-            <div className="space-y-2">
+            {payment.achEnabled && <PayMethodToggle value={method} onChange={setMethod} />}
+
+            {bank && (
+                <div className="space-y-3">
+                    {payment.processor === 'stripe' ? (
+                        <p className="text-sm text-muted-foreground">
+                            {t('Stripe will open a window to link your bank: sign in to your bank, or enter your routing and account numbers and confirm two small deposits.')}
+                        </p>
+                    ) : (
+                        <EcheckFields value={account} onChange={setAccount} errors={errors} />
+                    )}
+                    <BankMandate checked={authorized} onChange={setAuthorized} payee={organization?.name || t('the synagogue')} error={errors.authorized} />
+                    {cardError && <p className="text-sm text-red-600">{cardError}</p>}
+                </div>
+            )}
+
+            <div className={bank ? 'hidden' : 'space-y-2'}>
                 <Label>{t('Card')}</Label>
                 {payment.processor === 'stripe' && stripeReady && <StripeCard tokenizerRef={tokenizerRef} />}
                 {payment.processor === 'authorize_net' && (
@@ -167,10 +202,14 @@ function GiveForm({ props, stripeReady }: { props: Props; stripeReady: boolean }
                 {(errors.card_number || errors.payment_method_id) && <p className="text-sm text-red-600">{errors.card_number ?? errors.payment_method_id}</p>}
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={processing || !(Number(amount) >= 1)}>
+            <Button type="submit" size="lg" className="w-full" disabled={processing || !(Number(amount) >= 1) || (bank && !authorized)}>
                 {processing ? t('Processing...') : t('Give :amount', { amount: Number(amount) >= 1 ? money(amount) : '' })}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">{t('Your card details go straight to our payment processor. A receipt is emailed to you.')}</p>
+            <p className="text-center text-xs text-muted-foreground">
+                {bank
+                    ? t('Bank gifts take 3 to 5 business days to clear. Your receipt is emailed once it does.')
+                    : t('Your card details go straight to our payment processor. A receipt is emailed to you.')}
+            </p>
         </form>
     );
 }
@@ -247,8 +286,26 @@ export default function GivePage(props: Props) {
                             <div className="space-y-3 py-6 text-center">
                                 <CheckCircle2 className="mx-auto h-12 w-12 text-green-600" />
                                 <h2 className="text-2xl font-semibold">{t('Thank you, :name!', { name: thanks.first_name })}</h2>
-                                <p>{t('We received your gift of :amount.', { amount: money(thanks.amount) })}</p>
-                                {thanks.email && <p className="text-sm text-muted-foreground">{t('A receipt is on its way to :email.', { email: thanks.email })}</p>}
+                                {thanks.pending ? (
+                                    <>
+                                        <p>{t('Your bank gift of :amount is on its way.', { amount: money(thanks.amount) })}</p>
+                                        {thanks.verification_url ? (
+                                            <p className="text-sm">
+                                                {t('To finish, confirm the two small deposits Stripe sends to your account in 1 to 2 business days.')}{' '}
+                                                <a href={thanks.verification_url} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">
+                                                    {t('Confirm deposits')}
+                                                </a>
+                                            </p>
+                                        ) : (
+                                            thanks.email && <p className="text-sm text-muted-foreground">{t('Bank payments take 3 to 5 business days to clear. We will email your receipt to :email then.', { email: thanks.email })}</p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <p>{t('We received your gift of :amount.', { amount: money(thanks.amount) })}</p>
+                                        {thanks.email && <p className="text-sm text-muted-foreground">{t('A receipt is on its way to :email.', { email: thanks.email })}</p>}
+                                    </>
+                                )}
                                 <Button variant="outline" onClick={() => router.get(`/give/${campaign.slug}`)}>
                                     {t('Give again')}
                                 </Button>
@@ -263,10 +320,10 @@ export default function GivePage(props: Props) {
                                 {canGive ? (
                                     stripePromise ? (
                                         <Elements stripe={stripePromise}>
-                                            <GiveForm props={props} stripeReady />
+                                            <GiveForm props={props} stripeReady stripePromise={stripePromise} />
                                         </Elements>
                                     ) : (
-                                        <GiveForm props={props} stripeReady={false} />
+                                        <GiveForm props={props} stripeReady={false} stripePromise={null} />
                                     )
                                 ) : (
                                     <div className="space-y-3 text-sm">

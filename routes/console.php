@@ -35,3 +35,8 @@ Schedule::command('audit:prune')
     ->daily()
     ->at('03:00')
     ->withoutOverlapping();
+
+// Bank (ACH) payments: settle Authorize.Net eChecks, catch returns, and back up Stripe's webhook.
+Schedule::command('payments:reconcile-bank')
+    ->hourly()
+    ->withoutOverlapping();

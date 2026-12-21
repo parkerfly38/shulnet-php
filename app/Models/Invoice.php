@@ -61,6 +61,25 @@ class Invoice extends Model
         return (float) ($this->total - $this->amount_paid);
     }
 
+    /** Bank payments submitted but not yet settled. They don't count in amount_paid until they clear. */
+    public function pendingAmount(): float
+    {
+        return round((float) ($this->attributes['pending_amount']
+            ?? $this->payments()->where('status', Payment::STATUS_PENDING)->sum('amount')), 2);
+    }
+
+    /** What can still be paid now: the balance less any bank payment that is on its way. */
+    public function payableBalance(): float
+    {
+        return max(0, round($this->balance - $this->pendingAmount(), 2));
+    }
+
+    /** The status to show people: "pending" while a bank payment is clearing and the invoice isn't paid. */
+    public function displayStatus(): string
+    {
+        return ! in_array($this->status, ['paid', 'cancelled'], true) && $this->pendingAmount() > 0 ? 'pending' : $this->status;
+    }
+
     /**
      * Check if invoice is fully paid
      */
@@ -147,6 +166,39 @@ class Invoice extends Model
             $this->update([
                 'amount_paid' => $amountPaid,
                 'status' => $amountPaid >= (float) $this->total ? 'paid' : 'partial',
+            ]);
+        });
+    }
+
+    /**
+     * Take back a payment that had been applied, e.g. a bank debit returned after it settled. The lines are
+     * re-spread over what is still paid, gifts the payment recorded for pledge lines are removed (so the
+     * pledge reopens), and the invoice goes back to partial, overdue or open.
+     */
+    public function reversePayment(Payment $payment, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($payment, $reason) {
+            Gift::withoutGlobalScope('settled')->where('payment_id', $payment->id)->get()->each->delete();
+
+            $payment->update(['status' => Payment::STATUS_REVERSED, 'failure_reason' => $reason]);
+
+            $paid = max(0, round((float) $this->amount_paid - (float) $payment->amount, 2));
+            $remaining = $paid;
+
+            foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
+                $applied = min($remaining, (float) $item->total);
+                $item->update(['amount_paid' => $applied]);
+                $remaining = round($remaining - $applied, 2);
+            }
+
+            $this->update([
+                'amount_paid' => $paid,
+                'status' => match (true) {
+                    $paid >= (float) $this->total => 'paid',
+                    $paid > 0 => 'partial',
+                    $this->due_date && $this->due_date->isPast() => 'overdue',
+                    default => 'open',
+                },
             ]);
         });
     }

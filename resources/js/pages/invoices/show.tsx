@@ -103,11 +103,15 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
     if (status === 'pending') {
       return 'bg-yellow-50 text-yellow-700 border-yellow-300 dark:bg-yellow-900/20 dark:text-yellow-400';
     }
+    if (status === 'failed' || status === 'reversed') {
+      return 'bg-red-50 text-red-700 border-red-300 dark:bg-red-900/20 dark:text-red-400';
+    }
     return 'bg-gray-50 text-gray-700 border-gray-300 dark:bg-gray-900/20 dark:text-gray-400';
   };
 
   const formatPaymentMethod = (method: string) => {
     if (method === 'credit_card') return 'Credit Card';
+    if (method === 'ach') return t('Bank account (ACH)');
     if (method === 'wire_transfer') return 'Wire Transfer';
     return method.charAt(0).toUpperCase() + method.slice(1);
   };
@@ -246,9 +250,16 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                       {invoice.invoice_number}
                     </p>
                   </div>
-                  <Badge className={statusColors[invoice.status]}>
-                    {statusLabels[invoice.status]}
-                  </Badge>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge className={statusColors[invoice.status]}>
+                      {statusLabels[invoice.status]}
+                    </Badge>
+                    {invoice.payments?.some((p) => p.status === 'pending') && (
+                      <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
+                        {t('Bank payment pending')}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -506,6 +517,9 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                                 <span className="font-medium">{t('Transaction:')}</span>{' '}
                                 <span className="font-mono">{payment.transaction_id}</span>
                               </p>
+                            )}
+                            {payment.failure_reason && (
+                              <p className="mt-1 text-red-600 dark:text-red-400">{payment.failure_reason}</p>
                             )}
                           </div>
                         </div>

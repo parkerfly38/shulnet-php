@@ -58,7 +58,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Campaigns with goals, gift levels and a fund (GL account)
 - Pledges billed to members' invoices in installments, plus gifts from members and non-member donors
 - Thank-you letters, pledge reminders and appeals by email or print
-- Public giving page with online card payments, a donor wall and an embeddable progress thermometer
+- Public giving page with online card and bank account payments, a donor wall and an embeddable progress thermometer
 - Year-end tax receipts across all campaigns, lapsed-donor lists, year-over-year comparison and pledge aging (see [FUNDRAISING_README.md](FUNDRAISING_README.md))
 
 ### Committee and Board Management
@@ -108,6 +108,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Automated dues billing** - Nightly generation of membership dues invoices on anniversary or fixed-date schedules (see [MEMBERSHIP_BILLING_README.md](MEMBERSHIP_BILLING_README.md))
 - **Automated invoice generation** from onboarding workflows
 - **Online payments** - Members pay invoices through Stripe, PayPal or Authorize.Net (selected in Settings)
+- **Bank account (ACH) payments** - Members and donors pay from a bank account through Stripe ACH Direct Debit or Authorize.Net eCheck. Payments show as pending until the bank settles them; failed or returned debits reopen the invoice and email the finance staff
 - **Print functionality** for invoices (index and edit pages)
 - **Email invoices** with PDF attachments
 - **Chart of Accounts and GL Batch Export** - Map revenue to GL accounts and export batches for your accounting system (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
@@ -388,6 +389,7 @@ app/
 │   ├── FinancialReportService.php
 │   ├── MembershipBillingService.php
 │   ├── PaymentService.php        # Stripe, PayPal and Authorize.Net gateways
+│   ├── Payments/                 # Bank account (ACH) payments and settlement
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
 │   └── SettingsService.php

@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Payment Routes
         Route::get('invoices/{id}/pay', [PaymentController::class, 'create'])->name('member.invoices.pay');
         Route::post('invoices/{id}/pay', [PaymentController::class, 'store'])->name('member.invoices.payment.store');
+        Route::post('invoices/{id}/pay/bank-intent', [PaymentController::class, 'bankIntent'])->name('member.invoices.payment.bank-intent');
         Route::get('payment/setup-intent', [PaymentController::class, 'setupIntent'])->name('member.payment.setup-intent');
     });
 

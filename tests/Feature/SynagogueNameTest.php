@@ -36,11 +36,11 @@ class SynagogueNameTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->get('/admin/settings')
-            ->assertInertia(fn ($page) => $page->where('settings.general', fn ($general) => collect($general)->pluck('key')->take(12)->all() === [
-                'site_name', 'site_timezone', 'currency', 'payment_processor',
+            ->assertInertia(fn ($page) => $page->where('settings.general', fn ($general) => collect($general)->pluck('key')->take(14)->all() === [
+                'site_name', 'site_timezone', 'currency', 'payment_processor', 'ach_enabled',
                 'authorize_net_api_login_id', 'authorize_net_transaction_key', 'authorize_net_environment',
                 'paypal_client_id', 'paypal_secret', 'paypal_mode',
-                'stripe_public_key', 'stripe_secret_key',
+                'stripe_public_key', 'stripe_secret_key', 'stripe_webhook_secret',
             ]));
     }
 

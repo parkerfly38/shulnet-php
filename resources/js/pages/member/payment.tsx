@@ -1,9 +1,10 @@
 import { useTranslation } from '@/hooks/use-translation';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { FormEvent, useEffect, useState } from 'react';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { BankMandate, EcheckAccount, EcheckFields, emptyEcheckAccount, PayMethod, PayMethodToggle, payByStripeBank } from '@/components/payments/bank-account';
 
 interface Invoice {
     id: number;
@@ -14,6 +15,7 @@ interface Invoice {
     total: number;
     amount_paid: number;
     balance: number;
+    pending_amount?: number;
 }
 
 interface Member {
@@ -28,6 +30,7 @@ interface Props {
     member: Member;
     processor: string;
     stripePublicKey?: string;
+    achEnabled?: boolean;
 }
 
 function StripePaymentForm({ invoice, member }: { invoice: Invoice; member: Member }) {
@@ -260,6 +263,104 @@ function AuthorizeNetPaymentForm({ invoice }: { invoice: Invoice }) {
     );
 }
 
+/** Pay from a bank account: Stripe links it in its own window; Authorize.Net takes the routing and account number. */
+function BankPaymentForm({ invoice, member, processor, stripe }: { invoice: Invoice; member: Member; processor: string; stripe: Stripe | null }) {
+    const { t } = useTranslation();
+    const { organization, errors: pageErrors } = usePage().props as unknown as { organization?: { name: string }; errors?: Record<string, string> };
+    const errors = pageErrors ?? {};
+    const [amount, setAmount] = useState<string>(invoice.balance.toFixed(2));
+    const [account, setAccount] = useState<EcheckAccount>({ ...emptyEcheckAccount, account_name: `${member.first_name} ${member.last_name}`.trim() });
+    const [authorized, setAuthorized] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [processing, setProcessing] = useState(false);
+
+    const handleSubmit = async (event: FormEvent) => {
+        event.preventDefault();
+        const paymentAmount = parseFloat(amount);
+        if (isNaN(paymentAmount) || paymentAmount <= 0 || paymentAmount > invoice.balance) {
+            setError(t('Please enter a valid amount up to :max', { max: `$${invoice.balance.toFixed(2)}` }));
+            return;
+        }
+
+        setError(null);
+        setProcessing(true);
+        let fields: Record<string, string | number | boolean> = {};
+
+        if (processor === 'stripe') {
+            const result = await payByStripeBank(stripe, `/member/invoices/${invoice.id}/pay/bank-intent`, paymentAmount, {
+                name: `${member.first_name} ${member.last_name}`.trim(),
+                email: member.email,
+            });
+            if ('cancelled' in result) {
+                setProcessing(false);
+                return;
+            }
+            if ('error' in result) {
+                setError(t(result.error));
+                setProcessing(false);
+                return;
+            }
+            fields = { payment_intent_id: result.payment_intent_id };
+        } else {
+            fields = { ...account, authorized };
+        }
+
+        router.post(
+            `/member/invoices/${invoice.id}/pay`,
+            { method: 'bank', amount: paymentAmount, ...fields },
+            { onFinish: () => setProcessing(false) },
+        );
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-6">
+            {error && <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">{error}</div>}
+
+            <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Payment Amount')}</label>
+                <div className="relative">
+                    <span className="absolute start-3 top-2.5 text-gray-500">$</span>
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max={invoice.balance}
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        className="w-full border border-gray-300 rounded-md ps-8 pe-3 py-2"
+                    />
+                </div>
+                {errors.amount && <p className="text-sm text-red-600 mt-1">{errors.amount}</p>}
+            </div>
+
+            {processor === 'stripe' ? (
+                <p className="text-sm text-gray-600">
+                    {t('Stripe will open a window to link your bank: sign in to your bank, or enter your routing and account numbers and confirm two small deposits.')}
+                </p>
+            ) : (
+                <EcheckFields value={account} onChange={setAccount} errors={errors} />
+            )}
+
+            <BankMandate checked={authorized} onChange={setAuthorized} payee={organization?.name || t('the synagogue')} error={errors.authorized} />
+
+            <button
+                type="submit"
+                disabled={processing || !authorized}
+                className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-md transition-colors"
+            >
+                {processing ? t('Processing...') : t('Pay :amount from my bank', { amount: `$${parseFloat(amount || '0').toFixed(2)}` })}
+            </button>
+            <p className="text-xs text-gray-500">{t('Bank payments take 3 to 5 business days to clear. The invoice shows Pending until then.')}</p>
+        </form>
+    );
+}
+
+function StripeBankPaymentForm(props: { invoice: Invoice; member: Member }) {
+    const stripe = useStripe();
+
+    return <BankPaymentForm {...props} processor="stripe" stripe={stripe} />;
+}
+
 function PayPalPaymentForm({ invoice }: { invoice: Invoice }) {
     const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
@@ -322,8 +423,10 @@ function PayPalPaymentForm({ invoice }: { invoice: Invoice }) {
     );
 }
 
-export default function PaymentPage({ invoice, member, processor, stripePublicKey }: Props) {
+export default function PaymentPage({ invoice, member, processor, stripePublicKey, achEnabled = false }: Props) {
     const { t } = useTranslation();
+    const [method, setMethod] = useState<PayMethod>('card');
+    const bank = achEnabled && method === 'bank';
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
@@ -365,7 +468,7 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                         </Link>
                     </div>
 
-                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg p-8">
+                    <div className="bg-white text-gray-900 overflow-hidden shadow-sm sm:rounded-lg p-8">
                         <h1 className="text-2xl font-bold text-gray-900 mb-6">{t('Pay Invoice')}</h1>
 
                         {/* Invoice Summary */}
@@ -388,6 +491,12 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                                     <span className="font-semibold text-green-600">{formatCurrency(invoice.amount_paid)}</span>
                                 </div>
                             )}
+                            {(invoice.pending_amount ?? 0) > 0 && (
+                                <div className="flex justify-between items-center mb-2">
+                                    <span className="text-gray-600">{t('Bank payment clearing:')}</span>
+                                    <span className="font-semibold text-yellow-700">{formatCurrency(invoice.pending_amount ?? 0)}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between items-center pt-2 border-t border-gray-200">
                                 <span className="text-lg font-bold text-gray-900">{t('Balance Due:')}</span>
                                 <span className="text-lg font-bold text-gray-900">{formatCurrency(invoice.balance)}</span>
@@ -398,14 +507,20 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('Payment Method')}</h2>
                             
+                            {achEnabled && (
+                                <div className="mb-6">
+                                    <PayMethodToggle value={method} onChange={setMethod} />
+                                </div>
+                            )}
+
                             {processor === 'stripe' && stripePromise && (
                                 <Elements stripe={stripePromise}>
-                                    <StripePaymentForm invoice={invoice} member={member} />
+                                    {bank ? <StripeBankPaymentForm invoice={invoice} member={member} /> : <StripePaymentForm invoice={invoice} member={member} />}
                                 </Elements>
                             )}
 
                             {processor === 'authorize_net' && (
-                                <AuthorizeNetPaymentForm invoice={invoice} />
+                                bank ? <BankPaymentForm invoice={invoice} member={member} processor="authorize_net" stripe={null} /> : <AuthorizeNetPaymentForm invoice={invoice} />
                             )}
 
                             {processor === 'paypal' && (

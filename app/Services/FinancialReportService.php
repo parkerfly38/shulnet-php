@@ -426,6 +426,14 @@ class FinancialReportService
         ];
     }
 
+    /** Names for payment methods that don't read well as words. */
+    private const PAYMENT_METHOD_LABELS = [
+        'ach' => 'Bank Account (ACH)',
+        'authorize_net' => 'Authorize.Net (Card)',
+        'stripe' => 'Stripe (Card)',
+        'paypal' => 'PayPal',
+    ];
+
     /**
      * Get payment method analysis
      */
@@ -445,7 +453,7 @@ class FinancialReportService
 
         $breakdown = $payments->map(function ($payment) use ($totalAmount, $totalCount) {
             return [
-                'method' => ucwords(str_replace('_', ' ', $payment->payment_method)),
+                'method' => self::PAYMENT_METHOD_LABELS[$payment->payment_method] ?? ucwords(str_replace('_', ' ', $payment->payment_method)),
                 'count' => $payment->count,
                 'total' => round($payment->total, 2),
                 'percentage_of_revenue' => $totalAmount > 0 

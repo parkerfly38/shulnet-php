@@ -24,6 +24,8 @@ class Gift extends Model
         'received_on',
         'method',
         'reference',
+        'settlement_status',
+        'settlement_processor',
         'payment_id',
         'invoice_item_id',
         'dedication_type',
@@ -42,8 +44,17 @@ class Gift extends Model
         'thanked_at' => 'datetime',
     ];
 
+    /** A bank gift waiting to clear. Hidden by the "settled" scope until it does. */
+    public const SETTLEMENT_PENDING = 'pending';
+
+    public const SETTLEMENT_FAILED = 'failed';
+
     protected static function booted(): void
     {
+        // Money counts only once it is in hand: pending and failed bank gifts stay out of every total,
+        // list and receipt. Use withoutGlobalScope('settled') to reach them.
+        static::addGlobalScope('settled', fn ($query) => $query->whereNull($query->qualifyColumn('settlement_status')));
+
         $refreshPledge = function (self $gift) {
             foreach (array_unique(array_filter([$gift->pledge_id, $gift->getOriginal('pledge_id')])) as $pledgeId) {
                 Pledge::find($pledgeId)?->refreshStatus();

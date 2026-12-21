@@ -39,6 +39,8 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     currency: { label: 'Currency', help: 'Used for invoices and financial reports.' },
     stripe_public_key: { label: 'Stripe Publishable Key', help: 'Starts with pk_. Found in your Stripe dashboard under Developers → API keys.' },
     stripe_secret_key: { label: 'Stripe Secret Key', help: 'Starts with sk_. Keep this private.' },
+    stripe_webhook_secret: { label: 'Stripe Webhook Signing Secret', help: 'Needed for bank payments. In Stripe, add a webhook endpoint for /webhooks/stripe on this site with the events payment_intent.succeeded, payment_intent.payment_failed, payment_intent.canceled and charge.dispute.created, then paste its signing secret (whsec_...).' },
+    ach_enabled: { label: 'Bank Account Payments (ACH)', help: 'Let members and donors pay from a bank account, which costs less than a card. Works with Stripe (ACH Direct Debit) and Authorize.Net (eCheck); turn it on in your processor account first. Bank payments show as Pending for a few business days until they clear.' },
     authorize_net_api_login_id: { label: 'Authorize.Net API Login ID' },
     authorize_net_transaction_key: { label: 'Authorize.Net Transaction Key' },
     authorize_net_environment: { label: 'Authorize.Net Mode', help: "Use Sandbox for testing and Live for real payments. Currently read from the server's .env file, not this page." },
