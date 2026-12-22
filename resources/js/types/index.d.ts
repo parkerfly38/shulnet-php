@@ -105,6 +105,7 @@ export interface Member {
     hebrew_name?: string;
     brianbatorah?: boolean;
     maftir?: boolean;
+    no_invoice_reminders?: boolean;
     anniversary_date?: string;
     membership_periods?: MembershipPeriod[];
     committees?: CommitteeMembership[];
@@ -339,7 +340,20 @@ export interface Invoice {
     payments?: Payment[];
     /** Set once autopay has tried this invoice. */
     autopay_charge?: AutopayCharge | null;
+    /** Newest first. */
+    reminders?: InvoiceReminder[];
     created_at: string;
+    updated_at: string;
+}
+
+export interface InvoiceReminder {
+    id: number;
+    /** Negative is before the due date. */
+    days_from_due: number;
+    email: string;
+    status: 'sending' | 'sent' | 'failed';
+    error: string | null;
+    sent_at: string | null;
     updated_at: string;
 }
 

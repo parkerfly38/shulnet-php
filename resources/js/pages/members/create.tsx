@@ -39,6 +39,7 @@ interface MemberForm {
   hebrew_name: string;
   brianbatorah: boolean;
   maftir: boolean;
+  no_invoice_reminders: boolean;
   anniversary_date: Date | null;
 }
 
@@ -73,6 +74,7 @@ export default function MembersCreate() {
     hebrew_name: '',
     brianbatorah: false,
     maftir: false,
+    no_invoice_reminders: false,
     anniversary_date: null,
   });
 
@@ -548,6 +550,19 @@ export default function MembersCreate() {
                   />
                   <Label htmlFor="deceased" className="text-sm font-medium">
                     {t('Deceased')}
+                  </Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <input
+                    id="no_invoice_reminders"
+                    type="checkbox"
+                    checked={data.no_invoice_reminders}
+                    onChange={(e) => setData('no_invoice_reminders', e.target.checked)}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <Label htmlFor="no_invoice_reminders" className="text-sm font-medium">
+                    {t('No invoice reminders')}
                   </Label>
                 </div>
               </div>

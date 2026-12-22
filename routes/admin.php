@@ -27,6 +27,7 @@ use App\Http\Controllers\HtmlPageController;
 use App\Http\Controllers\HtmlTemplateController;
 use App\Http\Controllers\IntermentController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceReminderController;
 use App\Http\Controllers\LeadershipDashboardController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
@@ -379,6 +380,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('invoices/{invoice}/generate-next', [InvoiceController::class, 'generateNext'])->name('invoices.generate-next');
         Route::post('invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid'])->name('invoices.mark-as-paid');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+
+        // Automatic reminders about unpaid invoices
+        Route::get('invoice-reminders', [InvoiceReminderController::class, 'edit'])->name('invoice-reminders.edit');
+        Route::put('invoice-reminders', [InvoiceReminderController::class, 'update'])->name('invoice-reminders.update');
 
         // Refunds
         Route::post('payments/{payment}/refund', [RefundController::class, 'store'])->name('payments.refund');

@@ -326,6 +326,33 @@
         <li>Link to pay online (if online payments enabled)</li>
       </ul>
 
+      <h2 id="reminders">Automatic Reminders</h2>
+      <p>ShulNET can email members about unpaid invoices before and after the due date. Reminders are off until you turn them on.</p>
+
+      <h3>Turning Reminders On</h3>
+      <ol>
+        <li>Open <strong>Invoice Reminders</strong> in the admin menu (Finance permission)</li>
+        <li>Check <strong>Send invoice reminders</strong></li>
+        <li>Set the schedule. It starts as 7 days before the due date, on the due date, and 30, 60 and 90 days after</li>
+        <li>Uncheck any invoice types that should not get reminders, such as campaign pledges</li>
+        <li>Click <strong>Save Settings</strong></li>
+      </ol>
+      <p>You can change the subject on the same page. The message is the <em>Invoice Reminder Email</em> template in <em>Settings → PDF Templates</em>. Members with a portal login get a <strong>Pay now</strong> link.</p>
+
+      <h3>Who Is Not Reminded</h3>
+      <ul>
+        <li>Members with <strong>No invoice reminders</strong> or <strong>Deceased</strong> checked on their member record</li>
+        <li>Members with no email address on file</li>
+        <li>Draft, paid and cancelled invoices. Change a draft to Open for it to get reminders</li>
+        <li>Invoices that <a href="payments.html#autopay">autopay</a> will charge. If autopay gives up on one, reminders start again</li>
+        <li>Invoices fully covered by a bank payment that is still clearing</li>
+      </ul>
+
+      <h3>Seeing What Was Sent</h3>
+      <p>The <strong>Reminders</strong> section of the invoice page lists each reminder, when it went out and to which address. Each step is sent once per invoice, even if you change the due date later.</p>
+      <p>Reminders go out once a day. If a day is missed, the reminder is still sent up to 3 days late. Older balances are not emailed when you first turn reminders on; those members hear from ShulNET when their invoice reaches the next step.</p>
+      <p>The scheduler (<code>php artisan schedule:run</code>) must be running. To see what would go out today without sending anything, run <code>php artisan invoices:send-reminders --dry-run</code>. Add <code>--date=2027-01-15</code> to check another day.</p>
+
       <h2>Printing Invoices</h2>
 
       <h3>Print Single Invoice</h3>
@@ -464,7 +491,7 @@
       <div class="card">
         <h3>Follow-Up</h3>
         <ul>
-          <li>Send reminders for invoices approaching due date</li>
+          <li>Turn on <a href="#reminders">automatic reminders</a> for unpaid invoices</li>
           <li>Follow up on overdue invoices promptly but politely</li>
           <li>Work with members facing financial difficulties</li>
           <li>Document all payment plans in invoice notes</li>

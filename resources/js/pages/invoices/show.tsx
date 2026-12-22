@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AutopayBadge } from '@/components/payments/autopay-badge';
 import { RefundButton, RefundDetails, type RefundInfo } from '@/components/payments/refund';
+import { ReminderHistory } from '@/components/invoices/reminder-history';
 import FlashMessages from '@/components/seating/flash-messages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -541,6 +542,8 @@ export default function InvoicesShow({ invoice, refunds }: Readonly<Props>) {
                 </CardContent>
               </Card>
             )}
+
+            <ReminderHistory invoice={invoice} />
 
             <RecordHistory type="invoice" id={invoice.id} />
           </div>

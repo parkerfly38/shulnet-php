@@ -117,6 +117,17 @@ class Invoice extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function eventRsvps(): HasMany
+    {
+        return $this->hasMany(EventRSVP::class);
+    }
+
+    /** Reminder emails about this invoice, newest first. */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(InvoiceReminder::class)->latest('id');
+    }
+
     /** Where autopay stands on this invoice; null until autopay tries it. */
     public function autopayCharge(): HasOne
     {

@@ -47,6 +47,12 @@ Schedule::command('autopay:charge')
     ->at('12:00')
     ->withoutOverlapping();
 
+// Invoice reminders: after autopay, so nobody is asked to pay what was just charged.
+Schedule::command('invoices:send-reminders')
+    ->daily()
+    ->at('13:00')
+    ->withoutOverlapping();
+
 // Statements left over from a big batch.
 Schedule::command('statements:send')
     ->everyMinute()

@@ -168,3 +168,13 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - The fundraising year-end tax receipts still exist (campaign gifts only) and now point to tax statements. Sending both would list the same gifts twice.
 - Tests: `tests/Feature/StatementsTest.php` (18). Full suite passes (608 tests). ESLint and `npm run build` pass, and `tsc` shows no errors in changed files. Checked in the browser on a migrated copy of the local database, where closing balances matched the invoices (the local database itself is untouched and has this migration pending).
 - Not verified: a real mail server. Not done: statements in the mobile API, combined household statements, and statement PDFs in Hebrew.
+
+### 2026-12-22 — Automated invoice reminders (issue #91)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/InvoiceReminders` (see its README for the rules) and `invoices:send-reminders`, daily at 13:00, after autopay. `--dry-run` lists without sending; `--date=` previews another day. Off until the office turns it on.
+- Migration `2026_12_27_000001_add_invoice_reminders`: the `invoice_reminders` log (unique per invoice and step, so a step can't go out twice), `members.no_invoice_reminders`, four `invoice_reminder*` settings, and the editable `invoice-reminder` PDF template.
+- Invoices autopay will still charge are left out, so nobody pays twice. Turning reminders on doesn't email old balances: a step is sent at most 3 days late.
+- UI: `/admin/invoice-reminders` (Finance) for the schedule, invoice types and subject; a Reminders card on the admin invoice page; a "No invoice reminders" checkbox on the member forms. Spanish and Hebrew strings added; README, `public/user-docs/invoices.html` and `payments.html` updated.
+- Tests: `tests/Feature/InvoiceRemindersTest.php` (16). Full suite passes (624 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: reminder emails in Spanish or Hebrew, and SMS. A refund that reopens an invoice can lead to reminders, so the office should cancel or reduce it if nothing is owed.

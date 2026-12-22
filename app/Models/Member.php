@@ -56,6 +56,7 @@ class Member extends Model
         'anniversary_date',
         'parent_id',
         'user_id',
+        'no_invoice_reminders',
     ];
 
     protected $casts = [
@@ -71,6 +72,7 @@ class Member extends Model
         'deceased' => 'boolean',
         'briabatorah' => 'boolean',
         'maftir' => 'boolean',
+        'no_invoice_reminders' => 'boolean',
     ];
 
     /**

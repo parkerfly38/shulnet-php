@@ -114,6 +114,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -217,6 +218,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -264,6 +266,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
             'relationship_type' => ['required', Rule::in(array_keys(\App\Models\MemberRelationship::RELATIONSHIP_TYPES))],
         ]);
@@ -726,6 +729,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -774,6 +778,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
