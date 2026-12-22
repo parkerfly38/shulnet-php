@@ -1,10 +1,12 @@
 import { useTranslation } from '@/hooks/use-translation';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { loadStripe, Stripe, StripeElements } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { SavedMethod, SavedMethodPicker } from '@/components/payments/saved-method';
+import { PayPalConfig, PayPalPaymentForm } from '@/components/payments/paypal';
+import FlashMessages from '@/components/seating/flash-messages';
 import { BankMandate, EcheckAccount, EcheckFields, emptyEcheckAccount, PayMethod, PayMethodToggle, payByStripeBank } from '@/components/payments/bank-account';
 
 interface Invoice {
@@ -33,6 +35,7 @@ interface Props {
     stripePublicKey?: string;
     achEnabled?: boolean;
     savedMethods?: SavedMethod[];
+    paypal?: PayPalConfig | null;
 }
 
 function StripePaymentForm({ invoice, member }: { invoice: Invoice; member: Member }) {
@@ -408,69 +411,7 @@ function StripeBankPaymentForm(props: { invoice: Invoice; member: Member }) {
     return <BankPaymentForm {...props} processor="stripe" stripe={stripe} />;
 }
 
-function PayPalPaymentForm({ invoice }: { invoice: Invoice }) {
-    const { t } = useTranslation();
-    const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
-
-    useEffect(() => {
-        // Load PayPal SDK
-        const script = document.createElement('script');
-        script.src = `https://www.paypal.com/sdk/js?client-id=${(window as any).paypalClientId || ''}&currency=USD`;
-        script.async = true;
-        script.onload = () => {
-            if ((window as any).paypal) {
-                (window as any).paypal.Buttons({
-                    createOrder: (data: any, actions: any) => {
-                        setLoading(true);
-                        return actions.order.create({
-                            purchase_units: [{
-                                amount: {
-                                    value: invoice.total.toFixed(2),
-                                },
-                            }],
-                        });
-                    },
-                    onApprove: (data: any, actions: any) => {
-                        return actions.order.capture().then(() => {
-                            router.post(`/member/invoices/${invoice.id}/pay`, {
-                                order_id: data.orderID,
-                            });
-                        });
-                    },
-                    onError: (err: any) => {
-                        setError('PayPal payment failed');
-                        setLoading(false);
-                    },
-                }).render('#paypal-button-container');
-            }
-        };
-        document.body.appendChild(script);
-
-        return () => {
-            document.body.removeChild(script);
-        };
-    }, [invoice]);
-
-    return (
-        <div className="space-y-6">
-            {error && (
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-                    {error}
-                </div>
-            )}
-
-            <div className="text-center">
-                <p className="text-gray-600 mb-4">
-                    {t('Click the PayPal button below to complete your payment')}
-                </p>
-                <div id="paypal-button-container"></div>
-            </div>
-        </div>
-    );
-}
-
-export default function PaymentPage({ invoice, member, processor, stripePublicKey, achEnabled = false, savedMethods = [] }: Props) {
+export default function PaymentPage({ invoice, member, processor, stripePublicKey, achEnabled = false, savedMethods = [], paypal = null }: Props) {
     const { t } = useTranslation();
     const [method, setMethod] = useState<PayMethod>('card');
     const bank = achEnabled && method === 'bank';
@@ -517,6 +458,10 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                             </svg>
                             {t('Back to Invoice')}
                         </Link>
+                    </div>
+
+                    <div className="mb-6 empty:hidden">
+                        <FlashMessages />
                     </div>
 
                     <div className="bg-white text-gray-900 overflow-hidden shadow-sm sm:rounded-lg p-8">
@@ -581,8 +526,8 @@ export default function PaymentPage({ invoice, member, processor, stripePublicKe
                                 bank ? <BankPaymentForm invoice={invoice} member={member} processor="authorize_net" stripe={null} /> : <AuthorizeNetPaymentForm invoice={invoice} />
                             )}
 
-                            {processor === 'paypal' && (
-                                <PayPalPaymentForm invoice={invoice} />
+                            {processor === 'paypal' && paypal && (
+                                <PayPalPaymentForm invoice={invoice} config={paypal} />
                             )}
                             
                             {!processor && (

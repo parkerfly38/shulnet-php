@@ -81,6 +81,18 @@ class Autopay
     }
 
     /**
+     * Keep autopay off an invoice, e.g. one a refund reopened: charging it would take the refund straight back.
+     */
+    public function stop(Invoice $invoice): void
+    {
+        $charge = AutopayCharge::firstOrNew(['invoice_id' => $invoice->id]);
+
+        if (! $charge->exists || $charge->status === AutopayCharge::RETRYING) {
+            $charge->fill(['status' => AutopayCharge::STOPPED, 'next_attempt_on' => null])->save();
+        }
+    }
+
+    /**
      * What a member sees about autopay on one of their unpaid invoices.
      *
      * @return array{status: 'scheduled'|'retrying'|'failed', date: ?string}|null

@@ -293,26 +293,24 @@ Content-Type: application/json
 
 **Endpoint:** `POST /api/member/invoices/{id}/pay`
 
-**Description:** Process a payment for an invoice from an external payment system. Use this endpoint when your mobile app handles payment processing (e.g., Stripe, PayPal, or other payment SDK) and needs to record the payment in ShulNet.
+**Description:** Pay all or part of an invoice by card. ShulNET charges the card with the processor chosen in Settings and records the payment only if the charge succeeds.
 
-**Request Body:**
+> **Changed in 1.0.9.7:** this endpoint used to record a payment the app said it had already taken. It no longer does, because nothing proved the payment was real. `payment_method`, `transaction_id` and `payment_details` are ignored. Don't charge the card in the app: send the card's token and let ShulNET charge it.
+
+**Request Body (Stripe):**
 ```json
 {
   "amount": 250.00,
-  "payment_method": "stripe",
-  "transaction_id": "pi_3ABC123DEF456GHI",
-  "payment_details": {
-    "card_last4": "4242",
-    "card_brand": "visa"
-  }
+  "payment_method_id": "pm_1ABC123DEF456"
 }
 ```
 
 **Request Parameters:**
-- `amount` (required): Payment amount (must be between 0.01 and the invoice balance)
-- `payment_method` (required): One of: `stripe`, `authorize_net`, `paypal`, `credit_card`, `external`
-- `transaction_id` (optional): Transaction ID from the payment processor
-- `payment_details` (optional): Additional payment details as an object
+- `amount` (required): Between 0.01 and the invoice balance, less any bank payment still clearing
+- `payment_method_id` (required with Stripe): From the Stripe SDK's `createPaymentMethod`, using the congregation's publishable key
+- `card_number`, `expiration_date`, `cvv` (required with Authorize.Net)
+
+PayPal can't be used here; members pay with it on the member website.
 
 **Response:**
 ```json
@@ -343,7 +341,7 @@ Content-Type: application/json
         "quantity": 1,
         "unit_price": "500.00",
         "amount": "500.00",
-        "amount_paid": "0.00"
+        "amount_paid": "250.00"
       }
     ]
   }
@@ -373,18 +371,26 @@ Content-Type: application/json
 }
 ```
 
+402 Payment Required (the card was declined or not charged):
+```json
+{
+  "error": "Payment failed: Your card was declined."
+}
+```
+
+409 Conflict: card payments aren't available in the app, or autopay is charging the invoice right now.
+
+422 Unprocessable Entity: a field is missing or wrong, including requests in the old format.
+
+500 Server Error: the charge could not be confirmed. Show the message and don't retry, because the card may have been charged.
+
 **Example Usage:**
 
-After processing a payment through Stripe or another payment provider in your React Native app, call this endpoint to record the payment:
-
 ```typescript
-// 1. Process payment with Stripe (or other provider)
-const paymentIntent = await stripe.confirmPayment({
-  amount: 25000, // $250.00 in cents
-  // ... other Stripe parameters
-});
+// 1. Turn the card into a token with the Stripe SDK. This does not charge it.
+const { paymentMethod, error } = await createPaymentMethod({ paymentMethodType: 'Card' });
 
-// 2. Record the payment in ShulNet
+// 2. ShulNET charges the card and records the payment.
 const response = await fetch('https://shulnet.example.com/api/member/invoices/123/pay', {
   method: 'POST',
   headers: {
@@ -392,19 +398,11 @@ const response = await fetch('https://shulnet.example.com/api/member/invoices/12
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
-  body: JSON.stringify({
-    amount: 250.00,
-    payment_method: 'stripe',
-    transaction_id: paymentIntent.id,
-    payment_details: {
-      card_last4: paymentIntent.payment_method.card.last4,
-      card_brand: paymentIntent.payment_method.card.brand,
-    }
-  })
+  body: JSON.stringify({ amount: 250.00, payment_method_id: paymentMethod.id }),
 });
 
 const data = await response.json();
-console.log(data.message); // "Partial payment processed successfully!"
+console.log(data.message ?? data.error);
 ```
 
 ---
@@ -775,21 +773,10 @@ export async function getInvoice(id: number) {
   return apiRequest(`/api/member/invoices/${id}`);
 }
 
-export async function payInvoice(
-  id: number,
-  amount: number,
-  paymentMethod: string,
-  transactionId?: string,
-  paymentDetails?: any
-) {
+export async function payInvoice(id: number, amount: number, paymentMethodId: string) {
   return apiRequest(`/api/member/invoices/${id}/pay`, {
     method: 'POST',
-    body: JSON.stringify({
-      amount,
-      payment_method: paymentMethod,
-      transaction_id: transactionId,
-      payment_details: paymentDetails,
-    }),
+    body: JSON.stringify({ amount, payment_method_id: paymentMethodId }),
   });
 }
 

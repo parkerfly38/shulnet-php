@@ -35,6 +35,10 @@ class ReconcileBankPayments extends Command
             ->reject(fn (Payment $p) => $p->status === Payment::STATUS_COMPLETED && ($p->payment_details['processor'] ?? null) !== 'authorize_net')
             ->each(fn (Payment $p) => $checks->push([$p->payment_details['processor'] ?? null, $p->transaction_id]));
 
+        // PayPal payments held for review.
+        Payment::where('payment_method', 'paypal')->where('status', Payment::STATUS_PENDING)->get()
+            ->each(fn (Payment $p) => $checks->push([$p->processor(), $p->transaction_id]));
+
         Gift::withoutGlobalScope('settled')
             ->where('settlement_status', Gift::SETTLEMENT_PENDING)
             ->get()

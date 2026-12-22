@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\Payments\Contracts\ReportsSettlement;
+use App\Services\Payments\PayPal\PayPalCheckout;
 use App\Services\PaymentService;
 
 /**
@@ -34,6 +35,8 @@ class BankPayments
         return match ($processor) {
             'stripe' => app(StripeAch::class),
             'authorize_net' => app(AuthorizeNetEcheck::class),
+            // No bank payments, but a PayPal payment held for review is pending too.
+            'paypal' => app(PayPalCheckout::class),
             default => throw new \InvalidArgumentException("{$processor} has no bank payments."),
         };
     }

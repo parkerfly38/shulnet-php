@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Exception;
+use net\authorize\api\constants\ANetEnvironment;
 use net\authorize\api\contract\v1 as AnetAPI;
 use net\authorize\api\controller as AnetController;
 
@@ -52,8 +53,8 @@ class AuthorizeNetPaymentGateway implements PaymentGatewayInterface
             $controller = new AnetController\CreateTransactionController($request);
             $response = $controller->executeWithApiResponse(
                 $this->environment === 'production'
-                    ? \net\authorize\api\constants\ANetEnvironment::PRODUCTION
-                    : \net\authorize\api\constants\ANetEnvironment::SANDBOX
+                    ? ANetEnvironment::PRODUCTION
+                    : ANetEnvironment::SANDBOX
             );
 
             if ($response != null) {
@@ -93,65 +94,118 @@ class AuthorizeNetPaymentGateway implements PaymentGatewayInterface
         }
     }
 
-    public function refundPayment(string $transactionId, ?float $amount = null): array
+    /**
+     * Authorize.Net refunds only settled transactions (settlement is nightly). Before that the whole payment can
+     * be voided, but not part of it. It has no idempotency keys, so callers must not repeat an unknown outcome.
+     */
+    public function refundPayment(string $transactionId, ?float $amount = null, ?string $idempotencyKey = null): array
     {
         try {
-            $refId = 'ref'.time();
+            $lookup = $this->getPaymentDetails($transactionId);
+        } catch (\Throwable $e) {
+            $lookup = ['success' => false, 'error' => $e->getMessage()];
+        }
 
-            // Create the payment object (you would need to get the last 4 digits from storage)
-            $creditCard = new AnetAPI\CreditCardType;
-            $creditCard->setCardNumber('XXXX'); // Last 4 digits
-            $creditCard->setExpirationDate('XXXX');
+        if (! $lookup['success']) {
+            return ['success' => false, 'error' => 'Authorize.Net could not look up the payment: '.$lookup['error'], 'unknown' => false];
+        }
 
-            $paymentOne = new AnetAPI\PaymentType;
-            $paymentOne->setCreditCard($creditCard);
-
-            // Create the transaction request
-            $transactionRequestType = new AnetAPI\TransactionRequestType;
-            $transactionRequestType->setTransactionType('refundTransaction');
-            $transactionRequestType->setAmount($amount);
-            $transactionRequestType->setPayment($paymentOne);
-            $transactionRequestType->setRefTransId($transactionId);
-
-            // Create the request
+        try {
             $request = new AnetAPI\CreateTransactionRequest;
             $request->setMerchantAuthentication($this->getMerchantAuthentication());
-            $request->setRefId($refId);
-            $request->setTransactionRequest($transactionRequestType);
+            $request->setRefId(substr(md5($idempotencyKey ?? uniqid('', true)), 0, 20));
+            $request->setTransactionRequest(self::refundRequest($lookup['details'], $amount));
+        } catch (\DomainException $e) {
+            return ['success' => false, 'error' => $e->getMessage(), 'unknown' => false];
+        }
 
-            // Execute the request
-            $controller = new AnetController\CreateTransactionController($request);
-            $response = $controller->executeWithApiResponse(
-                $this->environment === 'production'
-                    ? \net\authorize\api\constants\ANetEnvironment::PRODUCTION
-                    : \net\authorize\api\constants\ANetEnvironment::SANDBOX
-            );
+        try {
+            return self::refundResult($this->sendTransaction($request));
+        } catch (\Throwable $e) {
+            return ['success' => false, 'error' => $e->getMessage(), 'unknown' => true];
+        }
+    }
 
-            if ($response != null && $response->getMessages()->getResultCode() == 'Ok') {
-                $tresponse = $response->getTransactionResponse();
+    /**
+     * The void or refund that returns this money, from the original transaction as Authorize.Net reports it.
+     *
+     * @throws \DomainException when it can't be refunded now
+     */
+    public static function refundRequest(AnetAPI\TransactionDetailsType $original, ?float $amount): AnetAPI\TransactionRequestType
+    {
+        $total = round((float) $original->getSettleAmount(), 2);
+        $amount = round($amount ?? $total, 2);
 
-                return [
-                    'success' => true,
-                    'refund_id' => $tresponse->getTransId(),
-                    'status' => $tresponse->getResponseCode(),
-                    'details' => [
-                        'message' => $tresponse->getMessages()[0]->getDescription(),
-                    ],
-                ];
+        $transaction = new AnetAPI\TransactionRequestType;
+        $transaction->setRefTransId($original->getTransId());
+
+        if ($original->getTransactionStatus() === 'capturedPendingSettlement') {
+            if ($amount !== $total) {
+                throw new \DomainException('Authorize.Net has not settled this payment yet, so only the full amount can be returned today. Try a partial refund tomorrow.');
             }
 
-            $errorMessages = $response->getMessages()->getMessage();
+            $transaction->setTransactionType('voidTransaction');
 
-            return [
-                'success' => false,
-                'error' => $errorMessages[0]->getText(),
-            ];
-        } catch (Exception $e) {
-            return [
-                'success' => false,
-                'error' => $e->getMessage(),
-            ];
+            return $transaction;
         }
+
+        if ($original->getTransactionStatus() !== 'settledSuccessfully') {
+            throw new \DomainException('Authorize.Net can\'t refund this payment (status: '.$original->getTransactionStatus().').');
+        }
+
+        // Authorize.Net matches a refund to its payment by the masked numbers it reported.
+        $payment = new AnetAPI\PaymentType;
+
+        if ($card = $original->getPayment()?->getCreditCard()) {
+            $creditCard = new AnetAPI\CreditCardType;
+            $creditCard->setCardNumber(substr((string) $card->getCardNumber(), -4));
+            $creditCard->setExpirationDate('XXXX');
+            $payment->setCreditCard($creditCard);
+        } elseif ($account = $original->getPayment()?->getBankAccount()) {
+            $bank = new AnetAPI\BankAccountType;
+            $bank->setAccountType($account->getAccountType());
+            $bank->setRoutingNumber($account->getRoutingNumber());
+            $bank->setAccountNumber($account->getAccountNumber());
+            $bank->setNameOnAccount($account->getNameOnAccount());
+            $payment->setBankAccount($bank);
+        } else {
+            throw new \DomainException('Authorize.Net did not report which card or bank account paid.');
+        }
+
+        $transaction->setTransactionType('refundTransaction');
+        $transaction->setAmount($amount);
+        $transaction->setPayment($payment);
+
+        return $transaction;
+    }
+
+    /** @return array{success: bool, refund_id?: string, status?: string, error?: string, unknown?: bool} */
+    public static function refundResult(?AnetAPI\CreateTransactionResponse $response): array
+    {
+        $result = $response?->getTransactionResponse();
+        $code = (string) $result?->getResponseCode();
+
+        if ($code === '1' && $response->getMessages()->getResultCode() === 'Ok') {
+            return ['success' => true, 'refund_id' => (string) $result->getTransId(), 'status' => 'completed'];
+        }
+
+        $message = (($response?->getMessages()?->getMessage() ?? [])[0] ?? null);
+
+        return [
+            'success' => false,
+            'error' => (($result?->getErrors() ?? [])[0] ?? null)?->getErrorText() ?? $message?->getText() ?? 'Authorize.Net did not answer.',
+            // No answer, held for review (4), or an internal error with no transaction result.
+            'unknown' => ! $response || $code === '4' || ($code === '' && $message?->getCode() === 'E00001'),
+        ];
+    }
+
+    protected function sendTransaction(AnetAPI\CreateTransactionRequest $request): ?AnetAPI\CreateTransactionResponse
+    {
+        return (new AnetController\CreateTransactionController($request))->executeWithApiResponse(
+            $this->environment === 'production'
+                ? ANetEnvironment::PRODUCTION
+                : ANetEnvironment::SANDBOX
+        );
     }
 
     public function getPaymentDetails(string $transactionId): array
@@ -164,8 +218,8 @@ class AuthorizeNetPaymentGateway implements PaymentGatewayInterface
             $controller = new AnetController\GetTransactionDetailsController($request);
             $response = $controller->executeWithApiResponse(
                 $this->environment === 'production'
-                    ? \net\authorize\api\constants\ANetEnvironment::PRODUCTION
-                    : \net\authorize\api\constants\ANetEnvironment::SANDBOX
+                    ? ANetEnvironment::PRODUCTION
+                    : ANetEnvironment::SANDBOX
             );
 
             if ($response != null && $response->getMessages()->getResultCode() == 'Ok') {

@@ -106,7 +106,7 @@ The exported Excel file contains the following columns:
 | GL Account Code | Account code from Chart of Accounts |
 | GL Account Name | Account name |
 | Description | Line item description |
-| Debit Amount | Debit amount (typically 0 for revenue) |
+| Debit Amount | Debit amount (0 for payments; the refunded amount for refunds) |
 | Credit Amount | Credit amount (payment allocated to this account) |
 | Reference (Invoice #) | Invoice number for reference |
 | Member ID | Member identifier |

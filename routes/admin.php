@@ -35,6 +35,7 @@ use App\Http\Controllers\MembershipPeriodController;
 use App\Http\Controllers\MembershipTierController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PdfTemplateController;
+use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SchoolTuitionTierController;
@@ -377,6 +378,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('invoices/{invoice}/generate-next', [InvoiceController::class, 'generateNext'])->name('invoices.generate-next');
         Route::post('invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid'])->name('invoices.mark-as-paid');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+
+        // Refunds
+        Route::post('payments/{payment}/refund', [RefundController::class, 'store'])->name('payments.refund');
+        Route::post('payments/{payment}/refund/answer', [RefundController::class, 'answer'])->name('payments.refund.answer');
 
         // Members on autopay
         Route::get('autopay', [AutopayController::class, 'index'])->name('autopay.index');

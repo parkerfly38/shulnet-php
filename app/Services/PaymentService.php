@@ -13,11 +13,20 @@ class PaymentService
 
     public function __construct()
     {
-        $this->gateway = match (self::activeProcessor()) {
-            'stripe' => new StripePaymentGateway,
-            'authorize_net' => new AuthorizeNetPaymentGateway,
-            'paypal' => new PayPalPaymentGateway,
-            default => new NoPaymentGateway,
+        $this->gateway = $this->gatewayFor(self::activeProcessor());
+    }
+
+    /**
+     * A named processor's gateway. Refunds go through the one that took the payment, even if Settings has
+     * since switched to another.
+     */
+    public function gatewayFor(string $processor): PaymentGatewayInterface
+    {
+        return match ($processor) {
+            'stripe' => app(StripePaymentGateway::class),
+            'authorize_net' => app(AuthorizeNetPaymentGateway::class),
+            'paypal' => app(PayPalPaymentGateway::class),
+            default => app(NoPaymentGateway::class),
         };
     }
 
@@ -49,9 +58,9 @@ class PaymentService
         return $this->gateway->processPayment($amount, $paymentDetails);
     }
 
-    public function refundPayment(string $transactionId, ?float $amount = null): array
+    public function refundPayment(string $transactionId, ?float $amount = null, ?string $idempotencyKey = null): array
     {
-        return $this->gateway->refundPayment($transactionId, $amount);
+        return $this->gateway->refundPayment($transactionId, $amount, $idempotencyKey);
     }
 
     public function getPaymentDetails(string $transactionId): array

@@ -162,8 +162,9 @@ class GLBatchExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         // Determine if this is a debit or credit based on account type
         // For revenue accounts, incoming payments are credits
         // We're tracking revenue, so amounts go to credit column
-        $debitAmount = 0;
-        $creditAmount = abs($transaction['amount']);
+        // Refunds are negative payments: they take revenue back, so they are debits.
+        $debitAmount = max(0, -$transaction['amount']);
+        $creditAmount = max(0, $transaction['amount']);
 
         return [
             $this->batchNumber,

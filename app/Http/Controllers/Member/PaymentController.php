@@ -7,15 +7,19 @@ use App\Models\AutopayCharge;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Services\Payments\AuthorizeNetEcheck;
 use App\Services\Payments\BankPaymentException;
 use App\Services\Payments\BankPayments;
+use App\Services\Payments\CardPayments;
+use App\Services\Payments\PayPal\PayPalCheckout;
 use App\Services\Payments\StripeAch;
 use App\Services\Payments\Vault\GatewayUnavailableException;
 use App\Services\Payments\Vault\InvoiceCharger;
 use App\Services\Payments\Vault\PaymentDeclinedException;
 use App\Services\Payments\Vault\SavedMethods;
 use App\Services\PaymentService;
+use App\Services\PayPalPaymentGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +69,7 @@ class PaymentController extends Controller
 
         $processor = $this->paymentService->getActiveProcessor();
 
-        $stripePublicKey = \App\Models\Setting::where('key', 'stripe_public_key')->value('value')
+        $stripePublicKey = Setting::where('key', 'stripe_public_key')->value('value')
             ?: config('services.stripe.public_key');
 
         if ($invoice->payableBalance() <= 0) {
@@ -84,6 +88,10 @@ class PaymentController extends Controller
             'member' => $member,
             'processor' => $processor,
             'stripePublicKey' => $stripePublicKey,
+            'paypal' => $processor === 'paypal' ? [
+                'clientId' => config('services.paypal.client_id'),
+                'currency' => app(PayPalPaymentGateway::class)->currency(),
+            ] : null,
         ]);
     }
 
@@ -104,6 +112,11 @@ class PaymentController extends Controller
         // Verify the invoice belongs to this member
         if ($invoice->member_id !== $member->id) {
             abort(403, 'You do not have permission to pay this invoice.');
+        }
+
+        // A PayPal order sent twice gets the first answer, even if it paid the invoice in full.
+        if ($request->filled('order_id') && $payment = app(PayPalCheckout::class)->recorded($invoice, $request->string('order_id'))) {
+            return $this->paid($invoice, $payment);
         }
 
         // Check if invoice is already paid
@@ -136,76 +149,15 @@ class PaymentController extends Controller
 
         $processor = $this->paymentService->getActiveProcessor();
 
-        // Prepare payment details based on processor
-        $paymentDetails = [
-            'invoice_id' => $invoice->id,
-            'member_id' => $member->id,
-            'description' => "Invoice #{$invoice->invoice_number}",
-        ];
+        if ($processor === 'paypal') {
+            $orderId = $request->validate(['order_id' => 'required|string|max:64'])['order_id'];
 
-        // Add processor-specific details
-        if ($processor === 'stripe') {
-            $request->validate([
-                'payment_method_id' => 'required|string',
-            ]);
-            $paymentDetails['payment_method_id'] = $request->payment_method_id;
-        } elseif ($processor === 'authorize_net') {
-            $request->validate([
-                'card_number' => 'required|string',
-                'expiration_date' => 'required|string',
-                'cvv' => 'required|string',
-            ]);
-            $paymentDetails = array_merge($paymentDetails, [
-                'card_number' => $request->card_number,
-                'expiration_date' => $request->expiration_date,
-                'cvv' => $request->cvv,
-            ]);
-        } elseif ($processor === 'paypal') {
-            $request->validate([
-                'order_id' => 'required|string',
-            ]);
-            $paymentDetails['order_id'] = $request->order_id;
+            return $this->charge($invoice, fn () => app(PayPalCheckout::class)->pay($invoice, $paymentAmount, $orderId));
         }
 
-        // Process the payment
-        $result = $this->paymentService->processPayment($paymentAmount, $paymentDetails);
+        $card = $request->validate(CardPayments::rules());
 
-        if ($result['success']) {
-            // Create payment record
-            $payment = Payment::create([
-                'invoice_id' => $invoice->id,
-                'member_id' => $member->id,
-                'amount' => $paymentAmount,
-                'payment_method' => $processor,
-                'transaction_id' => $result['transaction_id'] ?? $result['order_id'] ?? null,
-                'status' => 'completed',
-                'payment_details' => $result['details'] ?? null,
-                'paid_at' => now(),
-            ]);
-
-            // Spreads the payment over the lines and records gifts for any pledge lines.
-            $invoice->applyPayment($payment);
-            $newStatus = $invoice->status;
-
-            $message = $newStatus === 'paid'
-                ? 'Payment processed successfully! Invoice is now fully paid.'
-                : 'Partial payment processed successfully!';
-
-            return redirect()->route('member.invoices.show', $invoice->id)
-                ->with('success', $message);
-        } else {
-            // Create failed payment record
-            Payment::create([
-                'invoice_id' => $invoice->id,
-                'member_id' => $member->id,
-                'amount' => $paymentAmount,
-                'payment_method' => $processor,
-                'status' => 'failed',
-                'payment_details' => ['error' => $result['error']],
-            ]);
-
-            return back()->with('error', 'Payment failed: '.($result['error'] ?? 'Unknown error'));
-        }
+        return $this->charge($invoice, fn () => app(CardPayments::class)->pay($invoice, $paymentAmount, $card));
     }
 
     /** Pay with a card or bank account the member saved earlier. */
@@ -216,8 +168,18 @@ class PaymentController extends Controller
         // The same submission sent twice makes the same key; a declined try is recorded, so the next one differs.
         $key = implode('-', ['pay', $invoice->id, $method->id, (int) round($amount * 100), $invoice->payments()->count()]);
 
+        return $this->charge($invoice, fn () => app(InvoiceCharger::class)->charge($invoice, $method, $amount, $key));
+    }
+
+    /**
+     * Run a charge that follows InvoiceCharger's exceptions, and tell the member how it went.
+     *
+     * @param  \Closure(): Payment  $charge
+     */
+    private function charge(Invoice $invoice, \Closure $charge): RedirectResponse
+    {
         try {
-            $payment = app(InvoiceCharger::class)->charge($invoice, $method, $amount, $key);
+            $payment = $charge();
         } catch (PaymentDeclinedException $e) {
             return back()->with('error', 'Payment failed: '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {
@@ -230,7 +192,13 @@ class PaymentController extends Controller
             return back()->with('error', __('We could not confirm this payment. Please contact the office before trying again, so you are not charged twice.'));
         }
 
+        return $this->paid($invoice, $payment);
+    }
+
+    private function paid(Invoice $invoice, Payment $payment): RedirectResponse
+    {
         return redirect()->route('member.invoices.show', $invoice->id)->with('success', match (true) {
+            $payment->status === Payment::STATUS_PENDING && $payment->payment_method === 'paypal' => __('PayPal is reviewing this payment. The invoice shows Pending until PayPal releases it.'),
             $payment->status === Payment::STATUS_PENDING => 'Bank payment submitted. It usually takes 3 to 5 business days to clear; the invoice shows Pending until then.',
             $invoice->status === 'paid' => 'Payment processed successfully! Invoice is now fully paid.',
             default => 'Partial payment processed successfully!',
@@ -240,6 +208,30 @@ class PaymentController extends Controller
     private function autopayIsCharging(Invoice $invoice): bool
     {
         return $invoice->autopayCharge()->where('status', AutopayCharge::PROCESSING)->exists();
+    }
+
+    /** Create the PayPal order for the member to approve; the browser then posts its ID to store(). */
+    public function paypalOrder(Request $request, $invoiceId, PayPalCheckout $paypal): JsonResponse
+    {
+        $member = $request->user()->member ?? abort(403, 'You must have a member profile to make payments.');
+        $invoice = Invoice::findOrFail($invoiceId);
+
+        abort_unless($invoice->member_id === $member->id, 403, 'You do not have permission to pay this invoice.');
+        abort_unless(PaymentService::activeProcessor() === 'paypal' && PaymentService::onlinePaymentsEnabled(), 403, self::PAYMENTS_OFF);
+        abort_if($invoice->status === 'paid', 409, __('This invoice has already been paid.'));
+        abort_if($this->autopayIsCharging($invoice), 409, __('Autopay is charging this invoice right now. Please check again in a few minutes.'));
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:'.$invoice->payableBalance(),
+        ]);
+
+        try {
+            return response()->json(['id' => $paypal->createOrder($invoice, (float) $validated['amount'])]);
+        } catch (GatewayUnavailableException $e) {
+            report($e);
+
+            return response()->json(['message' => __('Payments are not available right now. You were not charged. Please try again later.')], 503);
+        }
     }
 
     /**
@@ -268,7 +260,7 @@ class PaymentController extends Controller
     /**
      * A bank payment is recorded as pending; it counts toward the invoice only once the bank settles it.
      */
-    private function storeBankPayment(Request $request, Invoice $invoice, \App\Models\Member $member, float $amount): RedirectResponse
+    private function storeBankPayment(Request $request, Invoice $invoice, Member $member, float $amount): RedirectResponse
     {
         if (! BankPayments::enabled()) {
             return back()->with('error', 'Bank payments are not available. Please pay by card or contact the office.');

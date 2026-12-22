@@ -242,7 +242,7 @@
 
         <li>
           <h4>Select Payment Method</h4>
-          <p>Choose credit card, bank account, or PayPal.</p>
+          <p>Choose credit card, bank account, or PayPal. With PayPal, enter the amount, then approve it in PayPal's window. Bank transfers inside PayPal that take days to clear are not accepted.</p>
         </li>
 
         <li>
@@ -406,49 +406,46 @@
         </tbody>
       </table>
 
-      <h2>Refunds</h2>
+      <h2 id="refunds">Refunds</h2>
+      <p>You need the Finance permission.</p>
 
-      <h3>Processing Refunds</h3>
+      <h3>Refunding a payment</h3>
       <ol class="steps">
         <li>
-          <h4>Open Payment Record</h4>
-          <p>Navigate to invoice and find payment to refund.</p>
+          <h4>Open the invoice</h4>
+          <p>Find the payment under Payment History and click <strong>Refund</strong>.</p>
         </li>
-
         <li>
-          <h4>Click "Refund"</h4>
-          <p>Opens refund form.</p>
+          <h4>Enter the amount</h4>
+          <p>The full amount is filled in. Enter less for a partial refund. You can refund a payment in several parts.</p>
         </li>
-
         <li>
-          <h4>Enter Refund Amount</h4>
-          <p>Full or partial refund amount.</p>
+          <h4>Choose how to return the money</h4>
+          <p>For online payments, send it back through Stripe, PayPal or Authorize.Net, or choose <em>Record only</em> if you returned it another way. For checks and cash, return the money yourself; ShulNET only records it.</p>
         </li>
-
         <li>
-          <h4>Select Refund Method</h4>
-          <ul>
-            <li>Original payment method (automatic for online payments)</li>
-            <li>Check</li>
-            <li>Account credit</li>
-          </ul>
-        </li>
-
-        <li>
-          <h4>Add Reason</h4>
-          <p>Document why refund is being issued.</p>
-        </li>
-
-        <li>
-          <h4>Process Refund</h4>
-          <p>For online payments, refund processes through payment gateway.</p>
-        </li>
-
-        <li>
-          <h4>Confirmation</h4>
-          <p>Member receives refund notification email.</p>
+          <h4>Give a reason</h4>
+          <p>The reason, the amount and your name are saved in the audit log.</p>
         </li>
       </ol>
+
+      <h3>What changes</h3>
+      <ul>
+        <li>The refund appears as a negative payment, and the invoice balance goes back up. If the person no longer owes the money, cancel the invoice or reduce it.</li>
+        <li>If the payment went toward a pledge, the campaign gift is reduced and the pledge reopens. The tax receipt for the year of the gift shows the lower amount. If you already sent that receipt, send a new one.</li>
+        <li>Autopay will not charge the reopened invoice.</li>
+        <li>ShulNET does not email the member about a refund.</li>
+      </ul>
+
+      <h3>If a refund can't be confirmed</h3>
+      <p>If the payment processor doesn't give a clear answer, the refund shows as Processing and asks whether it went through. Look it up in your processor account, then answer. You can't refund that payment again until you do.</p>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li><strong>Authorize.Net:</strong> until a payment settles (usually overnight) it can only be refunded in full.</li>
+        <li><strong>Stripe:</strong> to hear about refunds that fail days later, add the <code>refund.failed</code> event to your Stripe webhook.</li>
+        <li>Gifts made on the public giving page and guest event payments have no invoice, so refund those in your processor account.</li>
+      </ul>
 
       <h3>Refund Timeline</h3>
       <ul>

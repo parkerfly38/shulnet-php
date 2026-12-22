@@ -4,14 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Services\Payments\BankSettlement;
 use App\Services\Payments\Contracts\ReportsSettlement;
+use App\Services\Payments\Refunds\Refunds;
 use App\Services\Payments\StripeAch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Stripe's reports about bank (ACH) payments: cleared, failed, or disputed (an ACH return after it cleared).
- * Card payments are confirmed on the spot, so their events match nothing here and are ignored.
+ * Stripe's reports about bank (ACH) payments: cleared, failed, or disputed (an ACH return after it cleared);
+ * and about refunds that failed after Stripe accepted them.
+ * Card payments are confirmed on the spot, so their payment events match nothing here and are ignored.
  */
 class StripeWebhookController extends Controller
 {
@@ -38,6 +40,10 @@ class StripeWebhookController extends Controller
                     'status' => ReportsSettlement::RETURNED,
                     'reason' => 'The bank returned or disputed the debit ('.($object->reason ?? 'no reason given').').',
                 ])
+                : 0,
+            // A refund can bounce days later (a closed account, say); the money is then back with the synagogue.
+            'refund.failed', 'refund.updated', 'charge.refund.updated' => in_array($object->status, ['failed', 'canceled'], true)
+                ? app(Refunds::class)->failedAtProcessor('stripe', $object->id, 'Stripe could not complete the refund ('.($object->failure_reason ?? $object->status).').')
                 : 0,
             default => 0,
         };

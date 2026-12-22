@@ -141,11 +141,14 @@ class Invoice extends Model
     /**
      * Record a completed payment against this invoice: spread it over the lines in sort order, update
      * the invoice's paid amount and status, and record a campaign gift for any pledge lines it pays.
+     *
+     * @param  float|null  $amount  only this much of the payment, when a refund of it fell through
      */
-    public function applyPayment(Payment $payment): void
+    public function applyPayment(Payment $payment, ?float $amount = null): void
     {
-        DB::transaction(function () use ($payment) {
-            $remaining = round((float) $payment->amount, 2);
+        DB::transaction(function () use ($payment, $amount) {
+            $amount = round($amount ?? (float) $payment->amount, 2);
+            $remaining = $amount;
 
             foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
                 if ($remaining <= 0) {
@@ -168,7 +171,7 @@ class Invoice extends Model
                 }
             }
 
-            $amountPaid = (float) $this->amount_paid + (float) $payment->amount;
+            $amountPaid = (float) $this->amount_paid + $amount;
 
             $this->update([
                 'amount_paid' => $amountPaid,
@@ -189,7 +192,8 @@ class Invoice extends Model
 
             $payment->update(['status' => Payment::STATUS_REVERSED, 'failure_reason' => $reason]);
 
-            $paid = max(0, round((float) $this->amount_paid - (float) $payment->amount, 2));
+            // Any part already refunded came off the invoice then.
+            $paid = max(0, round((float) $this->amount_paid - $payment->netAmount(), 2));
             $remaining = $paid;
 
             foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
@@ -198,16 +202,19 @@ class Invoice extends Model
                 $remaining = round($remaining - $applied, 2);
             }
 
-            $this->update([
-                'amount_paid' => $paid,
-                'status' => match (true) {
-                    $paid >= (float) $this->total => 'paid',
-                    $paid > 0 => 'partial',
-                    $this->due_date && $this->due_date->isPast() => 'overdue',
-                    default => 'open',
-                },
-            ]);
+            $this->update(['amount_paid' => $paid, 'status' => $this->statusWhenPaid($paid)]);
         });
+    }
+
+    /** The status that fits once money has come back off the invoice. */
+    public function statusWhenPaid(float $paid): string
+    {
+        return match (true) {
+            $paid >= (float) $this->total => 'paid',
+            $paid > 0 => 'partial',
+            $this->due_date && $this->due_date->isPast() => 'overdue',
+            default => 'open',
+        };
     }
 
     /**

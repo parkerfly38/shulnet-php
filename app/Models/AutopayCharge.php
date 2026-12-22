@@ -27,6 +27,9 @@ class AutopayCharge extends Model
     /** Autopay has given up; the invoice needs attention. */
     public const FAILED = 'failed';
 
+    /** A refund reopened the invoice; autopay leaves it to the office. */
+    public const STOPPED = 'stopped';
+
     protected $fillable = ['invoice_id', 'payment_id', 'status', 'attempts', 'last_attempt_at', 'next_attempt_on', 'last_error'];
 
     protected $casts = [

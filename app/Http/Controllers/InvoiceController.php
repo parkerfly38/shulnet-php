@@ -9,7 +9,9 @@ use App\Models\ChartOfAccount;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\MembershipTier;
+use App\Models\Payment;
 use App\Models\SchoolTuitionTier;
+use App\Services\Payments\Refunds\Refunds;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -169,11 +171,16 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         $invoice->load(['member', 'items', 'autopayCharge', 'payments' => function ($query) {
-            $query->orderBy('paid_at', 'desc');
+            $query->with(['refunds', 'refundedBy:id,name'])->orderBy('paid_at', 'desc')->orderBy('id', 'desc');
         }]);
 
         return Inertia::render('invoices/show', [
             'invoice' => $invoice,
+            'refunds' => $invoice->payments->mapWithKeys(fn (Payment $payment) => [$payment->id => [
+                'refundable' => $payment->refundableAmount(),
+                'processor' => $payment->refundProcessor(),
+                'needs_answer' => Refunds::needsAnswer($payment),
+            ]]),
         ]);
     }
 

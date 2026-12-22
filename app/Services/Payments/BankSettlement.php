@@ -83,7 +83,7 @@ class BankSettlement
         if ($changed) {
             $payment->refresh()->load('invoice', 'member');
             $this->office->notify(
-                'Bank payment failed: invoice '.$payment->invoice?->invoice_number,
+                ($payment->payment_method === 'paypal' ? 'PayPal' : 'Bank').' payment failed: invoice '.$payment->invoice?->invoice_number,
                 [
                     'Member: '.trim(($payment->member?->first_name ?? '').' '.($payment->member?->last_name ?? '')),
                     'Invoice: '.$payment->invoice?->invoice_number,
@@ -155,10 +155,11 @@ class BankSettlement
     /** @return Collection<int, Payment> */
     private function payments(string $processor, string $transactionId): Collection
     {
-        return Payment::where('payment_method', Payment::METHOD_ACH)
+        return Payment::whereIn('payment_method', [Payment::METHOD_ACH, 'paypal'])
+            ->whereNull('refund_of_id')
             ->where('transaction_id', $transactionId)
             ->get()
-            ->filter(fn (Payment $p) => ($p->payment_details['processor'] ?? null) === $processor);
+            ->filter(fn (Payment $p) => $p->processor() === $processor);
     }
 
     /** @return Collection<int, Gift> */

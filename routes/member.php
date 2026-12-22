@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Payment Routes
         Route::get('invoices/{id}/pay', [PaymentController::class, 'create'])->name('member.invoices.pay');
         Route::post('invoices/{id}/pay', [PaymentController::class, 'store'])->name('member.invoices.payment.store');
+        Route::post('invoices/{id}/pay/paypal-order', [PaymentController::class, 'paypalOrder'])->name('member.invoices.payment.paypal-order');
         Route::post('invoices/{id}/pay/bank-intent', [PaymentController::class, 'bankIntent'])->name('member.invoices.payment.bank-intent');
 
         // Saved payment methods and autopay. Adding is throttled, since each try can test a card number.

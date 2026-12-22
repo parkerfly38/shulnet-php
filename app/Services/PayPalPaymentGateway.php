@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use Core\Exceptions\AuthValidationException;
 use Exception;
 use PaypalServerSdkLib\Authentication\ClientCredentialsAuthCredentialsBuilder;
 use PaypalServerSdkLib\Environment;
+use PaypalServerSdkLib\Http\ApiResponse;
 use PaypalServerSdkLib\Logging\LoggingConfigurationBuilder;
 use PaypalServerSdkLib\Logging\RequestLoggingConfigurationBuilder;
 use PaypalServerSdkLib\Logging\ResponseLoggingConfigurationBuilder;
+use PaypalServerSdkLib\Models\CapturedPayment;
 use PaypalServerSdkLib\PaypalServerSdkClientBuilder;
 use Psr\Log\LogLevel;
 
@@ -44,6 +47,12 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
                     ->responseConfiguration(ResponseLoggingConfigurationBuilder::init()->headers(false))
             )
             ->build();
+    }
+
+    /** The currency orders are made in; the browser script has to load with the same one. */
+    public function currency(): string
+    {
+        return $this->currency;
     }
 
     public function processPayment(float $amount, array $paymentDetails): array
@@ -93,6 +102,8 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
                     'locale' => 'en-US',
                     'landing_page' => 'BILLING',
                     'user_action' => 'PAY_NOW',
+                    // No eChecks, which take days to clear.
+                    'payment_method' => ['payee_preferred' => 'IMMEDIATE_PAYMENT_REQUIRED'],
                 ],
             ];
 
@@ -102,12 +113,17 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
             ];
 
             $apiResponse = $ordersController->createOrder($collect);
+
+            if ($apiResponse->isError()) {
+                return ['success' => false, 'error' => self::errorText($apiResponse)];
+            }
+
             $result = $apiResponse->getResult();
 
             return [
                 'success' => true,
-                'order_id' => $result->id ?? null,
-                'status' => $result->status ?? null,
+                'order_id' => $result->getId(),
+                'status' => $result->getStatus(),
                 'details' => $result,
             ];
         } catch (Exception $e) {
@@ -118,6 +134,9 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
         }
     }
 
+    /**
+     * A failure carries unknown => true when the money may have been taken (a timeout, say), as refundPayment() does.
+     */
     protected function captureOrder(string $orderId): array
     {
         try {
@@ -129,60 +148,106 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
             ];
 
             $apiResponse = $ordersController->captureOrder($collect);
-            $result = $apiResponse->getResult();
+            $captured = false;
 
-            $captureId = $result->purchase_units[0]->payments->captures[0]->id ?? null;
+            // An earlier try captured the order already; then read the capture it made.
+            if ($apiResponse->isError() && str_contains((string) $apiResponse->getBody(), 'ORDER_ALREADY_CAPTURED')) {
+                $captured = true;
+                $apiResponse = $ordersController->getOrder(['id' => $orderId]);
+            }
+
+            if ($apiResponse->isError()) {
+                return ['success' => false, 'error' => self::errorText($apiResponse)]
+                    + ($captured || ! self::refused($apiResponse) ? ['unknown' => true] : []);
+            }
+
+            $result = $apiResponse->getResult();
+            $unit = ($result->getPurchaseUnits() ?? [])[0] ?? null;
+            $capture = ($unit?->getPayments()?->getCaptures() ?? [])[0] ?? null;
+
+            if (! $capture) {
+                return ['success' => false, 'error' => 'PayPal did not return the payment it took.', 'unknown' => true];
+            }
+
+            // REFUNDED means the office already gave the money back, so it must not count as paid.
+            if (! in_array($capture->getStatus(), ['COMPLETED', 'PENDING'], true)) {
+                return ['success' => false, 'error' => 'PayPal did not complete the payment.'];
+            }
 
             return [
                 'success' => true,
-                'transaction_id' => $captureId,
-                'order_id' => $result->id ?? null,
-                'status' => $result->status ?? null,
+                // Refunds need the capture's ID, not the order's.
+                'transaction_id' => $capture->getId(),
+                'order_id' => $result->getId(),
+                'status' => $result->getStatus(),
                 'details' => $result,
             ];
-        } catch (Exception $e) {
-            return [
-                'success' => false,
-                'error' => $e->getMessage(),
-            ];
+        } catch (AuthValidationException) {
+            // Nothing is sent without credentials.
+            return ['success' => false, 'error' => 'The PayPal client ID or secret is not set.'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'error' => $e->getMessage(), 'unknown' => true];
         }
     }
 
-    public function refundPayment(string $transactionId, ?float $amount = null): array
+    /**
+     * @throws \RuntimeException when PayPal can't be asked
+     */
+    public function getCapture(string $captureId): CapturedPayment
     {
+        $response = $this->client->getPaymentsController()->getCapturedPayment(['captureId' => $captureId]);
+
+        return $response->isError() ? throw new \RuntimeException(self::errorText($response)) : $response->getResult();
+    }
+
+    public function refundPayment(string $transactionId, ?float $amount = null, ?string $idempotencyKey = null): array
+    {
+        $options = ['captureId' => $transactionId, 'prefer' => self::PREFER_REPRESENTATION]
+            + ($idempotencyKey ? ['paypalRequestId' => $idempotencyKey] : [])
+            + ($amount === null ? [] : ['body' => ['amount' => [
+                'currency_code' => $this->currency,
+                'value' => number_format($amount, 2, '.', ''),
+            ]]]);
+
         try {
-            $paymentsController = $this->client->getPaymentsController();
-
-            $collect = [
-                'captureId' => $transactionId,
-                'prefer' => self::PREFER_REPRESENTATION,
-            ];
-
-            if ($amount !== null) {
-                $currency = strtoupper($this->currency ?? config('services.paypal.currency', 'USD'));
-                $collect['body'] = [
-                    'amount' => [
-                        'currency_code' => $currency,
-                        'value' => number_format($amount, 2, '.', ''),
-                    ],
-                ];
-            }
-
-            $apiResponse = $paymentsController->refundCapturedPayment($collect);
-            $result = $apiResponse->getResult();
-
-            return [
-                'success' => true,
-                'refund_id' => $result->id ?? null,
-                'status' => $result->status ?? null,
-                'details' => $result,
-            ];
-        } catch (Exception $e) {
-            return [
-                'success' => false,
-                'error' => $e->getMessage(),
-            ];
+            $response = $this->client->getPaymentsController()->refundCapturedPayment($options);
+        } catch (AuthValidationException) {
+            // Nothing is sent without credentials.
+            return ['success' => false, 'error' => 'The PayPal client ID or secret is not set.', 'unknown' => false];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'error' => $e->getMessage(), 'unknown' => true];
         }
+
+        if ($response->isError()) {
+            return ['success' => false, 'error' => self::errorText($response), 'unknown' => ! self::refused($response)];
+        }
+
+        $refund = $response->getResult();
+
+        if (in_array($refund->getStatus(), ['FAILED', 'CANCELLED'], true)) {
+            return ['success' => false, 'error' => 'PayPal could not complete the refund.', 'unknown' => false];
+        }
+
+        return [
+            'success' => true,
+            'refund_id' => $refund->getId(),
+            'status' => $refund->getStatus(),
+            'details' => $refund,
+        ];
+    }
+
+    /** PayPal said no, so no money moved. 409 means an earlier call for this payment is still running. */
+    private static function refused(ApiResponse $response): bool
+    {
+        return $response->getStatusCode() >= 400 && $response->getStatusCode() < 500 && $response->getStatusCode() !== 409;
+    }
+
+    /** PayPal's own explanation. The SDK hands back failed calls as ordinary responses, so check isError() first. */
+    private static function errorText(ApiResponse $response): string
+    {
+        $body = json_decode((string) $response->getBody(), true) ?: [];
+
+        return $body['details'][0]['description'] ?? $body['message'] ?? 'PayPal answered with an error ('.$response->getStatusCode().').';
     }
 
     public function getPaymentDetails(string $transactionId): array
@@ -191,6 +256,11 @@ class PayPalPaymentGateway implements PaymentGatewayInterface
             // Try to get as an order
             $ordersController = $this->client->getOrdersController();
             $apiResponse = $ordersController->getOrder(['id' => $transactionId]);
+
+            if ($apiResponse->isError()) {
+                return ['success' => false, 'error' => self::errorText($apiResponse)];
+            }
+
             $result = $apiResponse->getResult();
 
             return [

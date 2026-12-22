@@ -377,6 +377,10 @@ export interface Payment {
     paid_at?: string;
     settled_at?: string | null;
     failure_reason?: string | null;
+    /** Set on refunds, whose amount is negative: the payment they return. */
+    refund_of_id?: number | null;
+    refund_reason?: string | null;
+    refunded_by?: { id: number; name: string } | null;
     created_at: string;
     updated_at: string;
 }

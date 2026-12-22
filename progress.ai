@@ -122,3 +122,38 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - `FinanceNotifier` was extracted from `BankSettlement`; both use it to email the Finance staff.
 - Tests: `tests/Feature/SavedPaymentMethodsTest.php` (11), `tests/Feature/AutopayTest.php` (18) and `tests/Feature/StripeVaultTest.php` (5, the real Stripe SDK against canned HTTP answers). Full suite passes (542 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser against a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not verified against live sandboxes: Stripe.js card saving and bank linking, Stripe charges, and Authorize.Net CIM calls are exercised only through mocks or canned responses. Not done: saved methods and autopay in the mobile API.
+
+### 2026-12-21 — Admin refunds from the payment record (issue #89)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Payments/Refunds` (see its README): `Refunds` (reserve, call the processor, record, audit) and `RefundLedger` (invoice lines, status, gifts). `RefundController` serves `POST admin/payments/{payment}/refund` and `.../refund/answer` under `permission:finance`.
+- A refund is a negative `Payment` with `refund_of_id`. Migration `2026_12_24_000001_add_refunds_to_payments` adds that, `refund_reason`, `refunded_by` and the unique `refund_key`.
+- `refundPayment()` now takes an idempotency key and reports `unknown` when money may have moved. An unclear refund stays `processing`, blocks further refunds of that payment, and staff answer whether it went through.
+- Gateway fixes: Authorize.Net refunds sent the literal card number "XXXX" and could never work; they now look up the payment, and void it if unsettled. The PayPal gateway treated API errors as success and never saved the capture ID (it read private SDK properties); both fixed for payments and refunds.
+- Linked gifts are reduced in place (deleted at zero), so the tax receipt for the year of the gift changes. Autopay skips invoices a refund reopens (`AutopayCharge::STOPPED`). The GL export writes refunds as debits, and the payment-methods report is net of refunds.
+- Stripe `refund.failed` webhooks put the money back on the invoice and email the Finance staff.
+- UI: `components/payments/refund.tsx` on the admin invoice page. Members see completed refunds only. Spanish and Hebrew strings added; README and `public/user-docs/payments.html` updated.
+- Tests: `tests/Feature/RefundsTest.php` (19) and `tests/Feature/RefundGatewaysTest.php` (7; the real Stripe SDK against canned answers, and SDK response objects for the others). Full suite passes (568 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files.
+- Not verified against live sandboxes. Not covered: gifts from the public giving page and guest event payments, which have no `Payment` record. Found but not fixed: the member PayPal screen has no client ID and sends no amount, so the browser takes the money and the server then rejects the payment.
+
+### 2026-12-21 — Paying an invoice with PayPal
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The member PayPal screen could take the money and record nothing: it had no client ID, captured in the browser, and sent no amount. Now the server creates the order, the browser only gets the member's approval, and the server captures.
+- New module `app/Services/Payments/PayPal` (see its README): `PayPalCheckout` checks the order's invoice, amount and currency before capturing, checks the capture, and records it. New route `member.invoices.payment.paypal-order`; `PaymentController::store()` takes `order_id` and `amount`.
+- Migration `2026_12_25_000001_add_paypal_order_id_to_payments`: unique `payments.paypal_order_id`, so an order pays once. `transaction_id` is still the capture ID, which refunds need.
+- An unclear capture is tried once more. If it stays unclear, or money was taken but can't be matched or recorded, the Finance staff are emailed and the member is told to contact the office.
+- Orders refuse eChecks. A capture PayPal holds for review is `pending`, and `payments:reconcile-bank` now settles or fails it.
+- UI: `components/payments/paypal.tsx`, with an amount field for partial payments. The pay page now shows the server's error message for every processor; it showed none before.
+- Tests: `tests/Feature/PayPalCheckoutTest.php` (15), with SDK response objects. Full suite passes (583 tests). ESLint and `npm run build` pass, and `tsc` shows no errors in changed files. The form was checked in a browser against a stand-in for PayPal's script.
+- Not verified against the PayPal sandbox. Found but not fixed: `POST api/member/invoices/{id}/pay` (`apiPayInvoice`) records whatever payment the caller claims, without asking a processor.
+
+### 2026-12-22 — Security: unverified invoice payments
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `POST api/member/invoices/{id}/pay` recorded any payment the caller claimed, so a member could mark their own invoice paid. It is now served by `Api\MemberInvoicePaymentController`: ShulNET charges the card itself and ignores claimed payments. Breaking for any app using the old format (it gets a 422); `REACT_NATIVE_API.md` updated.
+- New `app/Services/Payments/CardPayments.php` charges a newly entered card for both the member pay page and the API.
+- `StripePaymentGateway::processPayment()` treated `requires_action` and `processing` as paid, on the member pay page, giving page and event tickets. Only `succeeded` counts now, cards needing the bank's extra check are declined, and only cards are accepted there.
+- Not in the API: PayPal, saved methods and bank payments; members use the website for those.
+- Tests: `tests/Feature/MemberInvoicePaymentApiTest.php` (7), the real Stripe SDK against canned answers. Not verified against a live sandbox.
+- Existing data is not changed. Payments recorded through the old endpoint need checking against the processor.

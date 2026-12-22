@@ -435,7 +435,7 @@ class FinancialReportService
     ];
 
     /**
-     * Get payment method analysis
+     * Get payment method analysis. Totals are net of refunds; counts are payments only.
      */
     public function getPaymentMethodAnalysis(string $startDate, string $endDate): array
     {
@@ -444,7 +444,7 @@ class FinancialReportService
 
         $payments = Payment::where('status', 'completed')
             ->whereBetween('paid_at', [$start, $end])
-            ->select('payment_method', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
+            ->select('payment_method', DB::raw('sum(case when refund_of_id is null then 1 else 0 end) as count'), DB::raw('sum(amount) as total'))
             ->groupBy('payment_method')
             ->get();
 
@@ -462,7 +462,7 @@ class FinancialReportService
                 'percentage_of_transactions' => $totalCount > 0 
                     ? round(($payment->count / $totalCount) * 100, 2) 
                     : 0,
-                'average_transaction' => round($payment->total / $payment->count, 2),
+                'average_transaction' => $payment->count > 0 ? round($payment->total / $payment->count, 2) : 0,
             ];
         })->toArray();
 

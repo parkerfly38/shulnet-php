@@ -270,6 +270,7 @@ export default function InvoiceView({ member, invoice }: Props) {
                                     {invoice.payments.map((payment) => (
                                         <div key={payment.id} className="flex justify-between items-center p-3 bg-gray-50 rounded">
                                             <div>
+                                                {Number(payment.amount) < 0 && <span className="me-1 font-medium">{t('Refund')}</span>}
                                                 <span className="font-medium">{formatCurrency(payment.amount)}</span>
                                                 <span className="text-gray-600 text-sm ms-2">
                                                     via {payment.payment_method === 'ach' ? t('bank account') : payment.payment_method.replace('_', ' ')}

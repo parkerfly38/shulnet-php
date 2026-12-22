@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\GabbaiController;
+use App\Http\Controllers\Api\MemberInvoicePaymentController;
 use App\Http\Controllers\Api\TokenController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
@@ -47,7 +48,7 @@ Route::middleware(['auth:sanctum'])->prefix('member')->group(function () {
     Route::put('profile', [MemberDashboardController::class, 'apiUpdateProfile'])->name('api.member.profile.update');
     Route::get('invoices', [MemberDashboardController::class, 'apiInvoices'])->name('api.member.invoices');
     Route::get('invoices/{id}', [MemberDashboardController::class, 'apiShowInvoice'])->name('api.member.invoices.show');
-    Route::post('invoices/{id}/pay', [MemberDashboardController::class, 'apiPayInvoice'])->name('api.member.invoices.pay');
+    Route::post('invoices/{id}/pay', [MemberInvoicePaymentController::class, 'store'])->name('api.member.invoices.pay');
     Route::get('students', [MemberDashboardController::class, 'apiStudents'])->name('api.member.students');
     Route::get('yahrzeits', [MemberDashboardController::class, 'apiYahrzeits'])->name('api.member.yahrzeits');
     

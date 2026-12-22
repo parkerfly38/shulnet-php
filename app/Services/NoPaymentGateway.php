@@ -14,9 +14,9 @@ class NoPaymentGateway implements PaymentGatewayInterface
         return ['success' => false, 'error' => self::MESSAGE];
     }
 
-    public function refundPayment(string $transactionId, ?float $amount = null): array
+    public function refundPayment(string $transactionId, ?float $amount = null, ?string $idempotencyKey = null): array
     {
-        return ['success' => false, 'error' => self::MESSAGE];
+        return ['success' => false, 'error' => self::MESSAGE, 'unknown' => false];
     }
 
     public function getPaymentDetails(string $transactionId): array

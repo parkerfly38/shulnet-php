@@ -1,7 +1,10 @@
 # Bank account payments (`App\Services\Payments`)
 
 ACH / bank account payments (issue #87) for Stripe (ACH Direct Debit, `us_bank_account`) and Authorize.Net
-(eCheck). Card payments still go through `App\Services\PaymentService` and its gateways.
+(eCheck). `CardPayments` charges a newly entered card for an invoice, for both the member pay page and the mobile API,
+through `App\Services\PaymentService` and its gateways. The server always makes the charge; never record a payment because
+the caller says it happened. PayPal has its own folder and
+README, `PayPal/`; the reconcile command also settles PayPal payments held for review.
 
 ## Lifecycle
 
