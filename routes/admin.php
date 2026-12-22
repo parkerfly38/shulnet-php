@@ -47,6 +47,7 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StatementController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
+use App\Http\Controllers\YahrzeitReminderController;
 use App\Http\Controllers\DataMigrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -284,6 +285,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
     });
 
     Route::middleware('permission:yahrzeits')->group(function () {
+        // Automatic reminders to mourners
+        Route::get('yahrzeit-reminders', [YahrzeitReminderController::class, 'edit'])->name('yahrzeit-reminders.edit');
+        Route::put('yahrzeit-reminders', [YahrzeitReminderController::class, 'update'])->name('yahrzeit-reminders.update');
+
         // Yahrzeits
         Route::get('yahrzeits/export', [YahrzeitController::class, 'export'])->name('yahrzeits.export')->middleware('audit:exported,Yahrzeit export');
         Route::post('yahrzeits/import', [YahrzeitController::class, 'import'])->name('yahrzeits.import');

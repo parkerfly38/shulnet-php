@@ -313,23 +313,24 @@
       <h3>Printing Envelopes</h3>
       <p>On the individual or monthly letter print screen, choose #10, DL, or C5 and enter the synagogue's return address, then select <strong>Print Envelopes</strong>. One envelope is produced per letter. Check any missing recipient addresses before printing; select the matching paper size and actual-size scaling in the printer dialog, and check your printer's envelope orientation. The return address is entered for the current print job and is not saved.</p>
 
-      <h3>Email Notifications</h3>
-      <p>If email reminders are configured, the system can:</p>
+      <h3>Automatic Reminders</h3>
+      <p>ShulNET can remind mourners before each yahrzeit by email, by push notification to the mobile app, or both. This is off until you turn it on.</p>
+      <ol>
+        <li>Open <strong>Yahrzeit Reminders</strong> from the main menu.</li>
+        <li>Enter how many days before the yahrzeit to send the first reminder, and a second one if you want it.</li>
+        <li>Choose email, push notifications or both. Push notifications need Firebase set up on the server, and reach members who are signed in to the mobile app.</li>
+        <li>Save, and check <strong>Upcoming reminders</strong> to see who will be reminded in the next 30 days, and when.</li>
+        <li>Check <strong>Send yahrzeit reminders</strong> and save again when you are ready.</li>
+      </ol>
       <ul>
-        <li>Send automatic reminders before yahrzeits</li>
-        <li>Email weekly/monthly yahrzeit lists</li>
-        <li>Notify members of upcoming observances</li>
-        <li>Include candle lighting times and prayers</li>
+        <li>Each mourner gets each reminder once a year. Members marked deceased get none.</li>
+        <li>If a reminder can't be sent on its day, it is tried again for up to 3 days, but never on the yahrzeit itself.</li>
+        <li>The email uses the "Yahrzeit Reminder Letter" template under PDF Templates, the same as printed letters.</li>
+        <li>Reminders go by the Hebrew date on the yahrzeit record. If the death was after sunset, make sure that date is the following Hebrew day.</li>
       </ul>
 
-      <h3>Configuring Reminders</h3>
-      <p>Administrators can set:</p>
-      <ul>
-        <li>How many days before to send reminders</li>
-        <li>Which members receive reminders</li>
-        <li>Email template content</li>
-        <li>Frequency of batch reminder emails</li>
-      </ul>
+      <h3>Reminders Sent by Hand</h3>
+      <p>You can still send a reminder for one yahrzeit, or for a whole Hebrew month, from the Yahrzeits page. These are separate from the automatic ones, so a mourner can get both.</p>
 
       <h2>Importing Yahrzeit Data</h2>
 

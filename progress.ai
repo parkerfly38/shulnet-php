@@ -178,3 +178,15 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - UI: `/admin/invoice-reminders` (Finance) for the schedule, invoice types and subject; a Reminders card on the admin invoice page; a "No invoice reminders" checkbox on the member forms. Spanish and Hebrew strings added; README, `public/user-docs/invoices.html` and `payments.html` updated.
 - Tests: `tests/Feature/InvoiceRemindersTest.php` (16). Full suite passes (624 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not verified: a real mail server. Not done: reminder emails in Spanish or Hebrew, and SMS. A refund that reopens an invoice can lead to reminders, so the office should cancel or reduce it if nothing is owed.
+
+### 2026-12-22 — Automatic yahrzeit reminders (issue #92)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/YahrzeitReminders` (see its README for the rules) and `yahrzeits:send-reminders`, daily at 13:00. `--dry-run` lists without sending; `--date=` previews another day. Off until the office turns it on.
+- Migration `2026_12_28_000001_add_yahrzeit_reminders`: the `yahrzeit_reminders` log (unique per mourner, yahrzeit, Hebrew year and step) and three `yahrzeit_reminder*` settings.
+- UI: `/admin/yahrzeit-reminders` (Yahrzeits permission) for the days, email and push, a 30-day preview, and what was sent. Spanish and Hebrew strings added; README and `public/user-docs/yahrzeits.html` updated.
+- `HebrewCalendarService::getNextYahrzeitDate()` takes an optional start date, and no longer throws an error for "Adar I" or imported spellings such as "Nissan". `FirebaseService::sendToTokens()` turns off devices Firebase no longer knows.
+- The issue mentions an after-sunset setting. There isn't one, so reminders use the stored Hebrew date as it is.
+- Tests: `tests/Feature/YahrzeitRemindersTest.php` (24). Full suite passes (648 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server or Firebase. Not done: the Shabbat the name is read (needs #93/#94), reminders in Spanish or Hebrew, and a per-member opt-out.
+- Found but not fixed: `getMonthNumberFromName()` adds a month to Nisan through Av in leap years, so monthly letters and emails sent by hand in 5787 carry dates a month late (and imports with a leap year store the wrong month). The yahrzeit list shows Adar II dates in Adar I. `FirebaseService::sendToDevice()` calls `CloudMessage::withTarget()`, which the installed Firebase SDK no longer has, so banner push notifications fail.

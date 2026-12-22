@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Services\Autopay\RetryPolicy;
 use App\Services\InvoiceReminders\ReminderPolicy;
 use App\Services\Website\PublicSite;
+use App\Services\YahrzeitReminders\ReminderPolicy as YahrzeitReminderPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -47,10 +48,10 @@ class SettingController extends Controller
     public function index()
     {
         // Settings listed in DISPLAY_ORDER come first in that order; the rest follow alphabetically.
-        // Membership billing, invoice reminders and email have their own pages (the email page saves to email_settings;
+        // Membership billing, invoice and yahrzeit reminders, and email have their own pages (the email page saves to email_settings;
         // nothing reads the SMTP rows in this table), so they aren't edited here.
         $position = array_flip(self::DISPLAY_ORDER);
-        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP])->get()
+        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP])->get()
             ->sortBy(fn (Setting $s) => [$s->group, $position[$s->key] ?? PHP_INT_MAX, $s->key])
             ->values()
             ->groupBy('group');

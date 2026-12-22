@@ -170,6 +170,12 @@ const adminNavItems: NavItem[] = [
         icon: Star,
     },
     {
+        title: 'Yahrzeit Reminders',
+        href: '/admin/yahrzeit-reminders',
+        permission: 'yahrzeits',
+        icon: BellRing,
+    },
+    {
         title: 'High Holy Day Seating',
         href: '/admin/seating-seasons',
         permission: 'seating',

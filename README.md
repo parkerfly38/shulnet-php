@@ -75,6 +75,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Hebrew calendar integration
 - Yahrzeit date management
 - Hebrew month filtering and monthly yahrzeit lists
+- **Automatic reminders** - Email and push notifications to mourners a set number of days before each yahrzeit, with an optional second reminder and a preview of what is coming up, at `/admin/yahrzeit-reminders`. Off by default; `php artisan yahrzeits:send-reminders --dry-run` lists what would go out
 - Automatic date conversions
 - Excel import and export
 
@@ -396,6 +397,7 @@ app/
 │   ├── Payments/                 # Bank account (ACH) payments, settlement, and saved payment methods
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
+│   ├── YahrzeitReminders/        # Automatic reminders to mourners
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
 │   └── SettingsService.php
@@ -723,6 +725,7 @@ Recurring tasks are defined in `routes/console.php` and run by Laravel's schedul
 |---------|----------|---------|
 | `banners:send-push-notifications` | Every 15 minutes | Sends push notifications for pending banners |
 | `membership:generate-dues` | Daily at 01:00 | Generates membership dues invoices based on billing settings (anniversary or fixed date) |
+| `yahrzeits:send-reminders` | Daily at 13:00 | Reminds mourners of upcoming yahrzeits, if turned on |
 | `ai:prune-conversations --days=30` | Daily at 02:00 | Deletes admin assistant conversations inactive for more than 30 days |
 
 Times use the application timezone (`APP_TIMEZONE`).

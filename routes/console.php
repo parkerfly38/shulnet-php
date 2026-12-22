@@ -53,6 +53,12 @@ Schedule::command('invoices:send-reminders')
     ->at('13:00')
     ->withoutOverlapping();
 
+// Yahrzeit reminders to mourners.
+Schedule::command('yahrzeits:send-reminders')
+    ->daily()
+    ->at('13:00')
+    ->withoutOverlapping();
+
 // Statements left over from a big batch.
 Schedule::command('statements:send')
     ->everyMinute()
