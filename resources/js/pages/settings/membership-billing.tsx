@@ -17,6 +17,7 @@ interface MembershipBillingSettings {
     grace_period_days: string;
     auto_generate: boolean;
     invoice_due_days: string;
+    dues_tax_deductible: boolean;
 }
 
 interface Props {
@@ -36,6 +37,7 @@ export default function MembershipBilling({ settings, months }: Props) {
         grace_period_days: parseInt(settings.grace_period_days),
         auto_generate: settings.auto_generate,
         invoice_due_days: parseInt(settings.invoice_due_days),
+        dues_tax_deductible: settings.dues_tax_deductible,
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -210,6 +212,23 @@ export default function MembershipBilling({ settings, months }: Props) {
                                         </Label>
                                         <p className="text-sm text-muted-foreground">
                                             {t('Automatically generate membership dues invoices via scheduled task')}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Tax statements */}
+                                <div className="flex items-center space-x-2">
+                                    <Checkbox
+                                        id="dues_tax_deductible"
+                                        checked={data.dues_tax_deductible}
+                                        onCheckedChange={(checked) => setData('dues_tax_deductible', checked === true)}
+                                    />
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="dues_tax_deductible" className="font-normal cursor-pointer">
+                                            {t('Dues are tax-deductible')}
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            {t('Count dues as contributions on year-end tax statements. Ask your accountant if you are not sure.')}
                                         </p>
                                     </div>
                                 </div>

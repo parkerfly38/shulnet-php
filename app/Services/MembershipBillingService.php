@@ -229,6 +229,9 @@ class MembershipBillingService
             $invoice = Invoice::create([
                 'invoice_number' => Invoice::generateInvoiceNumber(),
                 'member_id' => $member->id,
+                // Marks the invoice as dues, for the year-end tax statement.
+                'invoiceable_type' => Member::class,
+                'invoiceable_id' => $member->id,
                 'invoice_date' => $invoiceDate,
                 'due_date' => $invoiceDate->copy()->addDays($dueDays),
                 // Autopay charges only invoices that have been issued, so its members' dues skip the draft step.

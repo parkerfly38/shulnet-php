@@ -32,6 +32,7 @@ interface ChartOfAccount {
     account_type: string;
     description: string | null;
     is_active: boolean;
+    tax_deductible: boolean;
     sort_order: number;
 }
 
@@ -47,6 +48,7 @@ export default function ChartOfAccountsEdit({ account }: Readonly<Props>) {
         account_type: account.account_type,
         description: account.description || '',
         is_active: account.is_active,
+        tax_deductible: account.tax_deductible,
         sort_order: account.sort_order,
     });
 
@@ -165,6 +167,17 @@ export default function ChartOfAccountsEdit({ account }: Readonly<Props>) {
                                 />
                                 <Label htmlFor="is_active" className="cursor-pointer">
                                     Active (account can be used for transactions)
+                                </Label>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="tax_deductible"
+                                    checked={data.tax_deductible}
+                                    onCheckedChange={(checked) => setData('tax_deductible', checked === true)}
+                                />
+                                <Label htmlFor="tax_deductible" className="cursor-pointer">
+                                    {t('Payments on this account are tax-deductible contributions')}
                                 </Label>
                             </div>
 

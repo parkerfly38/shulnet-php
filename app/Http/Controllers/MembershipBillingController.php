@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Services\MembershipBillingService;
+use App\Services\Statements\TaxStatements;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -25,6 +26,7 @@ class MembershipBillingController extends Controller
             'grace_period_days' => Setting::get('membership_billing_grace_period_days', '30'),
             'auto_generate' => Setting::get('membership_auto_generate_invoices', 'true') === 'true',
             'invoice_due_days' => Setting::get('membership_invoice_due_days', '30'),
+            'dues_tax_deductible' => TaxStatements::duesAreDeductible(),
         ];
 
         $months = [
@@ -60,6 +62,7 @@ class MembershipBillingController extends Controller
             'grace_period_days' => 'required|integer|min:0|max:365',
             'auto_generate' => 'required|boolean',
             'invoice_due_days' => 'required|integer|min:1|max:365',
+            'dues_tax_deductible' => 'sometimes|boolean',
         ]);
 
         Setting::set('membership_billing_method', $validated['billing_method']);
@@ -68,6 +71,10 @@ class MembershipBillingController extends Controller
         Setting::set('membership_billing_grace_period_days', (string) $validated['grace_period_days']);
         Setting::set('membership_auto_generate_invoices', $validated['auto_generate'] ? 'true' : 'false');
         Setting::set('membership_invoice_due_days', (string) $validated['invoice_due_days']);
+
+        if (array_key_exists('dues_tax_deductible', $validated)) {
+            Setting::set(TaxStatements::DUES_SETTING, $validated['dues_tax_deductible'] ? 'true' : 'false');
+        }
 
         Setting::clearCache();
 

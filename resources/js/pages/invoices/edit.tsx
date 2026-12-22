@@ -42,6 +42,7 @@ interface InvoiceItem {
   unit_price: string;
   amount_paid: string;
   gl_account_id?: string;
+  benefit_value: string;
 }
 
 interface FormData {
@@ -92,7 +93,8 @@ export default function InvoicesEdit({ invoice, members, membershipTiers, tuitio
       unit_price: item.unit_price,
       amount_paid: item.amount_paid || '0.00',
       gl_account_id: item.gl_account_id ? item.gl_account_id.toString() : '',
-    })) || [{ description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '' }],
+      benefit_value: item.benefit_value || '0.00',
+    })) || [{ description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '', benefit_value: '0.00' }],
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -101,12 +103,12 @@ export default function InvoicesEdit({ invoice, members, membershipTiers, tuitio
   };
 
   const addItem = () => {
-    setData('items', [...data.items, { description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '' }]);
+    setData('items', [...data.items, { description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '', benefit_value: '0.00' }]);
   };
 
   const removeItem = (index: number) => {
     const newItems = data.items.filter((_, i) => i !== index);
-    setData('items', newItems.length > 0 ? newItems : [{ description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '' }]);
+    setData('items', newItems.length > 0 ? newItems : [{ description: '', quantity: '1', unit_price: '0.00', amount_paid: '0.00', gl_account_id: '', benefit_value: '0.00' }]);
   };
 
   const updateItem = (index: number, field: keyof InvoiceItem, value: string) => {
@@ -270,8 +272,8 @@ export default function InvoicesEdit({ invoice, members, membershipTiers, tuitio
 
             <div className="space-y-4">
               {data.items.map((item, index) => (
-                <div key={index} className="flex gap-2 items-start">
-                  <div className="flex-1">
+                <div key={index} className="flex flex-wrap gap-2 items-start">
+                  <div className="min-w-64 flex-1">
                     <Label htmlFor={`item-${index}-description`}>Description *</Label>
                     <InvoiceLineItemInput
                       id={`item-${index}-description`}
@@ -332,6 +334,19 @@ export default function InvoicesEdit({ invoice, members, membershipTiers, tuitio
                     {errors[`items.${index}.gl_account_id`] && (
                       <p className="text-sm text-red-600 mt-1">{errors[`items.${index}.gl_account_id`]}</p>
                     )}
+                  </div>
+                  <div className="w-32">
+                    <Label htmlFor={`item-${index}-benefit_value`} title={t('What the member gets in return, such as a dinner. It is taken off the deductible amount on tax statements.')}>
+                      {t('Benefit value')}
+                    </Label>
+                    <Input
+                      id={`item-${index}-benefit_value`}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={item.benefit_value}
+                      onChange={(e) => updateItem(index, 'benefit_value', e.target.value)}
+                    />
                   </div>
                   <div className="w-32 pt-6">
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">

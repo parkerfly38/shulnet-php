@@ -46,3 +46,8 @@ Schedule::command('autopay:charge')
     ->daily()
     ->at('12:00')
     ->withoutOverlapping();
+
+// Statements left over from a big batch.
+Schedule::command('statements:send')
+    ->everyMinute()
+    ->withoutOverlapping();

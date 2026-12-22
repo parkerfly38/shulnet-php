@@ -1,0 +1,44 @@
+<style>
+    .statement { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #000; }
+    .statement .letterhead { text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #333; }
+    .statement .letterhead h1 { margin: 0; font-size: 22pt; color: #333; }
+    .statement .letterhead p { margin: 4px 0 0; }
+    .statement .date { text-align: right; margin-bottom: 12px; }
+    .statement .recipient-address { margin-bottom: 18px; }
+    .statement .recipient-address p { margin: 0; }
+    .statement h2 { font-size: 13pt; margin: 20px 0 6px; }
+    .statement table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
+    .statement th, .statement td { border-bottom: 1px solid #ccc; padding: 5px 6px; text-align: left; vertical-align: top; }
+    .statement td.amount, .statement th.amount { text-align: right; white-space: nowrap; }
+    .statement td:first-child { white-space: nowrap; }
+    .statement tfoot td { font-weight: bold; border-top: 2px solid #333; border-bottom: none; }
+    .statement tfoot { display: table-row-group; }
+    .statement .fine-print { font-size: 9.5pt; color: #333; margin-top: 16px; }
+</style>
+
+<div class="statement">
+    <div class="letterhead">
+        <h1>{{organization_name}}</h1>
+        <p>Account Statement: {{period_start}} to {{period_end}}</p>
+    </div>
+
+    <div class="date">{{statement_date}}</div>
+
+    <div class="recipient-address">
+        <p>{{full_name}}</p>
+        {{#if address_line_1}}<p>{{address_line_1}}</p>{{/if}}
+        {{#if address_line_2}}<p>{{address_line_2}}</p>{{/if}}
+        {{#if city_state_zip}}<p>{{city_state_zip}}</p>{{/if}}
+    </div>
+
+    {{activity_table}}
+
+    <h2>What is owed on {{period_end}}, by days past due</h2>
+
+    {{aging_table}}
+
+    {{#if amount_overdue}}<p><strong>Past due: {{amount_overdue}}</strong></p>{{/if}}
+    {{#if pending_amount}}<p>Bank payments of {{pending_amount}} are still clearing and are not counted above.</p>{{/if}}
+
+    <p class="fine-print">Refunds appear as negative payments. If something here does not look right, please contact the synagogue office. This is not a tax receipt.</p>
+</div>

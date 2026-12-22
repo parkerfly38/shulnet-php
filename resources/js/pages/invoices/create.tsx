@@ -48,6 +48,7 @@ interface InvoiceItem {
   quantity: string;
   unit_price: string;
   gl_account_id?: string;
+  benefit_value: string;
 }
 
 interface FormData {
@@ -87,7 +88,7 @@ export default function InvoicesCreate({ members, selectedMember, membershipTier
     recurring_interval_count: '1',
     recurring_end_date: '',
     send_email: false,
-    items: [{ description: '', quantity: '1', unit_price: '0.00', gl_account_id: '' }],
+    items: [{ description: '', quantity: '1', unit_price: '0.00', gl_account_id: '', benefit_value: '0.00' }],
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -96,12 +97,12 @@ export default function InvoicesCreate({ members, selectedMember, membershipTier
   };
 
   const addItem = () => {
-    setData('items', [...data.items, { description: '', quantity: '1', unit_price: '0.00', gl_account_id: '' }]);
+    setData('items', [...data.items, { description: '', quantity: '1', unit_price: '0.00', gl_account_id: '', benefit_value: '0.00' }]);
   };
 
   const removeItem = (index: number) => {
     const newItems = data.items.filter((_, i) => i !== index);
-    setData('items', newItems.length > 0 ? newItems : [{ description: '', quantity: '1', unit_price: '0.00', gl_account_id: '' }]);
+    setData('items', newItems.length > 0 ? newItems : [{ description: '', quantity: '1', unit_price: '0.00', gl_account_id: '', benefit_value: '0.00' }]);
   };
 
   const updateItem = (index: number, field: keyof InvoiceItem, value: string) => {
@@ -239,8 +240,8 @@ export default function InvoicesCreate({ members, selectedMember, membershipTier
 
             <div className="space-y-4">
               {data.items.map((item, index) => (
-                <div key={index} className="flex gap-2 items-start">
-                  <div className="flex-1">
+                <div key={index} className="flex flex-wrap gap-2 items-start">
+                  <div className="min-w-64 flex-1">
                     <Label htmlFor={`item-${index}-description`}>Description *</Label>
                     <InvoiceLineItemInput
                       id={`item-${index}-description`}
@@ -290,7 +291,7 @@ export default function InvoicesCreate({ members, selectedMember, membershipTier
                         <SelectValue placeholder={t('Select GL account')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">{t('None')}</SelectItem>
+                        <SelectItem value=" ">{t('None')}</SelectItem>
                         {chartOfAccounts.map((account) => (
                           <SelectItem key={account.id} value={account.id.toString()}>
                             {account.account_code} - {account.account_name}
@@ -301,6 +302,19 @@ export default function InvoicesCreate({ members, selectedMember, membershipTier
                     {errors[`items.${index}.gl_account_id`] && (
                       <p className="text-sm text-red-600 mt-1">{errors[`items.${index}.gl_account_id`]}</p>
                     )}
+                  </div>
+                  <div className="w-32">
+                    <Label htmlFor={`item-${index}-benefit_value`} title={t('What the member gets in return, such as a dinner. It is taken off the deductible amount on tax statements.')}>
+                      {t('Benefit value')}
+                    </Label>
+                    <Input
+                      id={`item-${index}-benefit_value`}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={item.benefit_value}
+                      onChange={(e) => updateItem(index, 'benefit_value', e.target.value)}
+                    />
                   </div>
                   <div className="w-32 pt-6">
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">

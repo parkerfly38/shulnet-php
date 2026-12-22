@@ -43,6 +43,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seating\SeatingChartController;
 use App\Http\Controllers\Seating\SeatingSeasonController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StatementController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
 use App\Http\Controllers\DataMigrationController;
@@ -382,6 +383,16 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         // Refunds
         Route::post('payments/{payment}/refund', [RefundController::class, 'store'])->name('payments.refund');
         Route::post('payments/{payment}/refund/answer', [RefundController::class, 'answer'])->name('payments.refund.answer');
+
+        // Account statements and year-end tax statements
+        Route::prefix('statements')->group(function () {
+            Route::get('/', [StatementController::class, 'accounts'])->name('statements.accounts');
+            Route::get('print', [StatementController::class, 'printAccounts'])->name('statements.accounts.print')->middleware('audit:exported,Account statements');
+            Route::post('email', [StatementController::class, 'emailAccounts'])->name('statements.accounts.email');
+            Route::get('taxes', [StatementController::class, 'taxes'])->name('statements.taxes');
+            Route::get('taxes/print', [StatementController::class, 'printTaxes'])->name('statements.taxes.print')->middleware('audit:exported,Tax statements');
+            Route::post('taxes/email', [StatementController::class, 'emailTaxes'])->name('statements.taxes.email');
+        });
 
         // Members on autopay
         Route::get('autopay', [AutopayController::class, 'index'])->name('autopay.index');

@@ -33,6 +33,7 @@ export default function ChartOfAccountsCreate() {
         account_type: 'revenue',
         description: '',
         is_active: true,
+        tax_deductible: false,
         sort_order: 0,
     });
 
@@ -149,6 +150,17 @@ export default function ChartOfAccountsCreate() {
                                 />
                                 <Label htmlFor="is_active" className="cursor-pointer">
                                     Active (account can be used for transactions)
+                                </Label>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="tax_deductible"
+                                    checked={data.tax_deductible}
+                                    onCheckedChange={(checked) => setData('tax_deductible', checked === true)}
+                                />
+                                <Label htmlFor="tax_deductible" className="cursor-pointer">
+                                    {t('Payments on this account are tax-deductible contributions')}
                                 </Label>
                             </div>
 

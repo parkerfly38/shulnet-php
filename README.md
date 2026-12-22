@@ -114,6 +114,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Chart of Accounts and GL Batch Export** - Map revenue to GL accounts and export batches for your accounting system (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
 - **Saved payment methods and autopay** - Members save cards and bank accounts (kept by Stripe or Authorize.Net, never here) and can have invoices charged on their due date. Failed charges are retried on a schedule you set, then the member is emailed and the invoice flagged. The office sees who is on autopay at `/admin/autopay`
 - **Refunds** - Refund all or part of a payment from the invoice page, through Stripe, PayPal or Authorize.Net, or record one made by check. The invoice reopens, linked campaign gifts and tax receipts are reduced, and the audit log records who, how much and why
+- **Statements** - Account statements (opening balance, charges, payments, closing balance, aging) and year-end tax statements that separate deductible contributions from seats, tuition and benefit value. Print or email them for everyone or a filtered list, with a send log. Members download their own at `/member/statements`
 - **Financial Reports** - Income summary, outstanding balances, aging, revenue by source, member growth, tuition revenue, payment methods, event revenue and budget vs. actual
 - **Exports** - Members, invoices, students, financial summaries and yahrzeits
 

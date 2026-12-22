@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslation } from '@/hooks/use-translation';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import FlashMessages from '@/components/seating/flash-messages';
 import { useMoney } from '@/components/fundraising/shared';
 import { Mail, Printer } from 'lucide-react';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 
 interface Giver {
     key: string;
@@ -23,6 +23,7 @@ interface Giver {
 export default function TaxReceipts({ year, years, givers }: { year: number; years: number[]; givers: Giver[] }) {
     const { t } = useTranslation();
     const money = useMoney();
+    const { auth } = usePage<SharedData>().props;
     const [selected, setSelected] = useState<string[]>([]);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Fundraising', href: '/admin/fundraising' },
@@ -63,6 +64,15 @@ export default function TaxReceipts({ year, years, givers }: { year: number; yea
                 </div>
 
                 <FlashMessages />
+
+                <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
+                    {t('These receipts cover campaign gifts only. Tax statements also include donations paid by invoice, so send one or the other, not both.')}{' '}
+                    {auth.user?.permissions?.includes('finance') && (
+                        <Link href={`/admin/statements/taxes?year=${year}`} className="font-medium underline">
+                            {t('Go to tax statements')}
+                        </Link>
+                    )}
+                </p>
 
                 <Card>
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">

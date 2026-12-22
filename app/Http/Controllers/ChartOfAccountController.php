@@ -40,6 +40,7 @@ class ChartOfAccountController extends Controller
             'account_type' => 'required|in:asset,liability,equity,revenue,expense',
             'description' => 'nullable|string|max:500',
             'is_active' => 'boolean',
+            'tax_deductible' => 'boolean',
             'sort_order' => 'integer|min:0',
         ]);
 
@@ -74,6 +75,7 @@ class ChartOfAccountController extends Controller
             'account_type' => 'required|in:asset,liability,equity,revenue,expense',
             'description' => 'nullable|string|max:500',
             'is_active' => 'boolean',
+            'tax_deductible' => 'boolean',
             'sort_order' => 'integer|min:0',
         ]);
 

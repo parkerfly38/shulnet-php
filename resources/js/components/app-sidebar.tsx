@@ -39,6 +39,11 @@ const memberNavItems: NavItem[] = [
         icon: Receipt,
     },
     {
+        title: 'My Statements',
+        href: '/member/statements',
+        icon: FileText,
+    },
+    {
         title: 'Payment Methods',
         href: '/member/payment-methods',
         icon: CreditCard,
@@ -115,6 +120,12 @@ const adminNavItems: NavItem[] = [
         href: '/admin/invoices',
         permission: 'finance',
         icon: Receipt,
+    },
+    {
+        title: 'Statements',
+        href: '/admin/statements',
+        permission: 'finance',
+        icon: FileText,
     },
     {
         title: 'Autopay',

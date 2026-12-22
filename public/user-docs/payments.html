@@ -534,15 +534,43 @@
         <li>Synagogue tax ID (EIN)</li>
       </ul>
 
-      <h3>Year-End Tax Statements</h3>
-      <p>Generate annual giving statements:</p>
+      <h2 id="account-statements">Account Statements</h2>
+      <p>An account statement shows a member's opening balance, charges, payments and closing balance over a period, and what is owed by age. You need the Finance permission.</p>
       <ol>
-        <li>Navigate to Reports → Tax Statements</li>
-        <li>Select year (e.g., 2025)</li>
-        <li>Generate for all members or specific ones</li>
-        <li>Review for accuracy</li>
-        <li>Email or print and mail to members</li>
+        <li>Open <strong>Statements</strong> in the sidebar.</li>
+        <li>Choose the dates. <em>Show</em> narrows the list to people who owe money or are past due, and you can pick a membership tier. Click <strong>Update list</strong>.</li>
+        <li>Tick the people you want, or leave everyone unticked for the whole list.</li>
+        <li>Click <strong>Print</strong> for one PDF with a statement per page, or <strong>Email</strong>.</li>
       </ol>
+      <ul>
+        <li>Draft and cancelled invoices are not charges. Money paid on a cancelled invoice shows as a credit until you refund it.</li>
+        <li>Refunds appear as negative payments on the day they were made.</li>
+        <li>An amount typed into an invoice's Paid field, with no payment recorded, appears on the invoice date. Record a payment instead so the date is right.</li>
+      </ul>
+
+      <h2 id="tax-statements">Year-End Tax Statements</h2>
+      <p>A tax statement lists everything a person gave in a calendar year: campaign gifts, and invoice lines such as aliyah pledges and donations. Payments for other things, such as seats or tuition, are in a separate table and are not in the deductible total.</p>
+
+      <h3>Before you send them</h3>
+      <ol>
+        <li>Open <strong>Statements → Tax Statements</strong>. The box at the top shows what counts as deductible.</li>
+        <li>In <strong>Chart of Accounts</strong>, edit each account that takes donations and tick <em>Payments on this account are tax-deductible contributions</em>. An invoice line with no GL account does not count.</li>
+        <li>In <strong>Membership Billing</strong>, tick <em>Dues are tax-deductible</em> if your accountant says so. It is off to begin with.</li>
+        <li>If a member got something in return for a donation, such as a dinner, enter it as the <em>Benefit value</em> of that invoice line. The statement takes it off the deductible amount.</li>
+      </ol>
+
+      <h3>Sending them</h3>
+      <p>Pick the year, then print or email as with account statements. Non-member donors are included.</p>
+      <ul>
+        <li>Seats sold through High Holy Day Seating and tuition billed at onboarding never count, whatever account they are on.</li>
+        <li>A refund reduces the statement for the year of the original payment.</li>
+        <li>An amount typed into an invoice's Paid field has no payment date, so it is left out. Record a payment to include it.</li>
+        <li>The fundraising <em>Year-End Tax Receipts</em> cover campaign gifts only. Send one or the other, not both.</li>
+      </ul>
+
+      <h3>Email and the send log</h3>
+      <p>Statements go out through the server in <strong>Email Settings</strong>. The first few are sent at once and the rest over the next few minutes. The <em>Emailed</em> column shows when each was sent, or why it failed. Emails to members also appear under Email Contact History on the member's page.</p>
+      <p>The wording is in <strong>PDF Templates</strong>, as <em>Account Statement</em> and <em>Year-End Tax Statement</em>. Members can download their own from <strong>My Statements</strong> in the portal; tax statements appear there once the year is over.</p>
 
       <h2>Payment Reports</h2>
 

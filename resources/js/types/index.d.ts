@@ -360,6 +360,7 @@ export interface InvoiceItem {
     total: string;
     amount_paid?: string;
     gl_account_id?: number;
+    benefit_value?: string;
     sort_order: number;
     created_at: string;
     updated_at: string;

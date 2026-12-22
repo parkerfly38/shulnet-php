@@ -157,3 +157,14 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Not in the API: PayPal, saved methods and bank payments; members use the website for those.
 - Tests: `tests/Feature/MemberInvoicePaymentApiTest.php` (7), the real Stripe SDK against canned answers. Not verified against a live sandbox.
 - Existing data is not changed. Payments recorded through the old endpoint need checking against the processor.
+
+### 2026-12-22 — Account statements and year-end tax statements (issue #90)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Statements` (see its README for the rules). Admin screens at `/admin/statements` and `/admin/statements/taxes` (`permission:finance`), member portal page at `/member/statements`.
+- Migration `2026_12_26_000001_add_statements`: `chart_of_accounts.tax_deductible` (turned on for revenue accounts named "Donation..." or "Contribution..."), `invoice_items.benefit_value`, the `membership_dues_tax_deductible` setting (off), the `statement_sends` log, and two editable PDF templates. Dues invoices are now linked to the member through `invoiceable`, and old ones are backfilled from their notes.
+- Batch email sends 10 in the request and the rest through the new `statements:send` command, scheduled every minute. Sends to members are also written to `email_records`.
+- Fixed on the way: creating an invoice dropped the GL account chosen for each line, and the "None" option there had an empty value, which the select component doesn't allow.
+- The fundraising year-end tax receipts still exist (campaign gifts only) and now point to tax statements. Sending both would list the same gifts twice.
+- Tests: `tests/Feature/StatementsTest.php` (18). Full suite passes (608 tests). ESLint and `npm run build` pass, and `tsc` shows no errors in changed files. Checked in the browser on a migrated copy of the local database, where closing balances matched the invoices (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: statements in the mobile API, combined household statements, and statement PDFs in Hebrew.

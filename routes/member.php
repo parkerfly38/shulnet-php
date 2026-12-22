@@ -6,6 +6,7 @@ use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\Member\PaymentMethodController;
 use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
 use App\Http\Controllers\Member\RideRequestController;
+use App\Http\Controllers\Member\StatementController as MemberStatementController;
 use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
 use App\Http\Controllers\Member\CommitteeController as MemberCommitteeController;
 use App\Http\Controllers\Member\BoardController as MemberBoardController;
@@ -47,6 +48,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Fundraising pledges
         Route::get('pledges', [MemberPledgeController::class, 'index'])->name('member.pledges');
         Route::post('pledges', [MemberPledgeController::class, 'store'])->name('member.pledges.store');
+
+        // Account and tax statements
+        Route::get('statements', [MemberStatementController::class, 'index'])->name('member.statements');
+        Route::get('statements/account', [MemberStatementController::class, 'account'])->name('member.statements.account');
+        Route::get('statements/tax/{year}', [MemberStatementController::class, 'tax'])->where('year', '20\d\d')->name('member.statements.tax');
 
         // Payment Routes
         Route::get('invoices/{id}/pay', [PaymentController::class, 'create'])->name('member.invoices.pay');

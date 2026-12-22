@@ -109,6 +109,8 @@ class InvoiceController extends Controller
             'items.*.quantity' => 'required|numeric|min:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.amount_paid' => 'nullable|numeric|min:0',
+            'items.*.gl_account_id' => 'nullable|exists:chart_of_accounts,id',
+            'items.*.benefit_value' => 'nullable|numeric|min:0',
         ]);
 
         // Generate invoice number
@@ -137,6 +139,7 @@ class InvoiceController extends Controller
                 'total' => $total,
                 'amount_paid' => $itemData['amount_paid'] ?? 0,
                 'gl_account_id' => $itemData['gl_account_id'] ?? null,
+                'benefit_value' => $itemData['benefit_value'] ?? 0,
                 'sort_order' => $index,
             ]);
             $subtotal += $total;
@@ -244,6 +247,7 @@ class InvoiceController extends Controller
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.amount_paid' => 'nullable|numeric|min:0',
             'items.*.gl_account_id' => 'nullable|exists:chart_of_accounts,id',
+            'items.*.benefit_value' => 'nullable|numeric|min:0',
         ]);
 
         // Calculate next invoice date if recurring changed
@@ -275,6 +279,7 @@ class InvoiceController extends Controller
                 'total' => $total,
                 'amount_paid' => $itemData['amount_paid'] ?? 0,
                 'gl_account_id' => $itemData['gl_account_id'] ?? null,
+                'benefit_value' => $itemData['benefit_value'] ?? 0,
                 'sort_order' => $index,
             ]);
             $subtotal += $total;
