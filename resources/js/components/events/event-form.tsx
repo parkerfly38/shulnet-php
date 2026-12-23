@@ -50,7 +50,7 @@ export interface EventFormValues {
 }
 
 /** Form values from an existing event (as EventController::formData sends it), or blank for a new one. */
-export function initialEventValues(event?: Partial<EventFormValues> & { series?: (RecurrenceRule & { occurrences: number }) | null; maxrsvp?: number | string | null; max_guests?: number | string | null }, calendarId = ''): EventFormValues {
+export function initialEventValues(event?: Partial<Omit<EventFormValues, 'maxrsvp' | 'max_guests'>> & { series?: (RecurrenceRule & { occurrences: number }) | null; maxrsvp?: number | string | null; max_guests?: number | string | null }, calendarId = ''): EventFormValues {
     const series = event?.series ?? null;
     return {
         calendar_id: event?.calendar_id ? String(event.calendar_id) : calendarId,

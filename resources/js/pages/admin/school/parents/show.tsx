@@ -19,7 +19,7 @@ export default function ParentsShow() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Parent: ${data.first_name} ${data.last_name}` ?? ''} />
+            <Head title={`Parent: ${data.first_name} ${data.last_name}`} />
             <div className="p-4">
                 <div className="flex items-center justify-between mb-4">
                     <h1 className="text-2xl font-bold">{data.first_name} {data.last_name}</h1>
@@ -34,6 +34,7 @@ export default function ParentsShow() {
                         <div><strong>{t('First Name:')}</strong> {data.first_name}</div>
                         <div><strong>{t('Last Name:')}</strong> {data.last_name}</div>
                         <div><strong>{t('Email:')}</strong> {data.email}</div>
+                        <div><strong>{t('Phone')}:</strong> {data.phone}</div>
                         <div><strong>{t('Date of Birth:')}</strong> {data.date_of_birth}</div>
                         <div className="col-span-1 md:col-span-2"><strong>{t('Address:')}</strong> {data.address}</div>
                         {data.picture_url && (

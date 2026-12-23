@@ -64,6 +64,8 @@ export interface User {
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
+    /** Feature areas (App\\Enums\\Permission) this user can open. */
+    permissions?: string[];
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...
@@ -500,6 +502,8 @@ export interface Deed {
     purchase_date: string;
     purchase_price?: string;
     occupied: number;
+    /** Places left, on pages that ask the server for it */
+    available_space?: number;
     notes?: string;
     is_active: boolean;
     member?: Member;
@@ -525,6 +529,7 @@ export interface Interment {
     rabbi_officiating?: string;
     notes?: string;
     deed?: Deed;
+    gravesite?: Gravesite | null;
     member?: Member;
     created_at: string;
     updated_at: string;

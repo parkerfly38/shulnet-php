@@ -163,7 +163,7 @@ export default function IntermentsEdit({ interment, deeds, members }: Readonly<P
                   <SelectContent>
                     {deeds.map((deed) => (
                       <SelectItem key={deed.id} value={deed.id.toString()}>
-                        {deed.deed_number} - {deed.plot_location} (Available: {deed.capacity - deed.occupied})
+                        {deed.deed_number} ({t('Available')}: {deed.available_space})
                       </SelectItem>
                     ))}
                   </SelectContent>

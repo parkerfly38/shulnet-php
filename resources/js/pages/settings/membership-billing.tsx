@@ -42,7 +42,7 @@ export default function MembershipBilling({ settings, months }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('settings.membership-billing.update'));
+        put(membershipBilling.update.url());
     };
 
     const handlePreview = async () => {

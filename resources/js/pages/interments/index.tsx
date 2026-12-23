@@ -181,7 +181,7 @@ export default function IntermentsIndex({ interments, deeds, members, stats, fil
                   <SelectItem value=" ">{t('All Deeds')}</SelectItem>
                   {deeds.map((deed) => (
                     <SelectItem key={deed.id} value={deed.id.toString()}>
-                      {deed.deed_number} - {deed.plot_location}
+                      {deed.deed_number}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -271,7 +271,7 @@ export default function IntermentsIndex({ interments, deeds, members, stats, fil
                           href={`/admin/deeds/${interment.deed.id}`}
                           className="hover:underline"
                         >
-                          {interment.deed.deed_number} - {interment.deed.plot_location}
+                          {interment.deed.deed_number}
                         </Link>
                       ) : (
                         <span className="text-gray-400">{t('N/A')}</span>

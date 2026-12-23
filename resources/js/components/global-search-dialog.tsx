@@ -198,11 +198,10 @@ export function GlobalSearchDialog({
                                         {student.name}
                                     </div>
                                     <div className="text-xs text-muted-foreground">
-                                        {student.parents && student.parents.length > 0 && (
-                                            <span>Parent{student.parents.length > 1 ? 's' : ''}: {student.parents}</span>
+                                        {student.parent && (
+                                            <span>{t('Parents')}: {student.parent}</span>
                                         )}
-                                        {student.email &&
-                                            student.parents && student.parents.length > 0 && <span> • </span>}
+                                        {student.email && student.parent && <span> • </span>}
                                         {student.email && (
                                             <span>{student.email}</span>
                                         )}

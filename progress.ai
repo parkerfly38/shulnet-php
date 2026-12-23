@@ -201,3 +201,23 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Unit/Services/JewishCalendarTest.php` and `tests/Feature/JewishCalendarTest.php` (23). Full suite passes (671 tests). ESLint and `npm run build` pass. The admin dashboard, settings page and widget were checked in a browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not done: the screen in the mobile app (its own repository). The gabbai pages still get Torah readings from Hebcal in the browser.
 - Found but not fixed: `npm run types` stops at `tsconfig.json`, because `ignoreDeprecations: "6.0"` isn't valid for the installed TypeScript 5.9, so it checks nothing. With `--ignoreDeprecations 5.0` it reports 47 errors, none in files changed here.
+
+### 2026-12-23 — TypeScript checks work again
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Removed `ignoreDeprecations: "6.0"` from `tsconfig.json`. The installed TypeScript 5.9 rejected it and `npm run types` checked nothing. The 47 errors it hid are fixed, and `npm run types` passes.
+- Broken code behind those errors: `t` was undefined in the two-factor code step, `Button` on the class edit page, and `route()` when saving membership billing. Search results and the school dashboard now show students' parents, and the parent, member and gravesite pages read the fields the server sends.
+- Interments: the edit page queried `deeds.capacity`, a column dropped in January 2026. It now works out room from the deed's gravesites. Saving no longer counts an unchanged deed as changed (text compared with a number), which refused full deeds. The interment page shows the gravesite's location.
+- Tests: `tests/Feature/IntermentPagesTest.php` (3). Full suite passes (674 tests). ESLint, `npm run types` and `npm run build` pass. The pages were not opened in a browser.
+- `.github/workflows/tests.yml` now runs `npm run types` after the build, which generates the route files it needs. The school forms that didn't save are fixed in the next entry.
+
+### 2026-12-23 — School forms save every field
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The add and edit forms for classes, parents and teachers got JSON back, which Inertia rejects, and the server kept only a few of their fields. `ClassDefinitionController`, `ParentModelController` and `TeacherController` now follow `SubjectController`: one `validated()` for all the form's fields, a redirect for Inertia, JSON for API clients. Exams and students already did this.
+- Class descriptions were never stored (missing from the model's `$fillable`). The class list failed when any class had no teacher. The class page now shows the teacher's name rather than the ID.
+- The forms (except the add-student and exam forms, unchanged) now show the server's validation messages beside each field. New rules: a class or teacher can't end before it starts, and a class's teacher must exist.
+- Tests: `tests/Feature/SchoolFormsTest.php` (19). Full suite passes (693 tests). ESLint, `npm run types` and `npm run build` pass. All five edit forms were saved in a browser on a migrated copy of the local database.
+- Not recoverable: details typed into these forms before this fix were never stored.
+- Parent forms and the parent page now have a phone field.
+- Breaking for API clients: updating a student (`/api/admin/students/{id}` and `/api/school/students/{id}`) must include `parent_ids`. Leaving it out used to unlink every parent; now it is a 422. `[]` still means no parents. `MOBILE_SCHOOL_API.md` updated; the mobile app doesn't update students.

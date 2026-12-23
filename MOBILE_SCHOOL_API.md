@@ -219,6 +219,8 @@ All school management endpoints are prefixed with `/api/school`
 | PUT | `/api/school/students/{id}` | Update a student |
 | DELETE | `/api/school/students/{id}` | Delete a student |
 
+An update must include `parent_ids`, the IDs of all the student's parents, because it replaces the current list. Send `[]` for a student with no parents. Leaving it out returns a 422 error and changes nothing. The same applies to `/api/admin/students/{id}`.
+
 **Query Parameters (GET list):**
 - `per_page` - Items per page (default: 25)
 - `page` - Page number

@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, User, CalendarDays, FileText, Mail, MapPin } from 'lucide-react';
-import type { BoardMembership, Meeting, Report } from '@/types';
+import type { BoardMember, Meeting, Report } from '@/types';
 
 interface Board {
   id: number;
   name: string;
   description?: string;
-  members: BoardMembership[];
+  members: BoardMember[];
 }
 
 interface Props {

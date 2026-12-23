@@ -120,18 +120,16 @@ class StudentController extends Controller
             'picture_url' => 'nullable|string',
             'email' => 'nullable|email',
             'is_parent_email' => 'nullable|boolean',
-            'parent_ids' => 'nullable|array',
+            // Must be sent, since it replaces the student's parents; an empty list means none.
+            'parent_ids' => 'present|array',
             'parent_ids.*' => 'integer|exists:parents,id',
         ]);
         
-        $parentIds = $data['parent_ids'] ?? [];
+        $parentIds = $data['parent_ids'];
         unset($data['parent_ids']);
         
         $model->update($data);
         
-        $model->parents()->sync($parentIds);
-        $model->load('parents');
-
         $model->parents()->sync($parentIds);
         $model->load('parents');
 

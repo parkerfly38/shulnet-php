@@ -30,7 +30,7 @@ class ClassDefinitionController extends Controller
         $pag = $query->paginate($perPage);
         // add teacher_name to each item for UI convenience
         $pag->getCollection()->transform(function ($item) {
-            $item->teacher_name = $item->teacher->first_name.' '.$item->teacher->last_name ?? $item->teacher_id;
+            $item->teacher_name = $item->teacher ? trim("{$item->teacher->first_name} {$item->teacher->last_name}") : null;
 
             return $item;
         });
@@ -59,8 +59,11 @@ class ClassDefinitionController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string', 'description' => 'nullable|string']);
-        $model = ClassDefinition::create($data);
+        $model = ClassDefinition::create($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.class-definitions.index')->with('success', 'Class created successfully.');
+        }
 
         return response()->json($model, 201);
     }
@@ -75,8 +78,11 @@ class ClassDefinitionController extends Controller
     public function update(Request $request, $id)
     {
         $model = ClassDefinition::findOrFail($id);
-        $data = $request->validate(['name' => 'required|string', 'description' => 'nullable|string']);
-        $model->update($data);
+        $model->update($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.class-definitions.show', $model->id)->with('success', 'Class updated successfully.');
+        }
 
         return response()->json($model);
     }
@@ -94,5 +100,21 @@ class ClassDefinitionController extends Controller
         $model->delete();
 
         return response()->json(null, 204);
+    }
+
+    /** The fields the class forms send. */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'class_number' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'teacher_id' => 'nullable|integer|exists:teachers,id',
+            'capacity' => 'nullable|integer|min:0',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'location' => 'nullable|string|max:255',
+            'fee' => 'nullable|numeric|min:0',
+        ]);
     }
 }

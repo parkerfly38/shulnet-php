@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, usePage, Link } from '@inertiajs/react';
 import { BreadcrumbItem } from '@/types';
 import { Button } from '@/components/ui/button';
+import InputError from '@/components/input-error';
 import MultiParentSelector from '@/components/multi-parent-selector';
 
 const breadcrumbsBase: BreadcrumbItem[] = [
@@ -37,9 +38,7 @@ export default function StudentsEdit() {
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        form.put(`/api/admin/students/${item.id}`, {
-            onSuccess: () => window.location.href = `/admin/school/students/${item.id}`
-        });
+        form.put(`/api/admin/students/${item.id}`);
     }
 
     return (
@@ -52,40 +51,48 @@ export default function StudentsEdit() {
                         <div className="flex-1">
                             <label className="block text-sm font-medium">First Name</label>
                             <input value={form.data.first_name} onChange={(e) => form.setData('first_name', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.first_name} />
                         </div>
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Middle Name</label>
                             <input value={form.data.middle_name} onChange={(e) => form.setData('middle_name', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.middle_name} />
                         </div>
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Last Name</label>
                             <input value={form.data.last_name} onChange={(e) => form.setData('last_name', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.last_name} />
                         </div>
                     </div>
                     <div className="flex gap-2">
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Hebrew Name</label>
                             <input value={form.data.hebrew_name} onChange={(e) => form.setData('hebrew_name', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.hebrew_name} />
                         </div>
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Pronouns</label>
                             <input value={form.data.pronouns} onChange={(e) => form.setData('pronouns', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.pronouns} />
                         </div>
                     </div>
                     <div className="flex gap-2">
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Preferred Name</label>
                             <input value={form.data.preferred_name} onChange={(e) => form.setData('preferred_name', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.preferred_name} />
                         </div>
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Allergies</label>
                             <input value={form.data.allergies} onChange={(e) => form.setData('allergies', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.allergies} />
                         </div>
                     </div>
                     <div className="flex gap-2">
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Special Accomodations</label>
                             <input value={form.data.special_accomodations} onChange={(e) => form.setData('special_accomodations', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.special_accomodations} />
                         </div>
                     </div>
                     <div className="flex gap-2">
@@ -97,15 +104,18 @@ export default function StudentsEdit() {
                                 <option value="Female">Female</option>
                                 <option value="Other">Other</option>
                             </select>
+                            <InputError message={form.errors.gender} />
                         </div>
                         <div className="flex-1">
                             <label className="block text-sm font-medium">Date of Birth</label>
                             <input type="date" value={form.data.date_of_birth} onChange={(e) => form.setData('date_of_birth', e.target.value)} className="w-full rounded border p-2" />
+                            <InputError message={form.errors.date_of_birth} />
                         </div>
                     </div>
                     <div>
                         <label className="block text-sm font-medium">Email</label>
                         <input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} className="w-full rounded border p-2" />
+                        <InputError message={form.errors.email} />
                     </div>
                     <div className="flex items-center gap-2">
                         <input type="checkbox" checked={form.data.is_parent_email} onChange={(e) => form.setData('is_parent_email', e.target.checked)} className="rounded" />
@@ -119,10 +129,12 @@ export default function StudentsEdit() {
                     <div>
                         <label className="block text-sm font-medium">Address</label>
                         <textarea value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} className="w-full rounded border p-2" rows={3} />
+                        <InputError message={form.errors.address} />
                     </div>
                     <div>
                         <label className="block text-sm font-medium">Picture URL</label>
                         <input value={form.data.picture_url} onChange={(e) => form.setData('picture_url', e.target.value)} className="w-full rounded border p-2" />
+                        <InputError message={form.errors.picture_url} />
                     </div>
                     <div className="flex gap-2 justify-end">
                         <Link href="/admin/school/students">
