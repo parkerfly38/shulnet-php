@@ -71,6 +71,12 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Member Portal** - Members can view their committees/boards, upcoming meetings, and reports
 - **Leadership Dashboard** - Executive overview with metrics, upcoming meetings, term expirations, and monthly reports
 
+### Zmanim, Holidays and Parsha
+- Daily zmanim, candle lighting and havdalah for the synagogue's location, calculated on the server with no outside service
+- Holidays, fasts, Rosh Chodesh, special Shabbatot and the weekly parsha, for Israel or the diaspora
+- Shown on the admin and member dashboards, in an embeddable website widget at `/calendar/zmanim`, and at `GET /api/public/jewish-calendar` for the mobile app
+- Enter the latitude and longitude under Settings → Jewish Calendar Settings (see [app/Services/JewishCalendar/README.md](app/Services/JewishCalendar/README.md))
+
 ### Yahrzeit Tracking
 - Hebrew calendar integration
 - Yahrzeit date management
@@ -486,6 +492,8 @@ The system includes a `HebrewCalendarService` that converts Gregorian dates to H
 - Yahrzeit tracking by Hebrew month
 - Hebrew date display throughout the application
 - Accurate Hebrew calendar calculations
+
+Zmanim, holidays and the weekly parsha are in `app/Services/JewishCalendar`.
 
 ### Role-Based Access Control
 

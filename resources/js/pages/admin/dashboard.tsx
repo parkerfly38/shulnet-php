@@ -1,4 +1,5 @@
 import { useTranslation } from '@/hooks/use-translation';
+import { JewishCalendarCard, type JewishCalendarSummary } from '@/components/calendar/jewish-calendar-card';
 import { CongregationHeader } from '@/components/congregation-header';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
@@ -94,6 +95,7 @@ interface DashboardProps {
     }>;
     currentYear: number;
     currentHebrewDate: HebrewDate;
+    jewishCalendar: JewishCalendarSummary;
     currentMonthYahrzeits: Yahrzeit[];
     upcomingEvents: Event[];
     openInvoices: OpenInvoice[];
@@ -108,7 +110,7 @@ interface DashboardProps {
     upcomingRideRequests: RideRequest[];
 }
 
-export default function Dashboard({ membersJoinedData, currentYear, currentHebrewDate, currentMonthYahrzeits, upcomingEvents, openInvoices, invoiceAging, membershipTiers, schoolTuitionTiers, parents, members, careAlertNotes, upcomingLifecycleEvents, recentMembers, upcomingRideRequests }: DashboardProps) {
+export default function Dashboard({ membersJoinedData, currentYear, currentHebrewDate, jewishCalendar, currentMonthYahrzeits, upcomingEvents, openInvoices, invoiceAging, membershipTiers, schoolTuitionTiers, parents, members, careAlertNotes, upcomingLifecycleEvents, recentMembers, upcomingRideRequests }: DashboardProps) {
     const { t } = useTranslation();
     const { auth, currency } = usePage().props as any;
     const user = auth.user;
@@ -179,6 +181,8 @@ export default function Dashboard({ membersJoinedData, currentYear, currentHebre
             <Head title={t('Dashboard')} />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <CongregationHeader />
+
+                <JewishCalendarCard calendar={jewishCalendar} canConfigure={auth.permissions?.includes('settings')} />
 
                 {/* Members Joined Chart and Workflows */}
                 <div className="grid gap-4 lg:grid-cols-12">

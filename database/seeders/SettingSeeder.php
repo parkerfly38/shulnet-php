@@ -65,6 +65,20 @@ class SettingSeeder extends Seeder
                 'type' => 'text',
                 'description' => 'Minutes after sunset for Havdalah',
             ],
+            [
+                'key' => 'site_latitude',
+                'value' => '',
+                'group' => 'jewish_calendar',
+                'type' => 'text',
+                'description' => 'Latitude of the synagogue in decimal degrees, for zmanim',
+            ],
+            [
+                'key' => 'site_longitude',
+                'value' => '',
+                'group' => 'jewish_calendar',
+                'type' => 'text',
+                'description' => 'Longitude of the synagogue in decimal degrees (negative in the Americas), for zmanim',
+            ],
 
             // Email Settings
             [

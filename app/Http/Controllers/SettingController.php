@@ -40,6 +40,11 @@ class SettingController extends Controller
         'zoom_client_id',
         'zoom_client_secret',
         'zoom_user_id',
+        'jewish_calendar_location',
+        'site_latitude',
+        'site_longitude',
+        'shabbat_candle_lighting_offset',
+        'havdalah_offset',
     ];
 
     /**
@@ -93,6 +98,18 @@ class SettingController extends Controller
                 'settings.autopay_retry_days.regex' => 'Enter up to five waits of 1 to 60 days, separated by commas, such as 3,7.',
             ])->validate();
         }
+
+        Validator::make($validated, [
+            'settings.site_latitude' => ['nullable', 'required_with:settings.site_longitude', 'numeric', 'between:-90,90'],
+            'settings.site_longitude' => ['nullable', 'required_with:settings.site_latitude', 'numeric', 'between:-180,180'],
+            'settings.shabbat_candle_lighting_offset' => ['nullable', 'integer', 'between:0,120'],
+            'settings.havdalah_offset' => ['nullable', 'integer', 'between:0,120'],
+        ], [
+            'settings.site_latitude.*' => 'Enter the latitude as a number from -90 to 90, such as 40.7128, or leave both coordinates blank.',
+            'settings.site_longitude.*' => 'Enter the longitude as a number from -180 to 180, such as -74.0060, or leave both coordinates blank.',
+            'settings.shabbat_candle_lighting_offset.*' => 'Enter a whole number of minutes from 0 to 120.',
+            'settings.havdalah_offset.*' => 'Enter a whole number of minutes from 0 to 120.',
+        ])->validate();
 
         foreach ($validated['settings'] as $key => $value) {
             Setting::set($key, $value);

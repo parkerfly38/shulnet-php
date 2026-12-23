@@ -14,6 +14,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRSVPController;
 use App\Http\Controllers\HtmlPageController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\JewishCalendarController;
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
@@ -285,3 +286,4 @@ Route::middleware(['auth:sanctum', 'role:admin,school_admin,teacher'])->prefix('
 
 // Public API (no authentication required)
 Route::get('public/banners', [BannerController::class, 'apiPublicBanners'])->name('api.public.banners');
+Route::get('public/jewish-calendar', [JewishCalendarController::class, 'show'])->middleware('throttle:60,1')->name('api.public.jewish-calendar');

@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Models\Yahrzeit;
 use App\Services\Autopay\Autopay;
+use App\Services\JewishCalendar\JewishCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -159,6 +160,7 @@ class MemberDashboardController extends Controller
         }
 
         return Inertia::render('member/dashboard', [
+            'jewishCalendar' => app(JewishCalendar::class)->summary(),
             'member' => [
                 'id' => $member->id,
                 'first_name' => $member->first_name,

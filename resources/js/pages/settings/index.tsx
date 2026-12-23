@@ -51,6 +51,8 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
 
     // Jewish calendar
     jewish_calendar_location: { label: 'Calendar Location', help: 'Diaspora or Israel. Affects holiday dates and Torah readings.' },
+    site_latitude: { label: 'Latitude', help: 'For zmanim, candle lighting and havdalah, such as 40.7128. In Google Maps, right-click your building to see its latitude and longitude. Also check the Time Zone setting.' },
+    site_longitude: { label: 'Longitude', help: 'Such as -74.0060. Longitudes in the Americas are negative.' },
     torah_reading_cycle: { label: 'Torah Reading Cycle', help: 'Annual reads the full parashah each week; triennial reads a third of it.' },
     shabbat_candle_lighting_offset: { label: 'Candle Lighting (minutes before sunset)' },
     havdalah_offset: { label: 'Havdalah (minutes after sunset)' },

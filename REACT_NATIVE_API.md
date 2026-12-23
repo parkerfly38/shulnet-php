@@ -483,6 +483,49 @@ console.log(data.message ?? data.error);
 
 ---
 
+## Jewish Calendar API
+
+**Endpoint:** `GET /api/public/jewish-calendar`
+
+**Description:** Zmanim, holidays and the weekly parsha for the synagogue. No token needed; limited to 60 requests a minute.
+
+**Query parameters:** `date` (optional, `YYYY-MM-DD`). The default is today at the synagogue.
+
+**Response** (New York, shortened):
+```json
+{
+  "date": "2026-12-23",
+  "hebrew_date": "13 Tevet 5787",
+  "timezone": "America/New_York",
+  "israel": false,
+  "has_location": true,
+  "holidays": [],
+  "candle_lighting": null,
+  "havdalah": null,
+  "zmanim": [
+    { "key": "sunrise", "name": "Sunrise (HaNetz)", "time": "2026-12-23T07:18:00-05:00" }
+  ],
+  "shabbat": {
+    "date": "2026-12-26",
+    "parsha": { "name": "Vayechi", "hebrew": "ויחי" },
+    "holidays": [],
+    "candle_lighting": "2026-12-25T16:16:00-05:00",
+    "havdalah": "2026-12-26T17:17:00-05:00"
+  },
+  "upcoming_holidays": [
+    { "date": "2027-01-09", "name": "Rosh Chodesh Shevat", "hebrew": "ראש חודש שבט", "category": "rosh_chodesh", "yom_tov": false }
+  ]
+}
+```
+
+- Show times at the offset they carry, not in the phone's time zone.
+- `zmanim` is `null`, and so are candle lighting and havdalah, until the office enters the synagogue's location (`has_location`). A single `time` can be `null` in the far north or south.
+- `parsha` is `null` on a Shabbat with a holiday reading; the holiday is in `shabbat.holidays`.
+- `havdalah` is `null` when a holiday starts as Shabbat ends.
+- `category` is `major`, `minor`, `fast`, `modern`, `rosh_chodesh` or `shabbat`.
+
+---
+
 ## Admin Dashboard API
 
 **Requires:** Admin role

@@ -20,6 +20,7 @@ use App\Models\SchoolTuitionTier;
 use App\Models\Student;
 use App\Models\Yahrzeit;
 use App\Services\HebrewCalendarService;
+use App\Services\JewishCalendar\JewishCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -390,6 +391,7 @@ class DashboardController extends Controller
             'membersJoinedData' => $chartData,
             'currentYear' => $currentYear,
             'currentHebrewDate' => $currentHebrewDate,
+            'jewishCalendar' => app(JewishCalendar::class)->summary(),
             'currentMonthYahrzeits' => $currentMonthYahrzeits,
             'upcomingEvents' => $upcomingEvents,
             'openInvoices' => $openInvoices->take(10), // Limit to 10 most recent

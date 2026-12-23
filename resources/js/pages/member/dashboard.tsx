@@ -1,4 +1,5 @@
 import { useTranslation } from '@/hooks/use-translation';
+import { JewishCalendarCard, type JewishCalendarSummary } from '@/components/calendar/jewish-calendar-card';
 import { CongregationHeader } from '@/components/congregation-header';
 import React from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -64,6 +65,7 @@ interface Member {
 }
 
 interface Props {
+    jewishCalendar: JewishCalendarSummary;
     member: Member;
     invoices: Invoice[];
     students: Student[];
@@ -89,7 +91,7 @@ function formatDate(dateString: string) {
     });
 }
 
-export default function MemberDashboard({ member, invoices, students, yahrzeits, assignments, events, isBirthday, isAnniversary }: Readonly<Props>) {
+export default function MemberDashboard({ jewishCalendar, member, invoices, students, yahrzeits, assignments, events, isBirthday, isAnniversary }: Readonly<Props>) {
     const { t } = useTranslation();
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -117,6 +119,8 @@ export default function MemberDashboard({ member, invoices, students, yahrzeits,
                         </p>
                     </div>
                 )}
+
+                <JewishCalendarCard calendar={jewishCalendar} />
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Invoices */}

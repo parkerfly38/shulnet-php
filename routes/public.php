@@ -4,6 +4,7 @@ use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CampaignUnsubscribeController;
 use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\JewishCalendarController;
 use App\Http\Controllers\PublicCalendarController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
@@ -47,6 +48,7 @@ Route::get('give/{slug}/widget', [GiveController::class, 'widget'])->name('give.
 Route::prefix('calendar')->name('public-calendar.')->group(function () {
     Route::get('/', [PublicCalendarController::class, 'index'])->name('index');
     Route::get('widget', [PublicCalendarController::class, 'widget'])->name('widget');
+    Route::get('zmanim', [JewishCalendarController::class, 'widget'])->name('zmanim-widget');
     Route::middleware('throttle:60,1')->group(function () {
         Route::get('feeds/member/{token}.ics', [CalendarFeedController::class, 'member'])->where('token', '[A-Za-z0-9]+')->name('member-feed');
         Route::get('feeds/{slug}.ics', [CalendarFeedController::class, 'calendar'])->where('slug', '[A-Za-z0-9_-]+')->name('feed');

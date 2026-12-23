@@ -64,7 +64,9 @@ class SettingsService
      */
     public function getCandleLightingOffset(): int
     {
-        return (int) $this->get('shabbat_candle_lighting_offset', 18);
+        $minutes = $this->get('shabbat_candle_lighting_offset', 18);
+
+        return is_numeric($minutes) ? (int) $minutes : 18;
     }
 
     /**
@@ -72,7 +74,9 @@ class SettingsService
      */
     public function getHavdalahOffset(): int
     {
-        return (int) $this->get('havdalah_offset', 42);
+        $minutes = $this->get('havdalah_offset', 42);
+
+        return is_numeric($minutes) ? (int) $minutes : 42;
     }
 
     /**
