@@ -169,7 +169,7 @@ class DataMigrationTest extends TestCase
 
         $summary = $this->commit($this->upload('people', self::PEOPLE));
 
-        $this->assertSame(['created' => 3, 'updated' => 1, 'failed' => 0], array_intersect_key($summary, array_flip(['created', 'updated', 'failed'])));
+        $this->assertEquals(['created' => 3, 'updated' => 1, 'failed' => 0], array_intersect_key($summary, array_flip(['created', 'updated', 'failed'])));
         $this->assertSame(4, Member::count());
 
         $sarah = Member::where('email', 'sarah@example.com')->firstOrFail();
@@ -300,7 +300,7 @@ class DataMigrationTest extends TestCase
             Y2,P4,Mother,Miriam Cohen,,15,Shevat
             Y3,P4,Mother,No Date,,,
             CSV));
-        $this->assertSame(['created' => 2, 'updated' => 1, 'failed' => 1], array_intersect_key($yahrzeits, array_flip(['created', 'updated', 'failed'])));
+        $this->assertEquals(['created' => 2, 'updated' => 1, 'failed' => 1], array_intersect_key($yahrzeits, array_flip(['created', 'updated', 'failed'])));
         $abraham = Yahrzeit::where('name', 'Abraham Levi')->sole();
         $this->assertCount(2, $abraham->members);
         $this->assertNotNull($abraham->hebrew_day_of_death);

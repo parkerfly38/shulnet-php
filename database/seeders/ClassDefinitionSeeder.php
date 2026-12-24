@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\ClassDefinition;
+use App\Models\Teacher;
 use Illuminate\Database\Seeder;
 
 class ClassDefinitionSeeder extends Seeder
@@ -12,12 +13,14 @@ class ClassDefinitionSeeder extends Seeder
      */
     public function run(): void
     {
+        $teachers = Teacher::pluck('id', 'last_name');
+
         $classes = [
             [
                 'name' => 'Torah Studies - Beginners',
                 'class_number' => 'TOR-101',
                 'description' => 'Introduction to Torah study for young learners',
-                'teacher_id' => 1, // Rabbi David Cohen
+                'teacher_id' => $teachers['Cohen'], // Rabbi David Cohen
                 'capacity' => 15,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',
@@ -28,7 +31,7 @@ class ClassDefinitionSeeder extends Seeder
                 'name' => 'Hebrew Language Level 1',
                 'class_number' => 'HEB-101',
                 'description' => 'Basic Hebrew reading and writing skills',
-                'teacher_id' => 2, // Sarah Levy
+                'teacher_id' => $teachers['Levy'], // Sarah Levy
                 'capacity' => 20,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',
@@ -39,7 +42,7 @@ class ClassDefinitionSeeder extends Seeder
                 'name' => 'Jewish History - Ancient Period',
                 'class_number' => 'HIS-201',
                 'description' => 'From Abraham to the destruction of the Second Temple',
-                'teacher_id' => 3, // Dr. Michael Goldstein
+                'teacher_id' => $teachers['Goldstein'], // Dr. Michael Goldstein
                 'capacity' => 18,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',
@@ -50,7 +53,7 @@ class ClassDefinitionSeeder extends Seeder
                 'name' => 'Talmud for Youth',
                 'class_number' => 'TAL-101',
                 'description' => 'Introduction to Talmudic reasoning and logic',
-                'teacher_id' => 1, // Rabbi David Cohen
+                'teacher_id' => $teachers['Cohen'], // Rabbi David Cohen
                 'capacity' => 12,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',
@@ -61,7 +64,7 @@ class ClassDefinitionSeeder extends Seeder
                 'name' => 'Hebrew Language Level 2',
                 'class_number' => 'HEB-201',
                 'description' => 'Intermediate Hebrew conversation and comprehension',
-                'teacher_id' => 2, // Sarah Levy
+                'teacher_id' => $teachers['Levy'], // Sarah Levy
                 'capacity' => 18,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',
@@ -72,7 +75,7 @@ class ClassDefinitionSeeder extends Seeder
                 'name' => 'Jewish Holidays and Traditions',
                 'class_number' => 'HOL-101',
                 'description' => 'Understanding the meaning and customs of Jewish holidays',
-                'teacher_id' => 4, // Rebecca Stein
+                'teacher_id' => $teachers['Stein'], // Rebecca Stein
                 'capacity' => 25,
                 'start_date' => '2024-09-01',
                 'end_date' => '2025-06-30',

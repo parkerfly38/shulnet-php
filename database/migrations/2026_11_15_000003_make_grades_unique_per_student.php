@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * The gradebook keeps one grade per student per class, subject and exam (a class grade row is also how a
@@ -41,9 +42,18 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MySQL uses this index for the foreign key too, and won't drop it while the key is there.
+        $keyNeedsIndex = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
+
         foreach (self::TABLES as $table => $column) {
-            Schema::table($table, function (Blueprint $t) use ($table) {
+            Schema::table($table, function (Blueprint $t) use ($table, $column, $keyNeedsIndex) {
+                if ($keyNeedsIndex) {
+                    $t->dropForeign([$column]);
+                }
                 $t->dropUnique("{$table}_per_student_unique");
+                if ($keyNeedsIndex) {
+                    $t->foreign($column)->references('id')->on(Str::beforeLast($column, '_id').'s')->cascadeOnDelete();
+                }
             });
         }
     }

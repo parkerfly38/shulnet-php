@@ -454,7 +454,7 @@ class FinancialReportService
         $breakdown = $payments->map(function ($payment) use ($totalAmount, $totalCount) {
             return [
                 'method' => self::PAYMENT_METHOD_LABELS[$payment->payment_method] ?? ucwords(str_replace('_', ' ', $payment->payment_method)),
-                'count' => $payment->count,
+                'count' => (int) $payment->count, // MySQL returns sums as text
                 'total' => round($payment->total, 2),
                 'percentage_of_revenue' => $totalAmount > 0 
                     ? round(($payment->total / $totalAmount) * 100, 2) 

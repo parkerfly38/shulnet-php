@@ -31,6 +31,21 @@ RUN apt-get update && \
 # Install PHP extensions
 RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip calendar
 
+# Microsoft SQL Server support, off by default: `docker build --build-arg WITH_SQLSRV=true` installs
+# Microsoft's ODBC driver and accepts its licence terms (https://aka.ms/odbc18eula).
+ARG WITH_SQLSRV=false
+RUN if [ "$WITH_SQLSRV" = "true" ]; then \
+        set -e; . /etc/os-release; \
+        apt-get update; apt-get install -y --no-install-recommends gnupg unixodbc-dev; \
+        curl -fsSL https://packages.microsoft.com/keys/microsoft-2025.asc https://packages.microsoft.com/keys/microsoft.asc \
+            | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg; \
+        echo "deb [signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/debian/$VERSION_ID/prod $VERSION_CODENAME main" \
+            > /etc/apt/sources.list.d/mssql-release.list; \
+        apt-get update; ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18; \
+        pecl install pdo_sqlsrv-5.13.3; docker-php-ext-enable pdo_sqlsrv; \
+        rm -rf /var/lib/apt/lists/* /tmp/pear; \
+    fi
+
 # Set working directory
 WORKDIR /var/www/html
 

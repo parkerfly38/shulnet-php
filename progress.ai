@@ -263,3 +263,15 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Links on the gabbai dashboard and the honors page. Spanish and Hebrew strings added; README and `public/user-docs/gabbai.html` updated.
 - Tests: `tests/Feature/HonorHistoryTest.php` (24). Full suite passes (756 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser, in English and Hebrew and at phone width, on a copy of the local database.
 - Not done: the records say who was assigned an honor, not who came. No filter by gender or by Kohen and Levi.
+
+### 2026-12-24 — Microsoft SQL Server support
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `DB_CONNECTION=sqlsrv` now installs, seeds and runs. Setup and the differences are in `SQLSERVER_README.md`; the code is in `app/Database/SqlServer`, and other databases don't use it. No new migrations.
+- SQL Server refuses overlapping cascades, so there every foreign key only checks and generated triggers (`<table>_delete_rules`) do the cascade and set-null deletes. They are rewritten after each migrate or rollback. Unique indexes skip rows with blanks.
+- The connection also turns the driver's text IDs, counts and flags into numbers, drops repeated sort columns, writes long ID lists into the SQL (2,100-value limit) and reads dates year first.
+- Shared code changed: the dashboard groups by the month expression, not its alias; seat renewals are offered in ID order; four seeders look links up instead of assuming IDs start at 1; undoing `2025_12_24_123328` no longer sets invoices to 'sent', a status the table doesn't allow.
+- `DB_ENCRYPT` and `DB_TRUST_SERVER_CERTIFICATE` added. The Docker image includes Microsoft's driver only when built with `--build-arg WITH_SQLSRV=true`, which accepts its licence. SQL Server is optional, so the GitHub tests stay on SQLite only (the user's choice).
+- Tests: `tests/Feature/DatabaseRulesTest.php` (6, any database), `tests/Unit/Database/SqlServerSchemaTest.php` (5) and one in `DashboardTest`. Full suite passes on SQLite and on SQL Server 2022 (768 tests each). On SQL Server, all migrations were also run down and up with seeded data, and seeding was run as a non-admin login set to British English. Seeded row counts were compared with SQLite. No frontend files changed.
+- Not verified: the whole ShulNET image built with `WITH_SQLSRV=true` (its driver step builds and loads by itself on `php:8.5.14-fpm`; the full build stopped earlier when the network dropped), SQL Server versions other than 2022, Azure SQL, and PostgreSQL after the shared changes. Moving an existing install's data to SQL Server is not covered.
+- MySQL 8.4.6 checked on a temporary server: all migrations up and down with seeded data, seeding, and the full suite (768 tests) pass. Five older MySQL failures were fixed on the way: undoing `2026_11_15_000003_make_grades_unique_per_student` (MySQL uses the index for a foreign key), the payment method report's count arriving as text, and three tests that expected a JSON key order MySQL doesn't keep.

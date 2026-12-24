@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Database\SqlServer\Connection as SqlServerConnection;
+use App\Database\SqlServer\Connector as SqlServerConnector;
+use App\Database\SqlServer\DeleteRules;
 use App\Listeners\RecordAuthenticationEvents;
 use App\Models\Event;
 use App\Models\Meeting;
@@ -12,6 +15,8 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use App\Models\EmailSetting;
 use App\Services\SettingsService;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Event as EventFacade;
@@ -25,7 +30,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind('db.connector.sqlsrv', SqlServerConnector::class);
+        Connection::resolverFor('sqlsrv', fn (...$arguments) => new SqlServerConnection(...$arguments));
     }
 
     /**
@@ -41,6 +47,14 @@ class AppServiceProvider extends ServiceProvider
         // Register model observers
         Event::observe(EventObserver::class);
         Meeting::observe(MeetingObserver::class);
+
+        // SQL Server's cascade deletes are triggers, rewritten whenever migrations change the tables
+        EventFacade::listen(function (MigrationsEnded $event) {
+            $connection = app('db')->connection();
+            if ($connection instanceof SqlServerConnection && ! ($event->options['pretend'] ?? false)) {
+                (new DeleteRules($connection))->apply();
+            }
+        });
 
         // Audit log: sign-ins, failed sign-ins, sign-outs, lockouts and password resets
         EventFacade::subscribe(RecordAuthenticationEvents::class);

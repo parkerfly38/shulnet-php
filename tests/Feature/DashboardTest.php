@@ -6,6 +6,7 @@ use App\Models\Member;
 use App\Models\RideRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -47,5 +48,25 @@ class DashboardTest extends TestCase
                 ->where('upcomingRideRequests.0.requester.name', 'Rider Member')
                 ->where('upcomingRideRequests.0.driver.name', 'Driver Member')
             );
+    }
+
+    public function test_admin_dashboards_count_members_joined_by_month(): void
+    {
+        $this->travelTo('2026-06-15 12:00:00');
+        $admin = User::factory()->admin()->create();
+        Member::factory()->count(2)->create(['member_type' => 'member', 'created_at' => '2026-02-10 12:00:00']);
+        Member::factory()->create(['member_type' => 'member', 'created_at' => '2026-05-10 12:00:00']);
+        Member::factory()->create(['member_type' => 'member', 'created_at' => '2025-05-10 12:00:00']);
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->where('membersJoinedData.1', ['month' => 'Feb', 'members' => 2])
+                ->where('membersJoinedData.4', ['month' => 'May', 'members' => 1])
+                ->where('membersJoinedData.5', ['month' => 'Jun', 'members' => 0]));
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/dashboard')->assertOk()
+            ->assertJsonPath('members_joined_data.1.members', 2)
+            ->assertJsonPath('members_joined_data.4.members', 1);
     }
 }

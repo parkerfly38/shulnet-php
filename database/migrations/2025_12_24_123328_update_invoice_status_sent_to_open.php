@@ -23,7 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Revert changes
-        DB::statement("UPDATE invoices SET status = 'sent' WHERE status = 'open'");
+        // Nothing to undo: the invoices table has no 'sent' status, so databases that check it refuse the change.
     }
 };

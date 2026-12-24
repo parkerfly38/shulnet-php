@@ -89,7 +89,7 @@ class DashboardController extends Controller
         if ($driver === 'sqlite') {
             $monthExpression = "CAST(strftime('%m', created_at) AS INTEGER)";
         } else {
-            // MySQL/PostgreSQL
+            // MySQL/MariaDB/SQL Server
             $monthExpression = 'MONTH(created_at)';
         }
 
@@ -99,7 +99,7 @@ class DashboardController extends Controller
         )
             ->whereYear('created_at', $currentYear)
             ->where('member_type', 'member')
-            ->groupBy('month')
+            ->groupBy(DB::raw($monthExpression)) // SQL Server can't group by the alias
             ->orderBy('month')
             ->get()
             ->pluck('count', 'month')
@@ -719,7 +719,7 @@ class DashboardController extends Controller
             DB::raw('COUNT(*) as count')
         )
             ->whereYear('created_at', $currentYear)
-            ->groupBy('month')
+            ->groupBy(DB::raw($monthExpression)) // SQL Server can't group by the alias
             ->orderBy('month')
             ->get()
             ->pluck('count', 'month')
