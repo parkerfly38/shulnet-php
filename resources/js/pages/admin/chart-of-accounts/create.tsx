@@ -30,6 +30,7 @@ export default function ChartOfAccountsCreate() {
     const { data, setData, post, processing, errors } = useForm({
         account_code: '',
         account_name: '',
+        quickbooks_name: '',
         account_type: 'revenue',
         description: '',
         is_active: true,
@@ -126,6 +127,22 @@ export default function ChartOfAccountsCreate() {
                                         <p className="text-sm text-red-600">{errors.sort_order}</p>
                                     )}
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="quickbooks_name">{t('Name in QuickBooks, if different')}</Label>
+                                <Input
+                                    id="quickbooks_name"
+                                    value={data.quickbooks_name}
+                                    onChange={(e) => setData('quickbooks_name', e.target.value)}
+                                    placeholder={t('e.g., Donations:Building Fund')}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {t('For a sub-account, enter the parent, a colon, then the sub-account.')}
+                                </p>
+                                {errors.quickbooks_name && (
+                                    <p className="text-sm text-red-600">{errors.quickbooks_name}</p>
+                                )}
                             </div>
 
                             <div className="space-y-2">

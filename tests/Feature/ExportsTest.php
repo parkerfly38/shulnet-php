@@ -35,8 +35,6 @@ class ExportsTest extends TestCase
     {
         $this->actingAs($this->admin());
 
-        $this->get('/admin/gl-batch/export?start_date=2026-01-01&end_date=2026-12-31')->assertSuccessful()->assertDownload();
-
         $event = Event::factory()->create();
         $this->get("/admin/events/{$event->id}/export-rsvps")->assertSuccessful()->assertDownload();
     }

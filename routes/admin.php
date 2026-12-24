@@ -558,10 +558,15 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
     });
 
     Route::middleware('permission:finance')->group(function () {
-        // GL Batch Export
+        // GL batches for the accounting software
         Route::get('gl-batch', [GLBatchController::class, 'index'])->name('admin.gl-batch.index');
-        Route::get('gl-batch/export', [GLBatchController::class, 'export'])->name('admin.gl-batch.export')->middleware('audit:exported,GL batch export');
-        Route::get('gl-batch/summary', [GLBatchController::class, 'summary'])->name('admin.gl-batch.summary');
+        Route::post('gl-batch', [GLBatchController::class, 'store'])->name('admin.gl-batch.store');
+        Route::put('gl-batch/accounts', [GLBatchController::class, 'saveAccounts'])->name('admin.gl-batch.accounts');
+        Route::get('gl-batch/{glBatch}', [GLBatchController::class, 'show'])->name('admin.gl-batch.show');
+        Route::get('gl-batch/{glBatch}/quickbooks', [GLBatchController::class, 'quickBooks'])->name('admin.gl-batch.quickbooks')->middleware('audit:exported,GL batch for QuickBooks');
+        Route::get('gl-batch/{glBatch}/details', [GLBatchController::class, 'details'])->name('admin.gl-batch.details')->middleware('audit:exported,GL batch details');
+        Route::put('gl-batch/{glBatch}/posted', [GLBatchController::class, 'posted'])->name('admin.gl-batch.posted');
+        Route::delete('gl-batch/{glBatch}', [GLBatchController::class, 'void'])->name('admin.gl-batch.void');
 
         // Chart of Accounts
         Route::resource('chart-of-accounts', ChartOfAccountController::class)->except(['show'])->names([

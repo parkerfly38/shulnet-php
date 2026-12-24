@@ -63,7 +63,7 @@ class PaymentRecords
     }
 
     /** Times are stored in UTC. Exactly midnight means the office typed a date, which is already the right day. */
-    private static function localDay(CarbonInterface $stamp): CarbonImmutable
+    public static function localDay(CarbonInterface $stamp): CarbonImmutable
     {
         $day = $stamp->format('H:i:s') === '00:00:00' ? $stamp : $stamp->copy()->setTimezone(ICalendar::timezone());
 

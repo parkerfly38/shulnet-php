@@ -130,6 +130,24 @@ class ChartOfAccountsSeeder extends Seeder
                 'sort_order' => 140,
             ],
 
+            // Where money lands (Asset Accounts)
+            [
+                'account_code' => '1000',
+                'account_name' => 'Checking Account',
+                'account_type' => 'asset',
+                'description' => 'Main bank account',
+                'is_active' => true,
+                'sort_order' => 142,
+            ],
+            [
+                'account_code' => '1050',
+                'account_name' => 'Undeposited Funds',
+                'account_type' => 'asset',
+                'description' => 'Checks and cash not yet taken to the bank',
+                'is_active' => true,
+                'sort_order' => 144,
+            ],
+
             // Accounts Receivable (Asset Account)
             [
                 'account_code' => '1200',

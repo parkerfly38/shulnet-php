@@ -55,6 +55,7 @@ class AuditLog extends Model
             'invoice-item' => InvoiceItem::class,
             'payment' => Payment::class,
             'membership-period' => MembershipPeriod::class,
+            'gl-batch' => GLBatch::class,
             'chart-of-account' => ChartOfAccount::class,
             'seat-assignment' => SeatAssignment::class,
             'member' => Member::class,

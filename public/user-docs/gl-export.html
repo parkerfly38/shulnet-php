@@ -120,7 +120,7 @@
     <main class="main-content">
       <h1>Chart of Accounts &amp; GL Export</h1>
 
-      <p class="lead">Map ShulNET income to your general ledger accounts, then export payments as a GL batch your bookkeeper can import into accounting software such as QuickBooks.</p>
+      <p class="lead">Map ShulNET income to your general ledger accounts, then hand payments to your bookkeeper in batches to import into QuickBooks or other accounting software.</p>
 
       <h2>Chart of Accounts</h2>
 
@@ -139,33 +139,49 @@
           <li>4400 Cemetery Plot Sales, 4410 Cemetery Services</li>
           <li>4500 High Holiday Seats</li>
         </ul>
-        <p>Edit the codes to match your own ledger.</p>
+        <p>Edit the codes to match your own ledger. If QuickBooks calls an account something else, fill in <strong>Name in QuickBooks</strong>. Write a sub-account as <code>Donations:Building Fund</code>.</p>
       </div>
 
       <h2>Assigning Accounts to Invoice Items</h2>
 
-      <p>When you create or edit an invoice, choose a GL account for each line item. Payments are allocated to these accounts in the export, so items without an account will not appear correctly in the batch.</p>
+      <p>When you create or edit an invoice, choose a GL account for each line item. Payments are allocated to these accounts in the export, so a batch stops until every item has one, unless you choose an account for income without one.</p>
 
-      <h2>Exporting a GL Batch</h2>
+      <h2>Choosing Accounts for Batches</h2>
+
+      <p>Go to <strong>GL Batches</strong> under System in the admin menu (<code>/admin/gl-batch</code>). Under <strong>Accounts for batches</strong>, choose where money is deposited: a bank, Undeposited Funds or clearing account. You can choose a different account for some payment methods, such as a clearing account for Stripe.</p>
+
+      <h2>Making a Batch</h2>
 
       <ol class="steps">
         <li>
-          <h4>Open GL Batch Export</h4>
-          <p>Go to <strong>Reports</strong> and choose <strong>GL Batch Export</strong>.</p>
+          <h4>Choose the dates</h4>
+          <p>For your first batch, start after the last day you already entered by hand. After that, ShulNET suggests the next dates.</p>
         </li>
         <li>
-          <h4>Choose the date range</h4>
-          <p>Select the start and end dates of the payments to include. Optionally enter a batch number, or let ShulNET generate one.</p>
+          <h4>Check the preview</h4>
+          <p>It shows debits and credits by account. Fix anything it warns about, such as an invoice item with no GL account.</p>
         </li>
         <li>
-          <h4>Review the summary</h4>
-          <p>The summary shows totals by account so you can check them before exporting.</p>
+          <h4>Make the batch and download it</h4>
+          <p>Choose <strong>Make batch</strong>, then <strong>QuickBooks file (CSV)</strong>. <strong>Details (Excel)</strong> lists every payment, for checking or for other software.</p>
         </li>
         <li>
-          <h4>Export</h4>
-          <p>Download the Excel file. Each row has the batch number, transaction date, GL account code and name, debit and credit amounts, invoice number, member, payment method and transaction ID.</p>
+          <h4>Import it into QuickBooks Online</h4>
+          <p>Turn off account numbers, then go to Settings, Import data, Journal entries. Dates are month/day/year.</p>
+        </li>
+        <li>
+          <h4>Mark it as entered</h4>
+          <p>Compare the totals, then choose <strong>Mark as entered</strong> in ShulNET.</p>
         </li>
       </ol>
+
+      <div class="alert alert-info">
+        <strong>Nothing is entered twice:</strong> A payment goes in one batch only. If a batch was wrong, choose <strong>Void batch</strong> and make a new one. First delete it from QuickBooks if it is there.
+      </div>
+
+      <div class="alert alert-info">
+        <strong>Returned payments:</strong> If a bank payment is returned after it was in a batch, or its record is deleted, the next batch includes a correction.
+      </div>
 
       <div class="alert alert-info">
         <strong>Split payments:</strong> When a payment covers an invoice with several line items, ShulNET divides it across their GL accounts in proportion to each item's amount.

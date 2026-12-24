@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Exports\GLBatchExport;
 use App\Mail\BankPaymentFailedMail;
 use App\Models\AuditLog;
 use App\Models\AutopayCharge;
@@ -17,7 +16,9 @@ use App\Models\User;
 use App\Services\FinancialReportService;
 use App\Services\Fundraising\CampaignReportService;
 use App\Services\Fundraising\PledgeService;
+use App\Services\GLBatches\UnpostedEntries;
 use App\Services\PayPalPaymentGateway;
+use App\Services\Statements\PaymentRecords;
 use App\Services\StripePaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -323,7 +324,7 @@ class RefundsTest extends TestCase
         $this->assertSame(AutopayCharge::STOPPED, AutopayCharge::where('invoice_id', $this->invoice->id)->sole()->status);
     }
 
-    public function test_reports_and_gl_exports_net_out_refunds(): void
+    public function test_reports_and_gl_batches_net_out_refunds(): void
     {
         $account = ChartOfAccount::create(['account_code' => '4000', 'account_name' => 'Dues', 'account_type' => 'revenue', 'is_active' => true]);
         $this->invoice->items()->update(['gl_account_id' => $account->id]);
@@ -335,9 +336,8 @@ class RefundsTest extends TestCase
         $report = app(FinancialReportService::class)->getPaymentMethodAnalysis($day, $day);
         $this->assertEquals([90, 1], [$report['total_revenue'], $report['total_transactions']]);
 
-        $export = new GLBatchExport(now()->startOfDay(), now()->endOfDay());
-        $rows = $export->collection()->map(fn ($row) => $export->map($row));
-        $this->assertEquals([60, 150], [$rows->sum(fn ($r) => (float) $r[5]), $rows->sum(fn ($r) => (float) $r[6])]);
+        $entries = app(UnpostedEntries::class)->between(PaymentRecords::today(), PaymentRecords::today());
+        $this->assertEquals([-60, 150], $entries->pluck('amount')->sort()->values()->all());
     }
 
     public function test_members_see_finished_refunds_only(): void

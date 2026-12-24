@@ -6,6 +6,7 @@ use App\Models\HtmlPage;
 use App\Models\Setting;
 use App\Services\Autopay\RetryPolicy;
 use App\Services\InvoiceReminders\ReminderPolicy;
+use App\Services\GLBatches\BatchAccounts;
 use App\Services\MemberDirectory\DirectoryPolicy;
 use App\Services\Website\PublicSite;
 use App\Services\WorshipSchedule\SchedulePolicy;
@@ -58,7 +59,7 @@ class SettingController extends Controller
         // Membership billing, invoice and yahrzeit reminders, the service schedule, and email have their own pages (the email page saves to email_settings;
         // nothing reads the SMTP rows in this table), so they aren't edited here.
         $position = array_flip(self::DISPLAY_ORDER);
-        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP, SchedulePolicy::GROUP, DirectoryPolicy::GROUP])->get()
+        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP, SchedulePolicy::GROUP, DirectoryPolicy::GROUP, BatchAccounts::GROUP])->get()
             ->sortBy(fn (Setting $s) => [$s->group, $position[$s->key] ?? PHP_INT_MAX, $s->key])
             ->values()
             ->groupBy('group');

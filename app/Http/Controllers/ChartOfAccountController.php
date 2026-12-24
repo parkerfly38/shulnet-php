@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChartOfAccount;
+use App\Services\GLBatches\BatchAccounts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
@@ -37,6 +38,7 @@ class ChartOfAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'account_code' => 'required|string|unique:chart_of_accounts,account_code|max:50',
             'account_name' => 'required|string|max:255',
+            'quickbooks_name' => 'nullable|string|max:255',
             'account_type' => 'required|in:asset,liability,equity,revenue,expense',
             'description' => 'nullable|string|max:500',
             'is_active' => 'boolean',
@@ -72,6 +74,7 @@ class ChartOfAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'account_code' => 'required|string|max:50|unique:chart_of_accounts,account_code,' . $chartOfAccount->id,
             'account_name' => 'required|string|max:255',
+            'quickbooks_name' => 'nullable|string|max:255',
             'account_type' => 'required|in:asset,liability,equity,revenue,expense',
             'description' => 'nullable|string|max:500',
             'is_active' => 'boolean',
@@ -97,6 +100,10 @@ class ChartOfAccountController extends Controller
         // Check if account is in use
         if ($chartOfAccount->invoiceItems()->exists()) {
             return back()->with('error', 'Cannot delete GL account that is assigned to invoice items. Deactivate it instead.');
+        }
+
+        if (BatchAccounts::uses($chartOfAccount)) {
+            return back()->with('error', __('GL batches use this account. Choose another under Accounts for batches first.'));
         }
 
         $chartOfAccount->delete();

@@ -129,7 +129,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Bank account (ACH) payments** - Members and donors pay from a bank account through Stripe ACH Direct Debit or Authorize.Net eCheck. Payments show as pending until the bank settles them; failed or returned debits reopen the invoice and email the finance staff
 - **Print functionality** for invoices (index and edit pages)
 - **Email invoices** with PDF attachments
-- **Chart of Accounts and GL Batch Export** - Map revenue to GL accounts and export batches for your accounting system (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
+- **Chart of Accounts and GL Batches** - Map revenue to GL accounts and hand payments to QuickBooks Online or other accounting software in balanced batches, each payment once (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
 - **Saved payment methods and autopay** - Members save cards and bank accounts (kept by Stripe or Authorize.Net, never here) and can have invoices charged on their due date. Failed charges are retried on a schedule you set, then the member is emailed and the invoice flagged. The office sees who is on autopay at `/admin/autopay`
 - **Invoice reminders** - Email members before and after the due date on a schedule you set at `/admin/invoice-reminders`, by invoice type, with an editable message and pay-now link. Off by default; `php artisan invoices:send-reminders --dry-run` lists what would go out
 - **Refunds** - Refund all or part of a payment from the invoice page, through Stripe, PayPal or Authorize.Net, or record one made by check. The invoice reopens, linked campaign gifts and tax receipts are reduced, and the audit log records who, how much and why
@@ -649,7 +649,7 @@ Access committee management at `/admin/committees` and board management at `/adm
 - **[Roles and Permissions](ROLES_README.md)** - Developer guide to the role system
 - **[Committees and Boards](COMMITTEES_BOARDS_README.md)** - Committees, boards, meetings, minutes and reports
 - **[Membership Billing](MEMBERSHIP_BILLING_README.md)** and **[Quickstart](MEMBERSHIP_BILLING_QUICKSTART.md)** - Automated dues generation
-- **[GL Batch Export](GL_BATCH_EXPORT_README.md)** - Chart of accounts and accounting exports
+- **[GL Batches](GL_BATCH_EXPORT_README.md)** - Chart of accounts and batches for accounting software
 - **[Fundraising Campaigns](FUNDRAISING_README.md)** - Pledges, gifts, donor letters, appeals, online giving and tax receipts
 - **[High Holy Day Seating](SEATING_README.md)** - Seat maps, seat assignment, member seat sales and renewals
 - **[Banner System](BANNER_SYSTEM_README.md)** - Banners and push notifications

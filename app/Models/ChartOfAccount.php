@@ -13,6 +13,7 @@ class ChartOfAccount extends Model
     protected $fillable = [
         'account_code',
         'account_name',
+        'quickbooks_name',
         'account_type',
         'tax_deductible',
         'description',

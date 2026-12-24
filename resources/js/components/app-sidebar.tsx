@@ -365,6 +365,12 @@ const systemNavItems: NavItem[] = [
         icon: FileSpreadsheet,
     },
     {
+        title: 'GL Batches',
+        href: '/admin/gl-batch',
+        permission: 'finance',
+        icon: FileSpreadsheet,
+    },
+    {
         title: 'Audit Log',
         href: '/admin/audit-log',
         permission: 'audit',
