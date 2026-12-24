@@ -213,6 +213,59 @@ Content-Type: application/json
 
 ---
 
+### Member Directory
+
+Open only while the office has the directory turned on, and only to logins linked to a current member. Everyone else gets `403`.
+
+#### Search the Directory
+
+**Endpoint:** `GET /api/member/directory?search=levi&page=1`
+
+`search` is optional and matches first and last names only. Results are sorted by last name, 30 to a page.
+
+**Response:**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "first_name": "Dana",
+      "last_name": "Levi",
+      "household": ["Sam Levi"],
+      "phone1": "555-0001",
+      "phone2": null,
+      "email": null,
+      "address": ["1 Main Street", "Springfield, NY 10001"]
+    }
+  ],
+  "current_page": 1,
+  "last_page": 1,
+  "total": 1
+}
+```
+
+The response also has Laravel's usual pagination links. A detail the member hides is `null` or `[]`, the same as one that was never filled in.
+
+#### What the Member Shows
+
+**Endpoints:** `GET /api/member/directory/choices` and `PUT /api/member/directory/choices`
+
+**Request Body** (all fields are required):
+```json
+{
+  "listed": true,
+  "household": false,
+  "phone1": true,
+  "phone2": false,
+  "email": true,
+  "address": false
+}
+```
+
+**Response** (both): `{ "choices": { ... }, "chosen": true }`. `chosen` is `false` while the office's defaults still apply. Members under 18 have no entry, so they get `403` here.
+
+---
+
 ### Invoices
 
 #### Get All Invoices

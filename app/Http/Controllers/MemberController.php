@@ -11,6 +11,7 @@ use App\Mail\TemporaryPasswordMail;
 use App\Models\Member;
 use App\Models\ParentModel;
 use App\Models\User;
+use App\Services\MemberDirectory\DirectoryPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -160,6 +161,10 @@ class MemberController extends Controller
             'contributionData' => $contributionData,
             'financialHistory' => $getFinancialHistory->handle($member),
             'relationshipTypes' => \App\Models\MemberRelationship::RELATIONSHIP_TYPES,
+            'directory' => DirectoryPolicy::isEligible($member) ? [
+                'choices' => DirectoryPolicy::choicesFor($member),
+                'chosen' => $member->directory_choices !== null,
+            ] : null,
         ]);
     }
 

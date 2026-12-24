@@ -232,3 +232,16 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - `FundraisingUnsubscribe`'s token code moved to `App\Models\Concerns\EmailOptOut`, which the weekly email shares.
 - Tests: `tests/Feature/ServiceScheduleTest.php` (18), including March 2027 in New York worked out by hand from Hebcal's sunsets. Full suite passes (711 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The page, one-date changes and the printed sheet were checked in a browser, in English and Hebrew, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not verified: a real mail server. Not done: the lobby display (#105; `WeeklySchedule::from()` gives it the data), the weekly email in Spanish or Hebrew, and rules limited to part of the year.
+
+### 2026-12-24 — Member directory with privacy choices (issue #97)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/MemberDirectory` (see its README for the rules). Off until the office opens it; the defaults show a name and nothing else.
+- Migration `2026_12_31_000001_add_member_directory`: `members.directory_choices` (null means the defaults apply) and seven `member_directory_*` settings.
+- Members: `/member/directory`, with their choices on My Information. API: `GET /api/member/directory` and `GET`/`PUT /api/member/directory/choices`. Office: `/admin/member-directory` (Members permission) for the settings and a copy to print, and a card on each member's page. Printing is in the audit log.
+- Entries are built in one place (`MemberDirectory`), where hidden details are blanked before any screen gets them. Search looks at names only.
+- Contacts and anyone known to be under 18 are left out as well as the groups the issue lists. A spouse is named only if both show their household.
+- The printed copy is an HTML page to print or save as PDF, because dompdf can't lay out Hebrew.
+- Spanish and Hebrew strings added; README, `REACT_NATIVE_API.md` and `public/user-docs` (members, member portal) updated.
+- Tests: `tests/Feature/MemberDirectoryTest.php` (15). Full suite passes (726 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The pages were checked in a browser, in English and Hebrew and at phone width, on a migrated copy of the local database (the local database itself is untouched and has this migration and the service schedule one pending).
+- Found but not fixed: the member portal's committee and board pages send the browser every field of each fellow member's record (address, date of birth, phones), though they show only names and emails.

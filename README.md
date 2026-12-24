@@ -71,6 +71,11 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Member Portal** - Members can view their committees/boards, upcoming meetings, and reports
 - **Leadership Dashboard** - Executive overview with metrics, upcoming meetings, term expirations, and monthly reports
 
+### Member Directory
+- Members search for each other by name in the member portal and through `GET /api/member/directory`. Only current members with a login can open it
+- Each member chooses whether to be listed and whether to show their household, phones, email and address. Hidden details never leave the server
+- Off by default. The office opens it, sets the defaults and prints a copy at `/admin/member-directory` (see [app/Services/MemberDirectory/README.md](app/Services/MemberDirectory/README.md))
+
 ### Zmanim, Holidays and Parsha
 - Daily zmanim, candle lighting and havdalah for the synagogue's location, calculated on the server with no outside service
 - Holidays, fasts, Rosh Chodesh, special Shabbatot and the weekly parsha, for Israel or the diaspora

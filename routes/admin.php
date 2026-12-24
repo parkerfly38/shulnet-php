@@ -31,6 +31,7 @@ use App\Http\Controllers\InvoiceReminderController;
 use App\Http\Controllers\LeadershipDashboardController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberDirectoryController;
 use App\Http\Controllers\MembershipBillingController;
 use App\Http\Controllers\MembershipPeriodController;
 use App\Http\Controllers\MembershipTierController;
@@ -89,6 +90,12 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('members/{member}/family-members', [MemberController::class, 'storeFamilyMember'])->name('members.family-members.store');
         Route::post('members/{member}/relationships', [MemberController::class, 'addRelationship'])->name('members.relationships.add');
         Route::delete('members/{member}/relationships', [MemberController::class, 'removeRelationship'])->name('members.relationships.remove');
+
+        // Member directory: settings, a member's choices, and a copy to print
+        Route::get('member-directory', [MemberDirectoryController::class, 'index'])->name('admin.member-directory.index');
+        Route::put('member-directory', [MemberDirectoryController::class, 'update'])->name('admin.member-directory.update');
+        Route::get('member-directory/print', [MemberDirectoryController::class, 'print'])->name('admin.member-directory.print')->middleware('audit:exported,Member directory');
+        Route::put('members/{member}/directory-choices', [MemberDirectoryController::class, 'updateMember'])->name('members.directory-choices');
 
         // Membership Periods (nested under members)
         Route::resource('members.membership-periods', MembershipPeriodController::class)->except(['index', 'show'])->names([

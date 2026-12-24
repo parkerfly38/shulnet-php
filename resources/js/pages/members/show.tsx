@@ -18,6 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MemberChoicesForm, { type DirectoryEntryChoices } from '@/components/member-directory/member-choices-form';
 import { FinancialHistoryCard, type FinancialHistory } from '@/components/members/financial-history-card';
 
 interface ContributionData {
@@ -33,9 +34,11 @@ interface Props {
   contributionData: ContributionData;
   financialHistory: FinancialHistory;
   relationshipTypes: Record<string, string>;
+  /** Null when this member can't be in the directory. */
+  directory: DirectoryEntryChoices | null;
 }
 
-export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes }: Readonly<Props>) {
+export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes, directory }: Readonly<Props>) {
     const { t } = useTranslation();
   const [showAddFamilyMember, setShowAddFamilyMember] = useState(false);
   const [showAddRelationship, setShowAddRelationship] = useState(false);
@@ -983,6 +986,8 @@ export default function MembersShow({ member, contributionData, financialHistory
                 </div>
               </div>
             </div>
+
+            {directory && <MemberChoicesForm directory={directory} url={`/admin/members/${member.id}/directory-choices`} office />}
 
             <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-6">
               <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">

@@ -365,6 +365,8 @@ export default function SettingsIndex({ settings: initialSettings, websitePages 
                     <Link href="/admin/yahrzeit-reminders" className="text-blue-600 hover:underline">{t('Yahrzeit Reminders')}</Link>
                     {' · '}
                     <Link href="/admin/service-schedule" className="text-blue-600 hover:underline">{t('Service Schedule')}</Link>
+                    {' · '}
+                    <Link href="/admin/member-directory" className="text-blue-600 hover:underline">{t('Member Directory')}</Link>
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-6">

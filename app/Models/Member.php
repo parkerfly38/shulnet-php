@@ -73,6 +73,8 @@ class Member extends Model
         'briabatorah' => 'boolean',
         'maftir' => 'boolean',
         'no_invoice_reminders' => 'boolean',
+        // What the member shows in the directory; read and written through DirectoryPolicy
+        'directory_choices' => 'array',
     ];
 
     /**

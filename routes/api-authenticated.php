@@ -15,6 +15,7 @@ use App\Http\Controllers\EventRSVPController;
 use App\Http\Controllers\HtmlPageController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JewishCalendarController;
+use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
@@ -53,6 +54,11 @@ Route::middleware(['auth:sanctum'])->prefix('member')->group(function () {
     Route::get('students', [MemberDashboardController::class, 'apiStudents'])->name('api.member.students');
     Route::get('yahrzeits', [MemberDashboardController::class, 'apiYahrzeits'])->name('api.member.yahrzeits');
     
+    // Member directory, and what this member shows in it
+    Route::get('directory', [DirectoryController::class, 'apiIndex'])->name('api.member.directory');
+    Route::get('directory/choices', [DirectoryController::class, 'apiChoices'])->name('api.member.directory.choices');
+    Route::put('directory/choices', [DirectoryController::class, 'apiUpdateChoices'])->name('api.member.directory.choices.update');
+
     // Banner API routes for members
     Route::get('banners', [BannerController::class, 'apiGetActiveBanners'])->name('api.member.banners');
     Route::post('banners/{banner}/viewed', [BannerController::class, 'apiMarkAsViewed'])->name('api.member.banners.viewed');

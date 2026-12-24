@@ -15,7 +15,7 @@ import { isNavItemActive } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
+import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Contact, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -79,6 +79,11 @@ const memberNavItems: NavItem[] = [
         icon: Car,
     },
     {
+        title: 'Member Directory',
+        href: '/member/directory',
+        icon: Contact,
+    },
+    {
         title: 'My Committees',
         href: '/member/committees',
         icon: Users2,
@@ -108,6 +113,12 @@ const adminNavItems: NavItem[] = [
         href: '/admin/members',
         permission: 'members',
         icon: UserPlus,
+    },
+    {
+        title: 'Member Directory',
+        href: '/admin/member-directory',
+        permission: 'members',
+        icon: Contact,
     },
     {
         title: 'Membership Tiers',
@@ -467,8 +478,10 @@ export function AppSidebar() {
     ]
         .map((section) => ({ ...section, items: visibleItems(section.items, can) }))
         .filter((section) => section.items.length > 0);
+    // The directory shows only while it is open, and only to current members.
+    const memberItems = memberNavItems.filter((item) => item.href !== '/member/directory' || user?.member?.can_view_directory);
     const visibleSections = [
-        ...(showMember ? [{ id: 'member', items: memberNavItems }] : []),
+        ...(showMember ? [{ id: 'member', items: memberItems }] : []),
         ...(showStaff ? staffSections : []),
     ];
     const activeSectionId = visibleSections.find((section) =>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\Member\AutopayController;
+use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\Member\PaymentMethodController;
 use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
@@ -33,6 +34,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('rides', [RideRequestController::class, 'index'])->name('member.rides.index');
         Route::post('rides', [RideRequestController::class, 'store'])->name('member.rides.store');
         Route::post('rides/{rideRequest}/claim', [RideRequestController::class, 'claim'])->name('member.rides.claim');
+
+        // Member directory, and what this member shows in it
+        Route::get('directory', [DirectoryController::class, 'index'])->name('member.directory');
+        Route::put('directory/choices', [DirectoryController::class, 'updateChoices'])->name('member.directory.choices');
 
         // Member Committees and Boards
         Route::get('committees', [MemberCommitteeController::class, 'index'])->name('member.committees.index');

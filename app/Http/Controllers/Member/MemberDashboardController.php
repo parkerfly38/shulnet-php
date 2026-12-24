@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Yahrzeit;
 use App\Services\Autopay\Autopay;
 use App\Services\JewishCalendar\JewishCalendar;
+use App\Services\MemberDirectory\DirectoryPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -313,6 +314,10 @@ class MemberDashboardController extends Controller
                 'date_of_birth' => $member->dob,
                 'anniversary_date' => $member->anniversary_date,
             ],
+            'directory' => DirectoryPolicy::canView($user) && DirectoryPolicy::isEligible($member) ? [
+                'choices' => DirectoryPolicy::choicesFor($member),
+                'chosen' => $member->directory_choices !== null,
+            ] : null,
         ]);
     }
 
