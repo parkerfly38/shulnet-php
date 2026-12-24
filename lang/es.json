@@ -3033,5 +3033,20 @@
     "Void batch": "Anular lote",
     "Void batch :number? Only do this if it is not in your accounting software. Its payments can then go in a new batch.": "¿Anular el lote :number? Hágalo solo si no está en su programa de contabilidad. Sus pagos podrán ir en un lote nuevo.",
     "Voided": "Anulado",
-    "e.g., Donations:Building Fund": "p. ej., Donations:Building Fund"
+    "e.g., Donations:Building Fund": "p. ej., Donations:Building Fund",
+    "A board calendar cannot also be public or members only.": "Un calendario de junta no puede ser también público o solo para miembros.",
+    "A board calendar is visible to current members of that board after they sign in.": "Un calendario de junta es visible para los miembros actuales de esa junta después de iniciar sesión.",
+    "Administrators only": "Solo administradores",
+    "Administrators only:": "Solo administradores:",
+    "Board": "Junta",
+    "Board calendar:": "Calendario de la junta:",
+    "Board calendars": "Calendarios de la junta",
+    "Calendars assigned to this board": "Calendarios asignados a esta junta",
+    "can view this calendar after they sign in.": "pueden ver este calendario después de iniciar sesión.",
+    "Choose one audience: public, members only, a board, or administrators only": "Elija un público: público, solo miembros, una junta o solo administradores",
+    "Current members of": "Los miembros actuales de",
+    "No board": "Sin junta",
+    "Open calendar": "Abrir calendario",
+    "this board": "esta junta",
+    "This calendar is only accessible to administrators and will not be visible to members or the public.": "Este calendario solo es accesible para los administradores y no será visible para los miembros ni para el público."
 }

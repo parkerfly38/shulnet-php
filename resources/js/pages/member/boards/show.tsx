@@ -22,13 +22,22 @@ interface Board {
   members: FellowMember[];
 }
 
+interface BoardCalendar {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  url: string;
+}
+
 interface Props {
   board: Board;
   upcomingMeetings: UpcomingMeeting[];
   reports: RecentReport[];
+  calendars: BoardCalendar[];
 }
 
-export default function BoardShow({ board, upcomingMeetings, reports }: Readonly<Props>) {
+export default function BoardShow({ board, upcomingMeetings, reports, calendars = [] }: Readonly<Props>) {
     const { t } = useTranslation();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -65,6 +74,37 @@ export default function BoardShow({ board, upcomingMeetings, reports }: Readonly
             </div>
           </div>
         </div>
+
+        {calendars.length > 0 && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-5 w-5" />
+                <CardTitle>{t('Board calendars')}</CardTitle>
+              </div>
+              <CardDescription>
+                {t('Calendars assigned to this board')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {calendars.map((calendar) => (
+                  <div key={calendar.id} className="flex items-center justify-between rounded-lg border p-3">
+                    <div>
+                      <p className="font-medium">{calendar.name}</p>
+                      {calendar.description && (
+                        <p className="text-sm text-muted-foreground">{calendar.description}</p>
+                      )}
+                    </div>
+                    <a href={calendar.url}>
+                      <Button variant="outline" size="sm">{t('Open calendar')}</Button>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Upcoming Meetings */}

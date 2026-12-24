@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\Board;
+use App\Services\Calendar\CalendarVisibility;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -46,7 +47,7 @@ class BoardController extends Controller
     /**
      * Display the specified board.
      */
-    public function show(Request $request, Board $board)
+    public function show(Request $request, Board $board, CalendarVisibility $visibility)
     {
         $user = $request->user();
         $member = $user->member;
@@ -84,6 +85,16 @@ class BoardController extends Controller
             ->get()
             ->map->only(['id', 'title', 'report_date', 'content']);
 
+        $calendars = $visibility->calendarsForBoardMember($board, $member)
+            ->map(fn ($calendar) => [
+                'id' => $calendar->id,
+                'name' => $calendar->name,
+                'slug' => $calendar->slug,
+                'description' => $calendar->description,
+                'url' => '/calendar?calendar='.$calendar->slug,
+            ])
+            ->values();
+
         return Inertia::render('member/boards/show', [
             'board' => [
                 ...$board->only(['id', 'name', 'description']),
@@ -91,6 +102,7 @@ class BoardController extends Controller
             ],
             'upcomingMeetings' => $upcomingMeetings,
             'reports' => $reports,
+            'calendars' => $calendars,
         ]);
     }
 }

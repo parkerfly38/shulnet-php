@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Models\Yahrzeit;
 use App\Services\Autopay\Autopay;
+use App\Services\Calendar\CalendarVisibility;
 use App\Services\JewishCalendar\JewishCalendar;
 use App\Services\MemberDirectory\DirectoryPolicy;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ use Dedoc\Scramble\Attributes\Group;
 #[Group(name: 'Member Dashboard API')]
 class MemberDashboardController extends Controller
 {
+    public function __construct(private readonly CalendarVisibility $visibility) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -131,7 +134,8 @@ class MemberDashboardController extends Controller
 
         // Get upcoming events (next 90 days)
         $eventsEndDate = Carbon::today()->addDays(90);
-        $events = Event::where('event_start', '>=', $startDate->toDateString())
+        $events = $this->visibility->eventsVisibleTo($user)
+            ->where('event_start', '>=', $startDate->toDateString())
             ->where('event_start', '<=', $eventsEndDate->toDateString())
             ->orderBy('event_start', 'asc')
             ->limit(10)
@@ -629,10 +633,10 @@ class MemberDashboardController extends Controller
         // Get upcoming events that member can register for (where they haven't RSVP'd)
         $rsvpedEventIds = $member->rsvps()->pluck('event_id')->toArray();
 
-        $availableEvents = Event::with('ticketTypes')
+        $availableEvents = $this->visibility->eventsVisibleTo($user)
+            ->with('ticketTypes')
             ->where('event_start', '>=', $now)
             ->where('registration_required', true)
-            ->where('public', true)
             ->whereNotIn('id', $rsvpedEventIds)
             ->where(function ($query) use ($now) {
                 $query->whereNull('registration_ends')
@@ -706,6 +710,10 @@ class MemberDashboardController extends Controller
         // Validate registration is allowed
         if (! $event->public) {
             return back()->with('error', 'Registration is not available for this event.');
+        }
+
+        if (! $this->visibility->eventsVisibleTo($user)->whereKey($event->id)->exists()) {
+            abort(404);
         }
 
         if ($reason = $event->registrationClosedReason()) {
@@ -1005,7 +1013,8 @@ class MemberDashboardController extends Controller
             });
 
         // Get upcoming events (next 60 days)
-        $events = Event::where('event_start', '>=', $startDate->toDateString())
+        $events = $this->visibility->eventsVisibleTo($user)
+            ->where('event_start', '>=', $startDate->toDateString())
             ->where('event_start', '<=', $endDate->toDateString())
             ->orderBy('event_start', 'asc')
             ->limit(10)

@@ -15,12 +15,15 @@ interface Calendar {
     name: string;
     members_only: boolean;
     public: boolean;
+    board_id: number | null;
+    board?: { id: number; name: string } | null;
     created_at: string;
     updated_at: string;
 }
 
 interface CalendarShowProps {
     calendar: Calendar;
+    audience: string;
     links: { page: string; feed: string; widget: string } | null;
 }
 
@@ -39,7 +42,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
     );
 }
 
-export default function CalendarShow({ calendar, links }: CalendarShowProps) {
+export default function CalendarShow({ calendar, audience, links }: CalendarShowProps) {
     const { t } = useTranslation();
     const breadcrumbs: BreadcrumbItem[] = useMemo(() => [
     {
@@ -92,10 +95,16 @@ export default function CalendarShow({ calendar, links }: CalendarShowProps) {
             );
         }
         
-        if (!calendar.public && !calendar.members_only) {
+        if (calendar.board_id) {
+            badges.push(
+                <Badge key="board" variant="secondary">
+                    {calendar.board?.name ?? t('Board')}
+                </Badge>
+            );
+        } else if (!calendar.public && !calendar.members_only) {
             badges.push(
                 <Badge key="private" variant="outline">
-                    {t('Private')}
+                    {t('Administrators only')}
                 </Badge>
             );
         }
@@ -164,6 +173,7 @@ export default function CalendarShow({ calendar, links }: CalendarShowProps) {
                                 <div className="flex items-center gap-2 mt-1">
                                     {getVisibilityBadges()}
                                 </div>
+                                <p className="text-sm text-gray-600 mt-1">{audience}</p>
                             </div>
 
                             <div>
@@ -278,10 +288,16 @@ export default function CalendarShow({ calendar, links }: CalendarShowProps) {
                                 </div>
                             </div>
 
-                            {!calendar.public && !calendar.members_only && (
+                            {calendar.board_id ? (
                                 <div className="bg-gray-50 p-3 rounded-lg">
                                     <p className="text-sm text-gray-700">
-                                        <strong>{t('Private Calendar:')}</strong> This calendar is only accessible to administrators and will not be visible to members or the public.
+                                        <strong>{t('Board calendar:')}</strong> {t('Current members of')} {calendar.board?.name ?? t('this board')} {t('can view this calendar after they sign in.')}
+                                    </p>
+                                </div>
+                            ) : !calendar.public && !calendar.members_only && (
+                                <div className="bg-gray-50 p-3 rounded-lg">
+                                    <p className="text-sm text-gray-700">
+                                        <strong>{t('Administrators only:')}</strong> {t('This calendar is only accessible to administrators and will not be visible to members or the public.')}
                                     </p>
                                 </div>
                             )}

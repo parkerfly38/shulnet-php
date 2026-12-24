@@ -20,6 +20,7 @@ class CalendarFactory extends Factory
             'name' => $this->faker->words(3, true),
             'members_only' => $this->faker->boolean(20),
             'public' => $this->faker->boolean(80),
+            'board_id' => null,
         ];
     }
 }

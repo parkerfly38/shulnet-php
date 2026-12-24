@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventRSVP;
 use App\Models\EventTicketType;
 use App\Models\Setting;
+use App\Services\Calendar\CalendarVisibility;
 use App\Services\Events\ICalendar;
 use App\Services\PaymentService;
 use App\Services\SettingsService;
@@ -34,20 +35,18 @@ class PublicCalendarController extends Controller
 
     private const MAX_TICKETS = 20;
 
+    public function __construct(private readonly CalendarVisibility $visibility) {}
+
     /** Calendars this visitor may see. */
     private function calendars(Request $request): Builder
     {
-        return $request->user()?->member
-            ? Calendar::query()->visibleToMembers()
-            : Calendar::query()->publiclyVisible();
+        return $this->visibility->calendarsVisibleTo($request->user());
     }
 
     /** Events this visitor may see. */
     private function events(Request $request): Builder
     {
-        return $request->user()?->member
-            ? Event::query()->visibleToMembers()
-            : Event::query()->publiclyVisible();
+        return $this->visibility->eventsVisibleTo($request->user());
     }
 
     public function index(Request $request)
