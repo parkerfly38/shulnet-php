@@ -232,3 +232,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - `FundraisingUnsubscribe`'s token code moved to `App\Models\Concerns\EmailOptOut`, which the weekly email shares.
 - Tests: `tests/Feature/ServiceScheduleTest.php` (18), including March 2027 in New York worked out by hand from Hebcal's sunsets. Full suite passes (711 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The page, one-date changes and the printed sheet were checked in a browser, in English and Hebrew, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not verified: a real mail server. Not done: the lobby display (#105; `WeeklySchedule::from()` gives it the data), the weekly email in Spanish or Hebrew, and rules limited to part of the year.
+
+### 2026-12-24 — Committee and board pages no longer send members' private details
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The member portal's committee and board pages sent the browser every field of each fellow member's record (address, date of birth, phones). `Member\CommitteeController` and `Member\BoardController` now list the fields each page displays: id, name, email, title and term end date. What the pages show is unchanged.
+- The index pages only count members, so they get `members_count` instead of the members. The unused `member` prop (the viewer's whole record) is gone from all four pages.
+- Upcoming meetings on the show pages also carried the Zoom host start link, password and minutes. Meetings and reports are now limited to displayed fields too.
+- Tests: `tests/Feature/Member/CommitteeAndBoardPrivacyTest.php` (6), which fail on any field not listed there. Full suite passes (717 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Not checked in a browser.

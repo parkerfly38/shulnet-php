@@ -8,17 +8,24 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, User, CalendarDays, FileText, Mail, MapPin } from 'lucide-react';
 import type { BoardMember, Meeting, Report } from '@/types';
 
+// Only the fields the controller sends; fellow members' other details stay on the server.
+type FellowMember = Pick<BoardMember, 'id' | 'first_name' | 'last_name' | 'email'> & {
+  pivot: Pick<BoardMember['pivot'], 'title' | 'term_end_date'>;
+};
+type UpcomingMeeting = Pick<Meeting, 'id' | 'title' | 'agenda' | 'meeting_date' | 'meeting_link'>;
+type RecentReport = Pick<Report, 'id' | 'title' | 'report_date' | 'content'>;
+
 interface Board {
   id: number;
   name: string;
   description?: string;
-  members: BoardMember[];
+  members: FellowMember[];
 }
 
 interface Props {
   board: Board;
-  upcomingMeetings: Meeting[];
-  reports: Report[];
+  upcomingMeetings: UpcomingMeeting[];
+  reports: RecentReport[];
 }
 
 export default function BoardShow({ board, upcomingMeetings, reports }: Readonly<Props>) {

@@ -23,10 +23,7 @@ class BoardController extends Controller
         }
 
         $boards = $member->boards()
-            ->with(['members' => function ($query) {
-                $query->orderBy('first_name');
-            }])
-            ->withCount('meetings')
+            ->withCount(['members', 'meetings'])
             ->get()
             ->map(function ($board) {
                 // Get upcoming meetings count
@@ -34,13 +31,15 @@ class BoardController extends Controller
                     ->where('meeting_date', '>=', now())
                     ->count();
                 
-                $board->upcoming_meetings_count = $upcomingMeetingsCount;
-                return $board;
+                return [
+                    ...$board->only(['id', 'name', 'description', 'members_count', 'meetings_count']),
+                    'upcoming_meetings_count' => $upcomingMeetingsCount,
+                    'pivot' => $board->pivot->only(['title', 'term_end_date']),
+                ];
             });
 
         return Inertia::render('member/boards/index', [
             'boards' => $boards,
-            'member' => $member,
         ]);
     }
 
@@ -62,30 +61,36 @@ class BoardController extends Controller
             abort(403, 'You do not have access to this board.');
         }
 
-        // Load relationships
-        $board->load([
-            'members' => function ($query) {
-                $query->orderBy('first_name');
-            },
-        ]);
+        // Fellow members can see this page, so send only what it displays, never whole records.
+        $members = $board->members()
+            ->orderBy('first_name')
+            ->get()
+            ->map(fn ($fellowMember) => [
+                ...$fellowMember->only(['id', 'first_name', 'last_name', 'email']),
+                'pivot' => $fellowMember->pivot->only(['title', 'term_end_date']),
+            ]);
 
         // Get upcoming meetings
         $upcomingMeetings = $board->meetings()
             ->where('meeting_date', '>=', now())
             ->orderBy('meeting_date', 'asc')
-            ->get();
+            ->get()
+            ->map->only(['id', 'title', 'agenda', 'meeting_date', 'meeting_link']);
 
         // Get recent reports
         $reports = $board->reports()
             ->latest()
             ->limit(10)
-            ->get();
+            ->get()
+            ->map->only(['id', 'title', 'report_date', 'content']);
 
         return Inertia::render('member/boards/show', [
-            'board' => $board,
+            'board' => [
+                ...$board->only(['id', 'name', 'description']),
+                'members' => $members,
+            ],
             'upcomingMeetings' => $upcomingMeetings,
             'reports' => $reports,
-            'member' => $member,
         ]);
     }
 }
