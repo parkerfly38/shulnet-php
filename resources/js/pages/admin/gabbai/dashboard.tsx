@@ -141,7 +141,10 @@ export default function GabbaiDashboard() {
             <Head title={t('Gabbai Dashboard')} />
 
             <div className="p-4 space-y-4">
-                <h1 className="text-2xl font-bold">{t('Gabbai Dashboard')}</h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-bold">{t('Gabbai Dashboard')}</h1>
+                    <Link href="/admin/gabbai/history" className="text-blue-600 hover:underline">{t('Honor history')}</Link>
+                </div>
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div className="lg:col-span-2 bg-white dark:bg-black rounded-lg p-6 border">

@@ -1,7 +1,7 @@
 import { useTranslation } from '@/hooks/use-translation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { BreadcrumbItem } from '@/types';
 import { useTorahReadings } from '@/hooks/use-torah-readings';
 import AsyncMemberSelect from '@/components/async-member-select';
@@ -215,7 +215,10 @@ export default function GabbaiHonors() {
             <Head title={t('Assign Torah Honors')} />
 
             <div className="p-4">
-                <h1 className="text-2xl font-bold mb-4">{t('Assign Torah Honors')}</h1>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-bold">{t('Assign Torah Honors')}</h1>
+                    <Link href="/admin/gabbai/history?view=waiting" className="text-blue-600 hover:underline">{t('Who has waited longest?')}</Link>
+                </div>
 
                 <div className="mb-4">
                     <label className="block text-sm font-medium text-gray-700">{t('Date')}</label>

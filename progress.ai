@@ -253,3 +253,13 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - The index pages only count members, so they get `members_count` instead of the members. The unused `member` prop (the viewer's whole record) is gone from all four pages.
 - Upcoming meetings on the show pages also carried the Zoom host start link, password and minutes. Meetings and reports are now limited to displayed fields too.
 - Tests: `tests/Feature/Member/CommitteeAndBoardPrivacyTest.php` (6), which fail on any field not listed there. Full suite passes (717 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Not checked in a browser.
+
+### 2026-12-24 — Honor (kibbudim) history (issue #98)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/HonorHistory` (see its README for the rules) and `/admin/gabbai/history` (Gabbai permission): honors received by member between two dates, and members not honored in a chosen number of months, never honored first. Both filter by kind of honor and member, and export to Excel (recorded in the audit log). No migration.
+- "3", "Aliyah 3" and "Shlishi" count as one kind of honor, since imported records spell them out.
+- Not honored leaves out former members, prospects, contacts, the deceased and anyone known to be under 13, and shows an honor already coming up.
+- Links on the gabbai dashboard and the honors page. Spanish and Hebrew strings added; README and `public/user-docs/gabbai.html` updated.
+- Tests: `tests/Feature/HonorHistoryTest.php` (24). Full suite passes (756 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser, in English and Hebrew and at phone width, on a copy of the local database.
+- Not done: the records say who was assigned an honor, not who came. No filter by gender or by Kohen and Levi.

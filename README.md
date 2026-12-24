@@ -97,6 +97,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 
 ### Ritual Life (Gabbai)
 - **Honors Scheduling** - Assign members to aliyot and other honors by service date, with annual or triennial Torah reading cycle support
+- **Honor History** - Honors each member received over a date range, and members not honored in a chosen number of months (never honored first), by kind of honor, with Excel export, at `/admin/gabbai/history`
 - **Anniversaries and B'nai Mitzvah** - Upcoming wedding anniversaries and B'nai Mitzvah anniversaries for a date range
 - **Aliyah Pledges** - Unpaid aliyah pledges from invoice line items
 

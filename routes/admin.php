@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\GabbaiController;
+use App\Http\Controllers\Admin\HonorHistoryController;
 use App\Http\Controllers\Admin\RoleReportController;
 use App\Http\Controllers\AutopayController;
 use App\Http\Controllers\BannerController;
@@ -579,5 +580,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('gabbai/anniversaries', fn() => Inertia::render('admin/gabbai/anniversaries'))->name('admin.gabbai.anniversaries');
         Route::get('gabbai/honors', fn() => Inertia::render('admin/gabbai/honors'))->name('admin.gabbai.honors');
         Route::get('gabbai/honors/letters', [GabbaiController::class, 'printLetters'])->name('admin.gabbai.honors.letters');
+        Route::get('gabbai/history', [HonorHistoryController::class, 'index'])->name('admin.gabbai.history');
+        Route::get('gabbai/history/export', [HonorHistoryController::class, 'export'])->name('admin.gabbai.history.export')->middleware('audit:exported,Honor history export');
     });
 });
