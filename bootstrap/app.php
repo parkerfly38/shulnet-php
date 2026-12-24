@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Mail apps' one-click unsubscribe posts here without a session; the encrypted token is the proof.
             'fundraising/unsubscribe/*',
             'campaigns/unsubscribe/*',
+            'service-schedule/unsubscribe/*',
             // Payment processors post here; the request signature is the proof.
             'webhooks/*',
         ]);

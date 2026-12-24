@@ -9,6 +9,7 @@ use App\Http\Controllers\PublicCalendarController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\ScheduleUnsubscribeController;
 use Illuminate\Support\Facades\Route;
 
 // Home page: the website home page chosen in Settings, or the welcome screen
@@ -63,4 +64,11 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('fundraising/unsubscribe/{token}', [UnsubscribeController::class, 'show'])->name('fundraising.unsubscribe');
     Route::post('fundraising/unsubscribe/{token}', [UnsubscribeController::class, 'unsubscribe'])->name('fundraising.unsubscribe.store');
     Route::post('fundraising/unsubscribe/{token}/resubscribe', [UnsubscribeController::class, 'resubscribe'])->name('fundraising.unsubscribe.resubscribe');
+});
+
+// Unsubscribe link in weekly service schedule emails (the token is the encrypted address; exempt from CSRF in bootstrap/app.php)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('service-schedule/unsubscribe/{token}', [ScheduleUnsubscribeController::class, 'show'])->name('service-schedule.unsubscribe');
+    Route::post('service-schedule/unsubscribe/{token}', [ScheduleUnsubscribeController::class, 'unsubscribe'])->name('service-schedule.unsubscribe.store');
+    Route::post('service-schedule/unsubscribe/{token}/resubscribe', [ScheduleUnsubscribeController::class, 'resubscribe'])->name('service-schedule.unsubscribe.resubscribe');
 });

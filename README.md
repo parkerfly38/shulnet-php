@@ -77,6 +77,11 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Shown on the admin and member dashboards, in an embeddable website widget at `/calendar/zmanim`, and at `GET /api/public/jewish-calendar` for the mobile app
 - Enter the latitude and longitude under Settings → Jewish Calendar Settings (see [app/Services/JewishCalendar/README.md](app/Services/JewishCalendar/README.md))
 
+### Service Schedule
+- Service times from rules at `/admin/service-schedule`: a fixed time or minutes before or after a zman, with rounding, by kind of day (weekday, Shabbat, eve, Yom Tov, Chol HaMoed, Rosh Chodesh, fast day, Chanukah and Purim)
+- Put on a calendar three months ahead, so they also appear on the public calendar and in iCal feeds. Dates changed or cancelled by hand are kept
+- Weekly schedule by email, on the day and hour you choose, and as a printable sheet. The email is off by default (see [app/Services/WorshipSchedule/README.md](app/Services/WorshipSchedule/README.md))
+
 ### Yahrzeit Tracking
 - Hebrew calendar integration
 - Yahrzeit date management
@@ -734,6 +739,8 @@ Recurring tasks are defined in `routes/console.php` and run by Laravel's schedul
 | `banners:send-push-notifications` | Every 15 minutes | Sends push notifications for pending banners |
 | `membership:generate-dues` | Daily at 01:00 | Generates membership dues invoices based on billing settings (anniversary or fixed date) |
 | `yahrzeits:send-reminders` | Daily at 13:00 | Reminds mourners of upcoming yahrzeits, if turned on |
+| `services:generate` | Daily at 09:00 | Puts service times on the calendar, three months ahead |
+| `services:email-schedule` | Hourly | Emails members the weekly service schedule at the chosen day and hour, if turned on |
 | `ai:prune-conversations --days=30` | Daily at 02:00 | Deletes admin assistant conversations inactive for more than 30 days |
 
 Times use the application timezone (`APP_TIMEZONE`).

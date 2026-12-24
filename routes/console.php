@@ -63,3 +63,14 @@ Schedule::command('yahrzeits:send-reminders')
 Schedule::command('statements:send')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Service times: after midnight in the Americas, so each day's run adds one more day.
+Schedule::command('services:generate')
+    ->daily()
+    ->at('09:00')
+    ->withoutOverlapping();
+
+// Weekly service schedule: hourly, since the office picks the day and hour in its own time zone.
+Schedule::command('services:email-schedule')
+    ->hourly()
+    ->withoutOverlapping();

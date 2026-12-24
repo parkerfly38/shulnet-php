@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import EventForm, { CalendarOption, EventFormValues, initialEventValues } from '@/components/events/event-form';
 import { useTranslation } from '@/hooks/use-translation';
@@ -12,6 +12,7 @@ type EditableEvent = Partial<Omit<EventFormValues, 'maxrsvp' | 'max_guests'>> & 
     maxrsvp: number | null;
     max_guests: number | null;
     is_exception: boolean;
+    from_service_schedule: boolean;
     series: (RecurrenceRule & { occurrences: number }) | null;
 };
 
@@ -39,6 +40,15 @@ export default function EventEdit({ event, calendars }: EventEditProps) {
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('Edit Event')}</h1>
                     <p className="text-gray-600 dark:text-gray-400">{t('Update event details')}</p>
                 </div>
+
+                {event.from_service_schedule && (
+                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                        {t('This time comes from the service schedule. Saving a change here affects only this date, and the schedule will leave it as you set it.')}{' '}
+                        <Link href="/admin/service-schedule" className="underline">
+                            {t('Service Schedule')}
+                        </Link>
+                    </p>
+                )}
 
                 <EventForm
                     calendars={calendars}

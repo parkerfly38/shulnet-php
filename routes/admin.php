@@ -43,6 +43,7 @@ use App\Http\Controllers\SchoolTuitionTierController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seating\SeatingChartController;
 use App\Http\Controllers\Seating\SeatingSeasonController;
+use App\Http\Controllers\ServiceScheduleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StatementController;
 use App\Http\Controllers\UserController;
@@ -335,6 +336,18 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             'update' => 'calendars.update',
             'destroy' => 'calendars.destroy',
         ]);
+        // Service times from rules, and the weekly schedule email
+        Route::prefix('service-schedule')->name('admin.service-schedule.')->group(function () {
+            Route::get('/', [ServiceScheduleController::class, 'index'])->name('index');
+            Route::get('print', [ServiceScheduleController::class, 'print'])->name('print');
+            Route::put('settings', [ServiceScheduleController::class, 'updateSettings'])->name('settings');
+            Route::post('generate', [ServiceScheduleController::class, 'generate'])->name('generate');
+            Route::post('services', [ServiceScheduleController::class, 'store'])->name('services.store');
+            Route::put('services/{service}', [ServiceScheduleController::class, 'update'])->name('services.update');
+            Route::delete('services/{service}', [ServiceScheduleController::class, 'destroy'])->name('services.destroy');
+            Route::post('services/{service}/cancel', [ServiceScheduleController::class, 'cancel'])->name('services.cancel');
+            Route::post('services/{service}/reset', [ServiceScheduleController::class, 'reset'])->name('services.reset');
+        });
         Route::get('events/{event}/export-rsvps', [EventController::class, 'exportRsvps'])->name('events.export-rsvps')->middleware('audit:exported,Event RSVP export');
         Route::resource('events', EventController::class)->names([
             'index' => 'events.index',

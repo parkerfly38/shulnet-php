@@ -43,6 +43,8 @@ class Event extends Model
         'series_id',
         'original_start',
         'is_exception',
+        'worship_service_id',
+        'service_date',
         'zoom_meeting_id',
         'zoom_join_url',
         'zoom_start_url',
@@ -56,6 +58,13 @@ class Event extends Model
         'is_exception' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        // Service times made by the schedule remember what the office changes by hand.
+        static::updating(fn (Event $event) => $event->worship_service_id ? WorshipService::eventChanged($event) : null);
+        static::deleted(fn (Event $event) => $event->worship_service_id ? WorshipService::eventDeleted($event) : null);
+    }
+
     public function calendar(): BelongsTo
     {
         return $this->belongsTo(Calendar::class);
@@ -64,6 +73,12 @@ class Event extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(EventSeries::class, 'series_id');
+    }
+
+    /** The regular service this is one date of, when the service schedule made it. */
+    public function worshipService(): BelongsTo
+    {
+        return $this->belongsTo(WorshipService::class);
     }
 
     /** Events anyone may see without logging in: listed, not members-only, on a public calendar. */

@@ -221,3 +221,14 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Not recoverable: details typed into these forms before this fix were never stored.
 - Parent forms and the parent page now have a phone field.
 - Breaking for API clients: updating a student (`/api/admin/students/{id}` and `/api/school/students/{id}`) must include `parent_ids`. Leaving it out used to unlink every parent; now it is a 422. `[]` still means no parents. `MOBILE_SCHOOL_API.md` updated; the mobile app doesn't update students.
+
+### 2026-12-24 — Rule-based service schedule and weekly email (issue #94)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/WorshipSchedule` (see its README for the rules), `services:generate` (daily at 09:00) and `services:email-schedule` (hourly; sends at the day and hour the office picks). The email is off until the office turns it on.
+- Migration `2026_12_30_000001_add_service_schedule`: `worship_services`, `schedule_emails`, `schedule_unsubscribes`, `event.worship_service_id` and `event.service_date`, and six `service_schedule_*` settings.
+- Service times are ordinary events on one calendar. A date edited or deleted anywhere is remembered by service and date, so rebuilding keeps it.
+- UI: `/admin/service-schedule` (Events permission) with the week, rules, settings and a printable sheet. Spanish and Hebrew strings added; README and `public/user-docs/calendars.html` updated.
+- `FundraisingUnsubscribe`'s token code moved to `App\Models\Concerns\EmailOptOut`, which the weekly email shares.
+- Tests: `tests/Feature/ServiceScheduleTest.php` (18), including March 2027 in New York worked out by hand from Hebcal's sunsets. Full suite passes (711 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The page, one-date changes and the printed sheet were checked in a browser, in English and Hebrew, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: the lobby display (#105; `WeeklySchedule::from()` gives it the data), the weekly email in Spanish or Hebrew, and rules limited to part of the year.

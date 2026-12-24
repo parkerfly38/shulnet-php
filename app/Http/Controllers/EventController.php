@@ -212,6 +212,7 @@ class EventController extends Controller
             'allow_guests' => (bool) $event->allow_guests,
             'max_guests' => $event->max_guests,
             'is_exception' => (bool) $event->is_exception,
+            'from_service_schedule' => $event->worship_service_id !== null,
             'series' => $series ? $series->toRule() + ['occurrences' => $series->events()->count()] : null,
         ];
     }
