@@ -59,6 +59,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Pledges billed to members' invoices in installments, plus gifts from members and non-member donors
 - Thank-you letters, pledge reminders and appeals by email or print
 - Public giving page with online card and bank account payments, a donor wall and an embeddable progress thermometer
+- Purim baskets at `/admin/purim-baskets`: members send shalach manot to chosen members or everyone, returned baskets are matched, each sender gets one invoice, and labels and cards list every sender
 - Year-end tax receipts across all campaigns, lapsed-donor lists, year-over-year comparison and pledge aging (see [FUNDRAISING_README.md](FUNDRAISING_README.md))
 
 ### Committee and Board Management
@@ -422,6 +423,7 @@ app/
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
+│   ├── PurimBaskets/             # Purim basket orders, matching, invoices, labels and cards
 │   ├── SignUps/                  # Sign-up sheets: slots, invoices and reminders
 │   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
 │   ├── FirebaseService.php

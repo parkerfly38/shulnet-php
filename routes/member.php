@@ -6,6 +6,7 @@ use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\Member\PaymentMethodController;
 use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
+use App\Http\Controllers\Member\PurimBasketController as MemberPurimBasketController;
 use App\Http\Controllers\Member\RideRequestController;
 use App\Http\Controllers\Member\StatementController as MemberStatementController;
 use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
@@ -60,6 +61,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('sign-ups/{form}', [MemberSignUpController::class, 'show'])->whereNumber('form')->name('member.sign-ups.show');
         Route::post('sign-ups/{form}', [MemberSignUpController::class, 'store'])->whereNumber('form')->name('member.sign-ups.store');
         Route::delete('sign-ups/claims/{claim}', [MemberSignUpController::class, 'destroy'])->whereNumber('claim')->name('member.sign-ups.destroy');
+
+        // Purim baskets (shalach manot)
+        Route::get('purim-baskets', [MemberPurimBasketController::class, 'index'])->name('member.purim-baskets.index');
+        Route::get('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'show'])->name('member.purim-baskets.show');
+        Route::post('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'store'])->name('member.purim-baskets.store');
+        Route::delete('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'destroy'])->name('member.purim-baskets.destroy');
 
         // Fundraising pledges
         Route::get('pledges', [MemberPledgeController::class, 'index'])->name('member.pledges');

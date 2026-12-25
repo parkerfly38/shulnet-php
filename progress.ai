@@ -327,3 +327,17 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Migration `2026_12_31_000002_add_board_id_to_calendars_table` adds nullable `calendars.board_id` with `nullOnDelete`. Audience rules live in `app/Services/Calendar/CalendarVisibility`.
 - Manual QA first failed: mixed board+public save was silently converted, and `/member/dashboard` listed board and staff events. Both were fixed. Retest passed. Private-feed contents were accepted as unverified by the tester; automated tests and a direct `.ics` read covered them.
 - Tests: `BoardCalendarTest` (18), `MemberDashboardTest`, `PublicCalendarTest`. `npm run lint` and `npm run build` pass.
+
+### 2026-12-25 — Purim basket campaigns (issue #101)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/PurimBaskets` (see its README for the rules). Office: `/admin/purim-baskets` (Fundraising permission). Members: `/member/purim-baskets`.
+- Members send to people they choose or to everyone, and can ask to send one back to anyone who sends to them. The optional price for everyone is also the most any order costs.
+- Nothing is invoiced until the office closes the campaign. Closing matches returned baskets and makes one invoice per sender on the campaign's GL account. Late orders are invoiced at once. Reopening cancels the invoices, and is refused once anyone has paid.
+- Labels (Avery 5163) and cards (four to a Letter sheet) are PDFs that list every sender; long lists carry on to another label or card. Text is drawn in place with dompdf's canvas, and `VisualText` puts Hebrew in drawing order.
+- Members who chose not to be in the directory aren't named to other members. "Send to everyone" still reaches them.
+- Migration `2027_01_04_000001_add_purim_baskets`: `basket_campaigns`, `basket_orders`, `basket_gifts`. Invoice reminders have a new kind, Purim baskets, on by default like the rest.
+- Spanish and Hebrew strings added; README and `public/user-docs` (fundraising, member portal) updated.
+- Tests: `tests/Feature/PurimBasketsTest.php` (22; the one that reads the PDFs' text needs `pdftotext` and is skipped without it). Full suite passes on SQLite (901 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL and SQL Server, and printing on real label stock.
+- Not done: couples count as two recipients unless the office leaves one out, senders aren't emailed their invoice, and the mobile API has no basket orders.
