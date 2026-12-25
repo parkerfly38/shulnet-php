@@ -303,3 +303,19 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/TextMessagesTest.php` (51). Full suite passes on SQLite and MySQL 8.4.6 (840 tests each), and the migration was run up, down and up on both, on MySQL with data in the tables. The MySQL run found one test that assumed a message ID, fixed; no feature code changed. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser on a migrated copy of the local database, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: a real Twilio account (its answers are faked in the tests, and nothing was sent), and SQL Server.
 - Not done: replies other than STOP and START aren't shown, the mobile API has no consent setting, and the wording of reminder texts can't be edited.
+
+### 2026-12-24 — Sign-up sheets (issue #102)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Built on Custom Forms, as the user asked, not as a separate feature. A form can be a sign-up sheet with dated slots, for meal trains, kiddush sponsorships and learning. Module `app/Services/SignUps` (see its README for the rules).
+- Office: the form pages (Forms permission) make a sheet, show who took each slot, fill a slot for a member and free it. Members: `/member/sign-ups`, to take slots, pay now or later, and cancel.
+- One person per slot, enforced by a unique column. Paid slots make one invoice with a line per slot on the sheet's GL account, which is required once a slot has a price.
+- `signups:send-reminders` (daily at 13:00) emails members the number of days before that each sheet asks for.
+- A note with a care alert has "Start a meal train". Members never see the alert or who took a slot, and staff see only alerts they have access to.
+- Invoice reminders have a new kind, Sign-up sheets, on by default like the rest.
+- Migration `2027_01_03_000001_add_sign_up_sheets`: `form_slots`, `form_slot_claims`, four columns on `forms`, `form_submissions.member_id`.
+- Shared code changed: form answers are checked by `AnswerRules`, so options containing commas now work; the form page no longer loads every submission.
+- Spanish and Hebrew strings added; README and `public/user-docs` updated.
+- Tests: `tests/Feature/SignUpSheetsTest.php` (21). Full suite passes on SQLite and MySQL 8.4.6 (861 tests each). On MySQL the migration was also run up, down and up with data in the tables, and 12 processes racing for each of 10 paid slots left one claim and one invoice per slot. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, the member's sheet also in Hebrew at phone width (the local database also has this migration applied, with no test data in it).
+- Not verified: SQL Server, a real online payment, and a real reminder email.
+- Not done: reminders by text, and sign-ups in the mobile API. Found: `/admin/forms/{form}/preview` has no page file, from before this change; nothing links to it.

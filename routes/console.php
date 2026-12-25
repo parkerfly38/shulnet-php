@@ -79,3 +79,9 @@ Schedule::command('services:generate')
 Schedule::command('services:email-schedule')
     ->hourly()
     ->withoutOverlapping();
+
+// Sign-up sheet reminders to members who took a slot.
+Schedule::command('signups:send-reminders')
+    ->daily()
+    ->at('13:00')
+    ->withoutOverlapping();

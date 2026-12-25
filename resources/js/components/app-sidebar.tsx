@@ -74,6 +74,11 @@ const memberNavItems: NavItem[] = [
         icon: Armchair,
     },
     {
+        title: 'Sign-ups',
+        href: '/member/sign-ups',
+        icon: ClipboardList,
+    },
+    {
         title: 'Ride Sharing',
         href: '/member/rides',
         icon: Car,

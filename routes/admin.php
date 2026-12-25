@@ -18,6 +18,7 @@ use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventTicketTypeController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\FormSlotController;
 use App\Http\Controllers\Fundraising\CampaignController as FundraisingCampaignController;
 use App\Http\Controllers\Fundraising\OutreachController as FundraisingOutreachController;
 use App\Http\Controllers\Fundraising\PledgeGiftController;
@@ -293,6 +294,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         ]);
         Route::get('forms/{form}/preview', [FormController::class, 'preview'])->name('admin.forms.preview');
         Route::get('forms/{form}/submissions', [FormController::class, 'submissions'])->name('admin.forms.submissions');
+
+        // Sign-up sheets: the office signing a member up, or freeing a slot
+        Route::post('forms/{form}/slots/{slot}/claim', [FormSlotController::class, 'claim'])->scopeBindings()->name('admin.forms.slots.claim');
+        Route::delete('forms/{form}/slots/{slot}/claim', [FormSlotController::class, 'release'])->scopeBindings()->name('admin.forms.slots.release');
     });
 
     Route::middleware('permission:content')->group(function () {

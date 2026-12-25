@@ -176,6 +176,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 
 ### Forms and PDF Templates
 - **Forms** - Build forms, preview them, accept public submissions and review responses
+- **Sign-up sheets** - Forms with dated slots that members take in the member portal, for meal trains, kiddush sponsorships and learning, with optional prices, reminder emails and a link to member care alerts
 - **PDF Templates** - HTML templates with merge fields for generating letters and documents as PDFs
 
 ### Integrations and APIs
@@ -421,6 +422,7 @@ app/
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
+│   ├── SignUps/                  # Sign-up sheets: slots, invoices and reminders
 │   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
@@ -757,6 +759,7 @@ Recurring tasks are defined in `routes/console.php` and run by Laravel's schedul
 | `banners:send-push-notifications` | Every 15 minutes | Sends push notifications for pending banners |
 | `membership:generate-dues` | Daily at 01:00 | Generates membership dues invoices based on billing settings (anniversary or fixed date) |
 | `yahrzeits:send-reminders` | Daily at 13:00 | Reminds mourners of upcoming yahrzeits, if turned on |
+| `signups:send-reminders` | Daily at 13:00 | Emails members about the sign-up sheet slots they took, on the days each sheet asks for |
 | `sms:send` | Every minute | Sends waiting text messages, outside quiet hours |
 | `services:generate` | Daily at 09:00 | Puts service times on the calendar, three months ahead |
 | `services:email-schedule` | Hourly | Emails members the weekly service schedule at the chosen day and hour, if turned on |
