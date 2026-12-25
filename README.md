@@ -149,7 +149,8 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **HTML Page Management** - Create and publish web pages with rich text editor
 - **Template System** - Reusable templates with headers, footers, and custom CSS
 - **Asset Library** - Upload and manage images and files with metadata
-- **Multi-Storage Support** - Local, S3, CloudFlare R2, or Azure Blob storage
+- **Photo Albums** - Public or members-only albums at `/photo-albums`, with bulk upload, thumbnails and code to put an album on a page (see `app/Services/PhotoAlbums/README.md`)
+- **Multi-Storage Support** - Local, Amazon S3 or CloudFlare R2
 - **SEO Optimization** - Meta descriptions, keywords, and custom slugs
 - **Publishing Workflow** - Draft and published states with scheduling
 - **Navigation Management** - Control which pages appear in site navigation
@@ -423,6 +424,8 @@ app/
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
+│   ├── AssetLibrary/             # Where asset library files are stored: this server, S3 or R2
+│   ├── PhotoAlbums/              # Photo albums, thumbnails and who can see them
 │   ├── PurimBaskets/             # Purim basket orders, matching, invoices, labels and cards
 │   ├── SignUps/                  # Sign-up sheets: slots, invoices and reminders
 │   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
@@ -581,7 +584,6 @@ The HTML Publisher provides a complete content management system for creating an
   - Local storage (default)
   - Amazon S3
   - CloudFlare R2
-  - Azure Blob Storage
 - Asset metadata tracking (file size, MIME type, dimensions)
 - Copy-to-clipboard for easy insertion into pages
 
@@ -795,25 +797,24 @@ php artisan ai:prune-conversations --days=14       # Prune with a different rete
 Configure asset storage for the HTML Publisher in `.env`:
 
 ```env
-# Local Storage (default)
-FILESYSTEM_DISK=public
-
-# Amazon S3
+# Amazon S3. Local storage needs no settings here.
 AWS_ACCESS_KEY_ID=your-key-id
 AWS_SECRET_ACCESS_KEY=your-secret-key
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=your-bucket-name
+AWS_URL=https://cdn.example.org   # optional: a CDN in front of the bucket
 
-# CloudFlare R2
-# Use S3-compatible configuration with R2 endpoint
-
-# Azure Blob Storage
-AZURE_STORAGE_NAME=your-storage-account
-AZURE_STORAGE_KEY=your-storage-key
-AZURE_STORAGE_CONTAINER=your-container-name
+# CloudFlare R2 uses the same settings, with an R2 API token's keys and:
+AWS_DEFAULT_REGION=auto
+AWS_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+AWS_URL=https://photos.example.org   # the bucket's public address
 ```
 
-Set the active storage provider in Settings (`/admin/settings`) under "Asset Storage Provider".
+Choose the provider in Settings (`/admin/settings`) under "Image & File Storage". It applies to new files; existing ones stay where they are. If CloudFlare R2 is chosen with no bucket set, or Azure is chosen (not supported yet), files stay on this server.
+
+In the bucket, let the public read `html-assets/*` only. **Keep `members-only/*` private**: it holds the photos in members-only albums, which ShulNET sends to members itself. An R2 bucket's public address opens everything in it, so add a rule in CloudFlare that blocks `/members-only/`.
+
+Photo uploads need PHP's `gd` extension with JPEG and WebP support. The server's upload limit (`upload_max_filesize`, `post_max_size` and, for nginx, `client_max_body_size`) caps the size of each photo, up to 20 MB.
 
 ## Testing
 

@@ -39,6 +39,7 @@ use App\Http\Controllers\MembershipPeriodController;
 use App\Http\Controllers\MembershipTierController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PdfTemplateController;
+use App\Http\Controllers\PhotoAlbumController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsController;
@@ -326,6 +327,23 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('html-pages/{htmlPage}/preview', [HtmlPageController::class, 'preview'])->name('html-pages.preview');
         Route::resource('html-assets', HtmlAssetController::class)->only(['index', 'store', 'update', 'destroy'])->names('html-assets');
         Route::resource('html-templates', HtmlTemplateController::class)->names('html-templates');
+
+        // Photo albums, kept in the asset library
+        Route::prefix('photo-albums')->name('admin.photo-albums.')->group(function () {
+            Route::get('/', [PhotoAlbumController::class, 'index'])->name('index');
+            Route::get('create', [PhotoAlbumController::class, 'create'])->name('create');
+            Route::post('/', [PhotoAlbumController::class, 'store'])->name('store');
+            Route::get('{album}', [PhotoAlbumController::class, 'show'])->name('show');
+            Route::get('{album}/edit', [PhotoAlbumController::class, 'edit'])->name('edit');
+            Route::put('{album}', [PhotoAlbumController::class, 'update'])->name('update');
+            Route::delete('{album}', [PhotoAlbumController::class, 'destroy'])->name('destroy');
+            Route::post('{album}/move-files', [PhotoAlbumController::class, 'moveFiles'])->name('move-files');
+            Route::put('{album}/order', [PhotoAlbumController::class, 'reorder'])->name('order');
+            Route::post('{album}/library', [PhotoAlbumController::class, 'addFromLibrary'])->name('library');
+            Route::post('{album}/photos', [PhotoAlbumController::class, 'upload'])->name('photos.store');
+            Route::put('{album}/photos/{photo}', [PhotoAlbumController::class, 'updatePhoto'])->scopeBindings()->name('photos.update');
+            Route::delete('{album}/photos/{photo}', [PhotoAlbumController::class, 'destroyPhoto'])->scopeBindings()->name('photos.destroy');
+        });
     });
 
     Route::middleware('permission:yahrzeits')->group(function () {

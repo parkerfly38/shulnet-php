@@ -8,6 +8,7 @@ use App\Http\Controllers\JewishCalendarController;
 use App\Http\Controllers\PublicCalendarController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
+use App\Http\Controllers\PublicPhotoAlbumController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ScheduleUnsubscribeController;
 use App\Http\Controllers\TwilioWebhookController;
@@ -65,6 +66,14 @@ Route::prefix('calendar')->name('public-calendar.')->group(function () {
     Route::get('events/{event}', [PublicCalendarController::class, 'show'])->whereNumber('event')->name('event');
     Route::get('events/{event}/ics', [PublicCalendarController::class, 'eventIcs'])->whereNumber('event')->name('event-ics');
     Route::post('events/{event}/register', [PublicCalendarController::class, 'register'])->whereNumber('event')->middleware('throttle:10,1')->name('register');
+});
+
+// Photo albums, the embeddable album, and members-only photo files (App\Services\PhotoAlbums checks who can see each).
+Route::prefix('photo-albums')->name('photo-albums.')->group(function () {
+    Route::get('/', [PublicPhotoAlbumController::class, 'index'])->name('index');
+    Route::get('files/{photo}/{size}', [PublicPhotoAlbumController::class, 'file'])->whereNumber('photo')->whereIn('size', ['thumb', 'full'])->name('file');
+    Route::get('{slug}', [PublicPhotoAlbumController::class, 'show'])->name('show');
+    Route::get('{slug}/widget', [PublicPhotoAlbumController::class, 'widget'])->name('widget');
 });
 
 // Unsubscribe link in fundraising appeal emails (the token is the encrypted address; exempt from CSRF in bootstrap/app.php)

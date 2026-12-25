@@ -15,7 +15,7 @@ import { isNavItemActive } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Contact, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap, MessageSquare, Gift } from 'lucide-react';
+import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Contact, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap, MessageSquare, Gift, Images } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -92,6 +92,11 @@ const memberNavItems: NavItem[] = [
         title: 'Member Directory',
         href: '/member/directory',
         icon: Contact,
+    },
+    {
+        title: 'Photo Albums',
+        href: '/photo-albums',
+        icon: Images,
     },
     {
         title: 'My Committees',
@@ -455,6 +460,12 @@ const contentNavItems: NavItem[] = [
         href: '/admin/html-assets',
         permission: 'content',
         icon: Image,
+    },
+    {
+        title: 'Photo Albums',
+        href: '/admin/photo-albums',
+        permission: 'content',
+        icon: Images,
     },
 ];
 

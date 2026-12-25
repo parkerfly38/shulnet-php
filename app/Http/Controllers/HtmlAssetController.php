@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PhotoException;
 use App\Models\HtmlAsset;
-use App\Models\Setting;
+use App\Services\AssetLibrary\AssetStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class HtmlAssetController extends Controller
 {
+    public function __construct(private readonly AssetStorage $storage) {}
+
     public function index()
     {
-        $assets = HtmlAsset::orderBy('created_at', 'desc')->get();
+        // Photos in albums are managed on the album's page.
+        $assets = HtmlAsset::whereDoesntHave('albumPhoto')->orderBy('created_at', 'desc')->get();
 
         return Inertia::render('html-publisher/assets/index', [
             'assets' => $assets,
@@ -27,40 +30,12 @@ class HtmlAssetController extends Controller
         ]);
 
         $file = $request->file('file');
-        $provider = Setting::get('asset_storage_provider', 'local');
-        
-        // Generate unique filename
         $filename = time() . '_' . $file->getClientOriginalName();
-        
-        // Store based on provider
-        switch ($provider) {
-            case 'local':
-                $path = $file->store('html-assets', 'public');
-                $url = Storage::disk('public')->url($path);
-                break;
-                
-            case 's3':
-                $path = $file->store('html-assets', 's3');
-                $url = Storage::disk('s3')->url($path);
-                break;
-                
-            case 'cloudflare':
-                // Store locally first, then can sync to CloudFlare R2
-                $path = $file->store('html-assets', 'public');
-                $url = Storage::disk('public')->url($path);
-                // TODO: Implement CloudFlare R2 upload
-                break;
-                
-            case 'azure':
-                // Store locally first, then can sync to Azure
-                $path = $file->store('html-assets', 'public');
-                $url = Storage::disk('public')->url($path);
-                // TODO: Implement Azure Blob upload
-                break;
-                
-            default:
-                $path = $file->store('html-assets', 'public');
-                $url = Storage::disk('public')->url($path);
+
+        try {
+            $stored = $this->storage->put($file->get(), $file->hashName());
+        } catch (PhotoException $e) {
+            return back()->withErrors(['file' => $e->getMessage()]);
         }
 
         // Get image dimensions if it's an image
@@ -81,9 +56,7 @@ class HtmlAssetController extends Controller
         $asset = HtmlAsset::create([
             'name' => $file->getClientOriginalName(),
             'filename' => $filename,
-            'path' => $path,
-            'url' => $url,
-            'storage_provider' => $provider,
+            ...$stored,
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'width' => $width,
@@ -108,17 +81,7 @@ class HtmlAssetController extends Controller
 
     public function destroy(HtmlAsset $htmlAsset)
     {
-        // Delete file from storage
-        if ($htmlAsset->storage_provider === 'local' || $htmlAsset->storage_provider === 'cloudflare' || $htmlAsset->storage_provider === 'azure') {
-            if (Storage::disk('public')->exists($htmlAsset->path)) {
-                Storage::disk('public')->delete($htmlAsset->path);
-            }
-        } elseif ($htmlAsset->storage_provider === 's3') {
-            if (Storage::disk('s3')->exists($htmlAsset->path)) {
-                Storage::disk('s3')->delete($htmlAsset->path);
-            }
-        }
-
+        $this->storage->delete($htmlAsset);
         $htmlAsset->delete();
 
         return back()->with('success', 'Asset deleted successfully.');

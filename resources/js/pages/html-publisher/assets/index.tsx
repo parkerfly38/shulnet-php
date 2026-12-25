@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -40,7 +41,9 @@ export default function HtmlAssetsIndex({ assets }: Readonly<Props>) {
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
-  const { data, setData, post, processing, reset } = useForm({
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const { data, setData, processing, reset } = useForm({
     file: null as File | null,
     alt_text: '',
   });
@@ -64,6 +67,8 @@ export default function HtmlAssetsIndex({ assets }: Readonly<Props>) {
 
     router.post('/admin/html-assets', formData, {
       forceFormData: true,
+      onStart: () => setUploadError(null),
+      onError: (errors) => setUploadError(Object.values(errors)[0] ?? null),
       onSuccess: () => {
         setShowUploadDialog(false);
         reset();
@@ -185,6 +190,7 @@ export default function HtmlAssetsIndex({ assets }: Readonly<Props>) {
                 required
               />
               <p className="text-xs text-gray-500 mt-1">{t('Maximum size: 10MB')}</p>
+              <InputError message={uploadError ?? undefined} />
             </div>
 
             <div>

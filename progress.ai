@@ -341,3 +341,18 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/PurimBasketsTest.php` (22; the one that reads the PDFs' text needs `pdftotext` and is skipped without it). Full suite passes on SQLite (901 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: MySQL and SQL Server, and printing on real label stock.
 - Not done: couples count as two recipients unless the office leaves one out, senders aren't emailed their invoice, and the mobile API has no basket orders.
+
+### 2026-12-25 — Photo albums (issue #103)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run. While updating the lockfile, Composer reported 2 advisories in 2 packages. The five packages added here are at versions with no known advisories, so these are in packages already installed; they were not looked into.
+- New module `app/Services/PhotoAlbums` (see its README for the rules) and `/admin/photo-albums` (Content permission): bulk upload, thumbnails, captions, order, copying from the asset library, and code to put an album on a page. Visitors and members: `/photo-albums`.
+- Members-only albums need an account that belongs to a member, for the photo files as well as the page. Changing who can see an album moves its files.
+- Photos are stored at up to 2560 pixels with a 600-pixel thumbnail, without camera details such as location. Originals aren't kept.
+- New `app/Services/AssetLibrary/AssetStorage` decides where asset library files go, for the library and albums. Before this, choosing Amazon S3 failed because its package wasn't installed, and CloudFlare R2 silently kept files on the server. Both now work through the `s3` disk. R2 with no bucket set, and Azure, still keep files on the server.
+- Added `league/flysystem-aws-s3-v3` (brings in the AWS SDK).
+- Docker: `gd` was built without JPEG and WebP, nginx refused uploads over 1 MB, and the image left out `docker/php/local.ini`. All fixed.
+- Migration `2027_01_05_000001_add_photo_albums`: `photo_albums`, `album_photos`, and `disk`, `is_private`, `thumb_path` on `html_assets`.
+- Spanish and Hebrew strings added; README, `HTML_PUBLISHER_SEEDED_CONTENT.md` and `public/user-docs` updated.
+- Tests: `tests/Feature/PhotoAlbumsTest.php` (23). Full suite passes on SQLite (924 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The S3 and R2 paths were run through the real AWS SDK against a small local stand-in for S3. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real S3 or R2 bucket, MySQL and SQL Server, and a rebuilt Docker image.
+- Not done: Azure storage, and albums in the mobile API. On this machine `public/storage` is missing, so public images won't show until `php artisan storage:link` is run.

@@ -6,6 +6,8 @@ RUN apt-get update && apt-get install -y \
     git \
     curl \
     libpng-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
@@ -29,7 +31,9 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip calendar
+# JPEG and WebP must be asked for; photo albums make thumbnails from them.
+RUN docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip calendar
 
 # Microsoft SQL Server support, off by default: `docker build --build-arg WITH_SQLSRV=true` installs
 # Microsoft's ODBC driver and accepts its licence terms (https://aka.ms/odbc18eula).
@@ -149,6 +153,7 @@ RUN composer dump-autoload --optimize --classmap-authoritative \
 
 # Copy configuration files
 COPY docker/nginx/default.conf /etc/nginx/sites-available/default
+COPY docker/php/local.ini /usr/local/etc/php/conf.d/local.ini
 COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Set permissions for Laravel directories
