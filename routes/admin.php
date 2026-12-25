@@ -42,6 +42,7 @@ use App\Http\Controllers\PdfTemplateController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\PurimBasketController;
 use App\Http\Controllers\SchoolTuitionTierController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seating\SeatingChartController;
@@ -264,6 +265,23 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('{campaign}/appeals/preview', [FundraisingOutreachController::class, 'previewAppeal'])->name('fundraising.appeals.preview');
         Route::post('{campaign}/appeals', [FundraisingOutreachController::class, 'sendAppeal'])->name('fundraising.appeals.send');
         Route::get('{campaign}/export', [FundraisingOutreachController::class, 'export'])->name('fundraising.export')->middleware('audit:exported,Fundraising export');
+    });
+
+    Route::middleware('permission:fundraising')->prefix('purim-baskets')->name('admin.purim-baskets.')->group(function () {
+        // Purim baskets (shalach manot) members send to each other
+        Route::get('/', [PurimBasketController::class, 'index'])->name('index');
+        Route::get('create', [PurimBasketController::class, 'create'])->name('create');
+        Route::post('/', [PurimBasketController::class, 'store'])->name('store');
+        Route::get('{campaign}', [PurimBasketController::class, 'show'])->name('show');
+        Route::get('{campaign}/edit', [PurimBasketController::class, 'edit'])->name('edit');
+        Route::put('{campaign}', [PurimBasketController::class, 'update'])->name('update');
+        Route::delete('{campaign}', [PurimBasketController::class, 'destroy'])->name('destroy');
+        Route::post('{campaign}/orders', [PurimBasketController::class, 'saveOrder'])->name('orders.save');
+        Route::delete('{campaign}/orders/{order}', [PurimBasketController::class, 'destroyOrder'])->scopeBindings()->name('orders.destroy');
+        Route::post('{campaign}/close', [PurimBasketController::class, 'close'])->name('close');
+        Route::post('{campaign}/reopen', [PurimBasketController::class, 'reopen'])->name('reopen');
+        Route::get('{campaign}/labels', [PurimBasketController::class, 'labels'])->name('labels')->middleware('audit:exported,Purim basket labels');
+        Route::get('{campaign}/cards', [PurimBasketController::class, 'cards'])->name('cards')->middleware('audit:exported,Purim basket cards');
     });
 
     Route::middleware('permission:audit')->group(function () {
