@@ -22,6 +22,7 @@ enum Permission: string
     case Yahrzeits = 'yahrzeits';
     case Seating = 'seating';
     case Campaigns = 'campaigns';
+    case Texts = 'texts';
     case Fundraising = 'fundraising';
     case Forms = 'forms';
     case Gabbai = 'gabbai';
@@ -48,6 +49,7 @@ enum Permission: string
             self::Yahrzeits => 'Yahrzeits',
             self::Seating => 'Seating',
             self::Campaigns => 'Email Campaigns',
+            self::Texts => 'Text Messages',
             self::Fundraising => 'Fundraising',
             self::Forms => 'Forms',
             self::Gabbai => 'Gabbai',
@@ -74,6 +76,7 @@ enum Permission: string
             self::Yahrzeits => 'Yahrzeits and reminder letters',
             self::Seating => 'High Holy Day seating',
             self::Campaigns => 'Email campaigns and email templates',
+            self::Texts => 'Text messages to members, and the log of texts sent',
             self::Fundraising => 'Fundraising campaigns, pledges, gifts, donor letters and tax receipts',
             self::Forms => 'Custom forms and submissions',
             self::Gabbai => 'Gabbai dashboard, honors, anniversaries',

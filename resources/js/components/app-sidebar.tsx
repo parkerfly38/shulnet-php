@@ -15,7 +15,7 @@ import { isNavItemActive } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Contact, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap } from 'lucide-react';
+import { AlarmClock, BellRing, BookOpen, Folder, LayoutGrid, Users, UserPlus, Star, Calendar, CalendarClock, CalendarDays, Contact, Receipt, MapPin, FileText, Settings, FileSpreadsheet, Award, Mail, ClipboardList, Home, UserCircle, UserCheck, GraduationCap, Key, Search, Layout, Image, Briefcase, Users2, TrendingUp, Megaphone, CreditCard, Car, Armchair, History, ShieldCheck, HandHeart, DatabaseZap, MessageSquare } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -209,6 +209,12 @@ const adminNavItems: NavItem[] = [
         href: '/admin/campaigns',
         permission: 'campaigns',
         icon: Mail,
+    },
+    {
+        title: 'Text Messages',
+        href: '/admin/text-messages',
+        permission: 'texts',
+        icon: MessageSquare,
     },
     {
         title: 'Custom Forms',

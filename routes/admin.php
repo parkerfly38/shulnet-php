@@ -48,6 +48,8 @@ use App\Http\Controllers\Seating\SeatingSeasonController;
 use App\Http\Controllers\ServiceScheduleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StatementController;
+use App\Http\Controllers\TextConsentController;
+use App\Http\Controllers\TextMessageController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
 use App\Http\Controllers\YahrzeitReminderController;
@@ -97,6 +99,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::put('member-directory', [MemberDirectoryController::class, 'update'])->name('admin.member-directory.update');
         Route::get('member-directory/print', [MemberDirectoryController::class, 'print'])->name('admin.member-directory.print')->middleware('audit:exported,Member directory');
         Route::put('members/{member}/directory-choices', [MemberDirectoryController::class, 'updateMember'])->name('members.directory-choices');
+        Route::put('members/{member}/text-consent', [TextConsentController::class, 'updateMember'])->name('members.text-consent');
 
         // Membership Periods (nested under members)
         Route::resource('members.membership-periods', MembershipPeriodController::class)->except(['index', 'show'])->names([
@@ -185,6 +188,15 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             Route::put('/{report}', [ReportController::class, 'update'])->name('reports.update');
             Route::delete('/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
         });
+    });
+
+    Route::middleware('permission:texts')->prefix('text-messages')->group(function () {
+        Route::get('/', [TextMessageController::class, 'index'])->name('text-messages.index');
+        Route::post('/', [TextMessageController::class, 'store'])->name('text-messages.store');
+        Route::post('count', [TextMessageController::class, 'count'])->name('text-messages.count');
+        Route::get('log', [TextMessageController::class, 'log'])->name('text-messages.log');
+        Route::get('{smsBatch}', [TextMessageController::class, 'show'])->whereNumber('smsBatch')->name('text-messages.show');
+        Route::post('{smsBatch}/cancel', [TextMessageController::class, 'cancel'])->whereNumber('smsBatch')->name('text-messages.cancel');
     });
 
     Route::middleware('permission:campaigns')->group(function () {

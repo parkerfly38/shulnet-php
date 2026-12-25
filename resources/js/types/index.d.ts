@@ -352,7 +352,9 @@ export interface InvoiceReminder {
     id: number;
     /** Negative is before the due date. */
     days_from_due: number;
-    email: string;
+    email: string | null;
+    /** Set when it also went by text. */
+    phone: string | null;
     status: 'sending' | 'sent' | 'failed';
     error: string | null;
     sent_at: string | null;

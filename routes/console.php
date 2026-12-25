@@ -64,6 +64,11 @@ Schedule::command('statements:send')
     ->everyMinute()
     ->withoutOverlapping();
 
+// Text messages. Every minute, since they are often about something today.
+Schedule::command('sms:send')
+    ->everyMinute()
+    ->withoutOverlapping(10);
+
 // Service times: after midnight in the Americas, so each day's run adds one more day.
 Schedule::command('services:generate')
     ->daily()

@@ -9,11 +9,13 @@ interface Member {
 
 interface Props {
   value?: number | null;
-  onChange: (id: number | null) => void;
+  onChange?: (id: number | null) => void;
+  /** For building a list: gets the whole member, and the box clears for the next one. */
+  onSelect?: (member: Member) => void;
   placeholder?: string;
 }
 
-export default function AsyncMemberSelect({ onChange, placeholder = 'Search members...' }: Props) {
+export default function AsyncMemberSelect({ onChange, onSelect, placeholder = 'Search members...' }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Member[]>([]);
   const [open, setOpen] = useState(false);
@@ -47,6 +49,13 @@ export default function AsyncMemberSelect({ onChange, placeholder = 'Search memb
 
     return () => { if (debounceRef.current) window.clearTimeout(debounceRef.current); };
   }, [query]);
+
+  const choose = (m: Member) => {
+    onChange?.(m.id);
+    onSelect?.(m);
+    setQuery(onSelect ? '' : `${m.first_name} ${m.last_name}`);
+    setOpen(false);
+  };
 
   // Close on outside click
   useEffect(() => {
@@ -84,15 +93,9 @@ export default function AsyncMemberSelect({ onChange, placeholder = 'Search memb
     if (e.key === 'Enter') {
       e.preventDefault();
       if (highlighted >= 0 && results[highlighted]) {
-        const m = results[highlighted];
-        onChange(m.id);
-        setQuery(`${m.first_name} ${m.last_name}`);
-        setOpen(false);
+        choose(results[highlighted]);
       } else if (results.length === 1) {
-        const m = results[0];
-        onChange(m.id);
-        setQuery(`${m.first_name} ${m.last_name}`);
-        setOpen(false);
+        choose(results[0]);
       }
       return;
     }
@@ -122,7 +125,7 @@ export default function AsyncMemberSelect({ onChange, placeholder = 'Search memb
             <div
               key={m.id}
               className={`p-2 cursor-pointer ${idx === highlighted ? 'bg-accent text-accent-foreground' : 'hover:bg-accent hover:text-accent-foreground'}`}
-              onMouseDown={() => { onChange(m.id); setQuery(`${m.first_name} ${m.last_name}`); setOpen(false); }}
+              onMouseDown={() => choose(m)}
               onMouseEnter={() => setHighlighted(idx)}
             >
               <div className="font-medium">{m.first_name} {m.last_name}</div>

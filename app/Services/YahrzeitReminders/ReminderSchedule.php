@@ -9,6 +9,8 @@ use App\Models\YahrzeitReminder;
 use App\Services\Events\ICalendar;
 use App\Services\FirebaseService;
 use App\Services\HebrewCalendarService;
+use App\Services\Sms\Consents;
+use App\Services\Sms\SmsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -19,7 +21,7 @@ class ReminderSchedule
     /** A reminder missed because a run didn't happen or sending failed can still go out this many days late. */
     private const CATCH_UP_DAYS = 3;
 
-    public function __construct(private readonly HebrewCalendarService $calendar) {}
+    public function __construct(private readonly HebrewCalendarService $calendar, private readonly Consents $consents) {}
 
     /** The synagogue's date, whatever time zone the server is in. */
     public static function today(): CarbonImmutable
@@ -63,6 +65,9 @@ class ReminderSchedule
         $channels = ReminderPolicy::channels();
         $email = in_array(ReminderPolicy::EMAIL, $channels, true);
         $push = in_array(ReminderPolicy::PUSH, $channels, true) && FirebaseService::configured();
+        $phones = in_array(ReminderPolicy::TEXT, $channels, true) && SmsSettings::ready()
+            ? $this->consents->phonesFor($yahrzeits->flatMap(fn (Yahrzeit $y) => $y->members->modelKeys()))
+            : [];
 
         return $steps
             ->flatMap(fn (array $step) => $yahrzeits[$step['id']]->members->map(fn (Member $member) => new PlannedReminder(
@@ -74,6 +79,7 @@ class ReminderSchedule
                 daysBefore: $step['days'],
                 email: $email ? ($member->email ?: $member->user?->email) ?: null : null,
                 deviceTokens: $push ? ($member->user?->activeDeviceTokens->map(fn (DeviceToken $d) => $d->token)->all() ?? []) : [],
+                phone: $phones[$member->id] ?? null,
             )))
             ->reject(fn (PlannedReminder $r) => $done->has($r->key()))
             ->sortBy(fn (PlannedReminder $r) => [$r->sendOn->toDateString(), $r->observedOn->toDateString(), $r->yahrzeit->name, $r->memberName()])

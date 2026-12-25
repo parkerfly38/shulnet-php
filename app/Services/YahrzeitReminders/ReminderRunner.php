@@ -5,7 +5,9 @@ namespace App\Services\YahrzeitReminders;
 use App\Mail\YahrzeitReminderMail;
 use App\Models\EmailRecord;
 use App\Models\YahrzeitReminder;
+use App\Models\SmsMessage;
 use App\Services\FirebaseService;
+use App\Services\Sms\Outbox;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -16,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class ReminderRunner
 {
-    public function __construct(private readonly ReminderSchedule $schedule) {}
+    public function __construct(private readonly ReminderSchedule $schedule, private readonly Outbox $outbox) {}
 
     /**
      * Does nothing while reminders are off.
@@ -61,7 +63,7 @@ class ReminderRunner
         }
     }
 
-    /** Email and push are one reminder: it counts as sent once either gets through. */
+    /** Email, push and text are one reminder: it counts as sent once any gets through. */
     private function send(YahrzeitReminder $reminder, PlannedReminder $planned): bool
     {
         $sentBy = [];
@@ -70,6 +72,7 @@ class ReminderRunner
         foreach (array_filter([
             ReminderPolicy::EMAIL => $planned->email ? $this->email(...) : null,
             ReminderPolicy::PUSH => $planned->deviceTokens ? $this->push(...) : null,
+            ReminderPolicy::TEXT => $planned->phone ? $this->text(...) : null,
         ]) as $channel => $deliver) {
             try {
                 $deliver($planned);
@@ -111,6 +114,20 @@ class ReminderRunner
         return new YahrzeitReminderMail($planned->yahrzeit, $planned->observedOn->format('F j, Y'), $planned->memberName(), $planned->member);
     }
 
+    /** Goes out within a minute, or after quiet hours. The text log says whether it arrived. */
+    private function text(PlannedReminder $planned): void
+    {
+        $this->outbox->remind($planned->member, "Yahrzeit reminder: {$planned->yahrzeit->name}. {$this->when($planned)}", SmsMessage::YAHRZEIT)
+            ?? throw new \RuntimeException('The member no longer agrees to texts.');
+    }
+
+    private function when(PlannedReminder $planned): string
+    {
+        $yahrzeit = $planned->yahrzeit;
+
+        return "{$yahrzeit->hebrew_day_of_death} {$yahrzeit->hebrew_month_of_death} is {$planned->observedOn->format('l, F j')}, beginning the evening before.";
+    }
+
     private function push(PlannedReminder $planned): void
     {
         $yahrzeit = $planned->yahrzeit;
@@ -118,7 +135,7 @@ class ReminderRunner
         $result = app(FirebaseService::class)->sendToTokens(
             $planned->deviceTokens,
             "Yahrzeit reminder: {$yahrzeit->name}",
-            "{$yahrzeit->hebrew_day_of_death} {$yahrzeit->hebrew_month_of_death} is {$planned->observedOn->format('l, F j')}, beginning the evening before.",
+            $this->when($planned),
             ['type' => 'yahrzeit', 'yahrzeit_id' => (string) $yahrzeit->id, 'date' => $planned->observedOn->toDateString()],
         );
 

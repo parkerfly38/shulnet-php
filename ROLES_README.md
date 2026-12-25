@@ -34,6 +34,7 @@ who can see what. The Admin role is granted every area.
 | `members` | Members, membership tiers, global search, admin dashboard | ✓ | ✓ | | | | | |
 | `finance` | Invoices, membership billing, GL batch, chart of accounts | ✓ | ✓ | | | | | |
 | `campaigns` | Email campaigns and email templates | ✓ | ✓ | | | | | |
+| `texts` | Text messages to members, and the log of texts sent | ✓ | ✓ | | | | | |
 | `forms` | Custom forms | ✓ | ✓ | | | | | |
 | `content` | HTML pages, templates, assets | ✓ | ✓ | | | | | |
 | `banners` | Banners | ✓ | ✓ | | | | | |

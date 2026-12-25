@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Member extends Model
 {
@@ -259,6 +260,12 @@ class Member extends Model
     public function emailRecords(): HasMany
     {
         return $this->hasMany(EmailRecord::class);
+    }
+
+    /** What the member said about text messages. To decide whether to text them, ask App\Services\Sms\Consents. */
+    public function smsConsent(): HasOne
+    {
+        return $this->hasOne(SmsConsent::class);
     }
 
     /**

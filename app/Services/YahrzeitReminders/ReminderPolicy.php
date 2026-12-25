@@ -20,6 +20,11 @@ class ReminderPolicy
 
     public const PUSH = 'push';
 
+    /** Only to mourners who agreed to texts. */
+    public const TEXT = 'text';
+
+    public const ALL_CHANNELS = [self::EMAIL, self::PUSH, self::TEXT];
+
     /** Off until the office turns it on, so upgrading never starts emailing mourners by itself. */
     public const DEFAULTS = [
         self::ENABLED => 'false',
@@ -42,7 +47,7 @@ class ReminderPolicy
     /** @return list<string> */
     public static function channels(): array
     {
-        return array_values(array_intersect([self::EMAIL, self::PUSH], explode(',', self::get(self::CHANNELS))));
+        return array_values(array_intersect(self::ALL_CHANNELS, explode(',', self::get(self::CHANNELS))));
     }
 
     /**

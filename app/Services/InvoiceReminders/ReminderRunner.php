@@ -7,9 +7,13 @@ use App\Models\AutopayEnrollment;
 use App\Models\EmailRecord;
 use App\Models\Invoice;
 use App\Models\InvoiceReminder;
+use App\Models\SmsMessage;
 use App\Services\Autopay\Autopay;
 use App\Services\Events\ICalendar;
 use App\Services\Payments\Vault\SavedMethods;
+use App\Services\Sms\Consents;
+use App\Services\Sms\Outbox;
+use App\Services\Sms\SmsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -32,12 +36,15 @@ class ReminderRunner
     public function __construct(
         private readonly Autopay $autopay,
         private readonly ReminderLetter $letter,
+        private readonly Consents $consents,
+        private readonly Outbox $outbox,
     ) {}
 
     /**
-     * Reminders due on a day, whether or not reminders are turned on. "email" is null when there is no address.
+     * Reminders due on a day, whether or not reminders are turned on. "email" is null when there is no address,
+     * and "phone" when the reminder won't also go by text.
      *
-     * @return Collection<int, array{invoice: Invoice, days: int, email: ?string}>
+     * @return Collection<int, array{invoice: Invoice, days: int, email: ?string, phone: ?string}>
      */
     public function due(?CarbonImmutable $today = null): Collection
     {
@@ -62,6 +69,7 @@ class ReminderRunner
             ->orderBy('due_date')->orderBy('id')->get();
 
         $autopaid = $this->leftToAutopay($invoices);
+        $phones = ReminderPolicy::text() && SmsSettings::ready() ? $this->consents->phonesFor($invoices->pluck('member_id')) : [];
 
         return $invoices
             ->reject(fn (Invoice $invoice) => $autopaid->has($invoice->id))
@@ -70,6 +78,7 @@ class ReminderRunner
                 'invoice' => $invoice,
                 'days' => $this->stepDue($invoice, $days, $today),
                 'email' => $invoice->member->email ?: $invoice->member->user?->email,
+                'phone' => $phones[$invoice->member_id] ?? null,
             ])
             ->filter(fn (array $row) => $row['days'] !== null)
             ->values();
@@ -85,8 +94,8 @@ class ReminderRunner
         $result = ['sent' => 0, 'no_email' => [], 'failed' => []];
         $today = Autopay::today();
 
-        foreach (ReminderPolicy::enabled() ? $this->due($today) : [] as ['invoice' => $invoice, 'days' => $days, 'email' => $email]) {
-            if (! $email) {
+        foreach (ReminderPolicy::enabled() ? $this->due($today) : [] as ['invoice' => $invoice, 'days' => $days, 'email' => $email, 'phone' => $phone]) {
+            if (! $email && ! $phone) {
                 $result['no_email'][] = $invoice->invoice_number;
 
                 continue;
@@ -96,7 +105,7 @@ class ReminderRunner
             $current = $invoice->fresh(['member', 'items']);
 
             if (! $current || ! in_array($current->status, self::OWED, true) || $current->payableBalance() <= 0
-                || ! $reminder = $this->claim($current, $days, $email)) {
+                || ! $reminder = $this->claim($current, $days, $email, $phone)) {
                 continue;
             }
 
@@ -156,10 +165,10 @@ class ReminderRunner
     }
 
     /** Take a step for this run. Null when another run has it or it has gone out. A failed one can be tried again. */
-    private function claim(Invoice $invoice, int $days, string $email): ?InvoiceReminder
+    private function claim(Invoice $invoice, int $days, ?string $email, ?string $phone): ?InvoiceReminder
     {
         $step = ['invoice_id' => $invoice->id, 'days_from_due' => $days];
-        $values = ['email' => $email, 'status' => InvoiceReminder::SENDING, 'error' => null];
+        $values = ['email' => $email, 'phone' => $phone, 'status' => InvoiceReminder::SENDING, 'error' => null];
 
         if (InvoiceReminder::where($step)->where('status', InvoiceReminder::FAILED)->update($values)) {
             return InvoiceReminder::where($step)->first();
@@ -172,28 +181,43 @@ class ReminderRunner
         }
     }
 
+    /** Email and text are one reminder: it counts as sent once either gets through. */
     private function send(InvoiceReminder $reminder, Invoice $invoice, CarbonImmutable $today): bool
     {
-        try {
-            $mail = $this->letter->mail($invoice, $today);
-            Mail::to($reminder->email)->send($mail);
-        } catch (\Throwable $e) {
-            report($e);
-            $reminder->update(['status' => InvoiceReminder::FAILED, 'error' => Str::limit($e->getMessage(), 250, '')]);
+        $error = null;
+        $emailed = false;
+
+        if ($reminder->email) {
+            try {
+                $mail = $this->letter->mail($invoice, $today);
+                Mail::to($reminder->email)->send($mail);
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e);
+                $error = Str::limit($e->getMessage(), 250, '');
+            }
+        }
+
+        $texted = $reminder->phone && $this->outbox->remind($invoice->member, $this->letter->text($invoice, $today), SmsMessage::INVOICE);
+
+        if (! $emailed && ! $texted) {
+            $reminder->update(['status' => InvoiceReminder::FAILED, 'error' => $error ?? 'The member no longer agrees to texts.']);
 
             return false;
         }
 
-        $reminder->update(['status' => InvoiceReminder::SENT, 'sent_at' => now()]);
+        $reminder->update(['status' => InvoiceReminder::SENT, 'sent_at' => now(), 'error' => $error]);
 
-        // Shows under Email Contact History on the member's page.
-        EmailRecord::create([
-            'member_id' => $invoice->member_id,
-            'subject' => Str::limit($mail->subjectLine, 250, ''),
-            'from' => config('mail.from.address'),
-            'to' => $reminder->email,
-            'date_sent' => now(),
-        ]);
+        if ($emailed) {
+            // Shows under Email Contact History on the member's page.
+            EmailRecord::create([
+                'member_id' => $invoice->member_id,
+                'subject' => Str::limit($mail->subjectLine, 250, ''),
+                'from' => config('mail.from.address'),
+                'to' => $reminder->email,
+                'date_sent' => now(),
+            ]);
+        }
 
         return true;
     }

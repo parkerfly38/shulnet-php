@@ -20,6 +20,7 @@ interface Upcoming {
     member: string;
     email: string | null;
     devices: number;
+    phone: string | null;
 }
 
 interface Recent {
@@ -37,6 +38,7 @@ interface Props {
     templateId: number | null;
     emailReady: boolean;
     pushReady: boolean;
+    textReady: boolean;
     undated: number;
     previewDays: number;
     upcoming: Upcoming[];
@@ -55,7 +57,7 @@ const notice =
 /** A plain date, without letting the browser's time zone move it. */
 const formatDay = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-export default function YahrzeitReminders({ settings, templateId, emailReady, pushReady, undated, previewDays, upcoming, recent }: Readonly<Props>) {
+export default function YahrzeitReminders({ settings, templateId, emailReady, pushReady, textReady, undated, previewDays, upcoming, recent }: Readonly<Props>) {
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm({
         enabled: settings.enabled,
@@ -69,10 +71,10 @@ export default function YahrzeitReminders({ settings, templateId, emailReady, pu
         put('/admin/yahrzeit-reminders', { preserveScroll: true });
     };
 
-    const channelLabels: Record<string, string> = { email: t('Email'), push: t('Push notification') };
+    const channelLabels: Record<string, string> = { email: t('Email'), push: t('Push notification'), text: t('Text message') };
 
     const sentTo = (row: Upcoming) =>
-        [row.email, row.devices > 0 && t('Push notification')].filter(Boolean).join(' · ') || t('No email address or device, will be skipped');
+        [row.email, row.devices > 0 && t('Push notification'), row.phone && t('Text message')].filter(Boolean).join(' · ') || t('No email address, device or phone, will be skipped');
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -116,7 +118,7 @@ export default function YahrzeitReminders({ settings, templateId, emailReady, pu
 
                             <fieldset className="space-y-3">
                                 <legend className="mb-2 text-sm font-medium">{t('Send by')}</legend>
-                                {['email', 'push'].map((channel) => (
+                                {['email', 'push', 'text'].map((channel) => (
                                     <div key={channel} className="flex items-center gap-2">
                                         <Checkbox
                                             id={`channel-${channel}`}
@@ -131,6 +133,9 @@ export default function YahrzeitReminders({ settings, templateId, emailReady, pu
                                     </div>
                                 ))}
                                 {!pushReady && <p className="text-xs text-muted-foreground">{t('Push notifications need Firebase, which is not set up on this server.')}</p>}
+                                <p className="text-xs text-muted-foreground">
+                                    {textReady ? t('Texts go only to mourners who agreed to them.') : t('Text messages are not set up.')}
+                                </p>
                                 {errors.channels && <p className="text-sm text-destructive">{errors.channels}</p>}
                             </fieldset>
 

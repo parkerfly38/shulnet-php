@@ -15,7 +15,7 @@ class SendYahrzeitReminders extends Command
                             {--dry-run : List what would be sent without sending anything}
                             {--date= : With --dry-run, the day to list (Y-m-d format, defaults to today)}';
 
-    protected $description = 'Remind mourners by email and push the configured number of days before a yahrzeit';
+    protected $description = 'Remind mourners by email, push and text the configured number of days before a yahrzeit';
 
     public function handle(ReminderSchedule $schedule, ReminderRunner $runner): int
     {
@@ -39,7 +39,7 @@ class SendYahrzeitReminders extends Command
         $this->info("Sent {$result['sent']} yahrzeit reminder(s).");
 
         if ($result['unreachable']) {
-            $this->warn('No email address or device on file: '.implode(', ', $result['unreachable']));
+            $this->warn('No email address, device or phone to send to: '.implode(', ', $result['unreachable']));
         }
 
         if ($result['failed']) {
@@ -64,13 +64,14 @@ class SendYahrzeitReminders extends Command
         $day = $date ? CarbonImmutable::parse($date) : ReminderSchedule::today();
         $planned = $schedule->between($day, $day);
 
-        $this->table(['Mourner', 'Yahrzeit of', 'Observed', 'Days before', 'Email', 'Devices'], $planned->map(fn (PlannedReminder $r) => [
+        $this->table(['Mourner', 'Yahrzeit of', 'Observed', 'Days before', 'Email', 'Devices', 'Text'], $planned->map(fn (PlannedReminder $r) => [
             $r->memberName(),
             $r->yahrzeit->name,
             $r->observedOn->toDateString(),
             $r->daysBefore,
             $r->email ?? '-',
             count($r->deviceTokens),
+            $r->phone ?? '-',
         ])->all());
         $this->info("{$planned->filter->reachable()->count()} reminder(s) would be sent.");
 

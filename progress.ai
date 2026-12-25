@@ -289,3 +289,17 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/GLBatchTest.php` (21). Full suite passes on SQLite, MySQL 8.4.6 and SQL Server 2022 (789 tests each), and the migration was run up, down and up on all three. That run found one bug, fixed: batch numbers came from row IDs, which MySQL and SQL Server skip, so numbers had gaps. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser, in English and Hebrew and at phone width, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
 - Not verified: importing the CSV into a real QuickBooks company (no sandbox). The columns and limits come from Intuit's help pages.
 - Not done: a file made for Sage (the Excel file has every debit and credit), and processor fees, which ShulNET doesn't record.
+
+### 2026-12-24 — Text messages through Twilio (issue #95)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Sms` (see its README for the rules) and `/admin/text-messages` (new `texts` permission, given to synagogue admins; full admins have every permission): write a text to all members, a committee, an event's registrants or chosen members, and see delivery per person. Off until turned on in Settings → Integrations.
+- Only members who agreed are texted. They agree in My Information, through the office on the member page, or by texting START. STOP blocks the number, and only START from that phone lifts it.
+- Texts are queued and sent by `sms:send` (every minute). Quiet hours, 21:00 to 08:00 by default, hold all of them. Texts that wait over 24 hours are skipped.
+- Yahrzeit, invoice and honor reminders can also go by text. Each is off by default.
+- Webhooks `/webhooks/twilio/incoming` and `/webhooks/twilio/status/{id}`, which refuse requests without a valid Twilio signature. The incoming one must be set in Twilio.
+- Migration `2027_01_02_000001_add_sms`: `sms_consents`, `sms_stops`, `sms_batches`, `sms_messages`, settings, and `invoice_reminders.phone` (its `email` may now be blank).
+- Spanish and Hebrew strings added; README, `ROLES_README.md` and `public/user-docs` updated.
+- Tests: `tests/Feature/TextMessagesTest.php` (51). Full suite passes on SQLite and MySQL 8.4.6 (840 tests each), and the migration was run up, down and up on both, on MySQL with data in the tables. The MySQL run found one test that assumed a message ID, fixed; no feature code changed. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser on a migrated copy of the local database, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real Twilio account (its answers are faked in the tests, and nothing was sent), and SQL Server.
+- Not done: replies other than STOP and START aren't shown, the mobile API has no consent setting, and the wording of reminder texts can't be edited.

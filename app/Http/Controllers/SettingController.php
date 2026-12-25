@@ -8,6 +8,7 @@ use App\Services\Autopay\RetryPolicy;
 use App\Services\InvoiceReminders\ReminderPolicy;
 use App\Services\GLBatches\BatchAccounts;
 use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\Sms\SmsSettings;
 use App\Services\Website\PublicSite;
 use App\Services\WorshipSchedule\SchedulePolicy;
 use App\Services\YahrzeitReminders\ReminderPolicy as YahrzeitReminderPolicy;
@@ -43,6 +44,13 @@ class SettingController extends Controller
         'zoom_client_id',
         'zoom_client_secret',
         'zoom_user_id',
+        SmsSettings::ENABLED,
+        SmsSettings::ACCOUNT_SID,
+        SmsSettings::AUTH_TOKEN,
+        SmsSettings::FROM,
+        SmsSettings::COUNTRY_CODE,
+        SmsSettings::QUIET_START,
+        SmsSettings::QUIET_END,
         'jewish_calendar_location',
         'site_latitude',
         'site_longitude',
@@ -107,11 +115,21 @@ class SettingController extends Controller
             'settings.site_longitude' => ['nullable', 'required_with:settings.site_latitude', 'numeric', 'between:-180,180'],
             'settings.shabbat_candle_lighting_offset' => ['nullable', 'integer', 'between:0,120'],
             'settings.havdalah_offset' => ['nullable', 'integer', 'between:0,120'],
+            'settings.'.SmsSettings::ACCOUNT_SID => ['nullable', 'regex:/^\s*AC\w+\s*$/'],
+            'settings.'.SmsSettings::FROM => ['nullable', 'regex:/^\s*(\+[1-9]\d{4,14}|MG\w+)\s*$/'],
+            'settings.'.SmsSettings::COUNTRY_CODE => ['nullable', 'regex:/^\s*\+?[1-9]\d{0,2}\s*$/'],
+            'settings.'.SmsSettings::QUIET_START => ['nullable', 'required_with:settings.'.SmsSettings::QUIET_END, 'date_format:H:i'],
+            'settings.'.SmsSettings::QUIET_END => ['nullable', 'required_with:settings.'.SmsSettings::QUIET_START, 'date_format:H:i'],
         ], [
             'settings.site_latitude.*' => 'Enter the latitude as a number from -90 to 90, such as 40.7128, or leave both coordinates blank.',
             'settings.site_longitude.*' => 'Enter the longitude as a number from -180 to 180, such as -74.0060, or leave both coordinates blank.',
             'settings.shabbat_candle_lighting_offset.*' => 'Enter a whole number of minutes from 0 to 120.',
             'settings.havdalah_offset.*' => 'Enter a whole number of minutes from 0 to 120.',
+            'settings.'.SmsSettings::ACCOUNT_SID.'.*' => 'The Account SID starts with AC.',
+            'settings.'.SmsSettings::FROM.'.*' => 'Enter your Twilio number with + and the country code, such as +12125550123, or a messaging service SID starting with MG.',
+            'settings.'.SmsSettings::COUNTRY_CODE.'.*' => 'Enter a country code, such as 1 or 972.',
+            'settings.'.SmsSettings::QUIET_START.'.*' => 'Enter both times, or leave both blank for no quiet hours.',
+            'settings.'.SmsSettings::QUIET_END.'.*' => 'Enter both times, or leave both blank for no quiet hours.',
         ])->validate();
 
         foreach ($validated['settings'] as $key => $value) {

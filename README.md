@@ -91,7 +91,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Hebrew calendar integration
 - Yahrzeit date management
 - Hebrew month filtering and monthly yahrzeit lists
-- **Automatic reminders** - Email and push notifications to mourners a set number of days before each yahrzeit, with an optional second reminder and a preview of what is coming up, at `/admin/yahrzeit-reminders`. Off by default; `php artisan yahrzeits:send-reminders --dry-run` lists what would go out
+- **Automatic reminders** - Email, push notifications and texts to mourners a set number of days before each yahrzeit, with an optional second reminder and a preview of what is coming up, at `/admin/yahrzeit-reminders`. Off by default; `php artisan yahrzeits:send-reminders --dry-run` lists what would go out
 - Automatic date conversions
 - Excel import and export
 
@@ -162,6 +162,12 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Bulk Operations** - Subscribe multiple members at once
 - **Email Templates** - Reusable templates with variable substitution
 - **Compliance** - CAN-SPAM and GDPR-ready features
+
+### Text Messages
+- **Texts through Twilio** - Short-notice news to all members, a committee, an event's registrants or chosen members, at `/admin/text-messages`. Off by default (see [app/Services/Sms/README.md](app/Services/Sms/README.md))
+- **Consent** - Only members who agreed are texted. STOP and START replies update their choice
+- **Quiet hours and delivery log** - Texts wait until quiet hours end, and each recipient's delivery status is kept
+- **Reminders by text** - Optional for yahrzeits, honors and invoices
 
 ### Banners and Push Notifications
 - Site and app banners targeted by audience, with start and end dates
@@ -415,6 +421,7 @@ app/
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
+│   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
 │   └── SettingsService.php
@@ -739,7 +746,7 @@ AUTHORIZE_NET_ENVIRONMENT=sandbox
 FIREBASE_CREDENTIALS=/storage/firebase/firebase-credentials.json
 ```
 
-Choose the active payment processor in Settings (`/admin/settings`). Zoom credentials are entered there too, under Integrations, not in `.env`.
+Choose the active payment processor in Settings (`/admin/settings`). Zoom and Twilio credentials are entered there too, under Integrations, not in `.env`. In Twilio, send incoming messages to `/webhooks/twilio/incoming` on your site, so that STOP and START work.
 
 ### Scheduled Jobs
 
@@ -750,6 +757,7 @@ Recurring tasks are defined in `routes/console.php` and run by Laravel's schedul
 | `banners:send-push-notifications` | Every 15 minutes | Sends push notifications for pending banners |
 | `membership:generate-dues` | Daily at 01:00 | Generates membership dues invoices based on billing settings (anniversary or fixed date) |
 | `yahrzeits:send-reminders` | Daily at 13:00 | Reminds mourners of upcoming yahrzeits, if turned on |
+| `sms:send` | Every minute | Sends waiting text messages, outside quiet hours |
 | `services:generate` | Daily at 09:00 | Puts service times on the calendar, three months ahead |
 | `services:email-schedule` | Hourly | Emails members the weekly service schedule at the chosen day and hour, if turned on |
 | `ai:prune-conversations --days=30` | Daily at 02:00 | Deletes admin assistant conversations inactive for more than 30 days |

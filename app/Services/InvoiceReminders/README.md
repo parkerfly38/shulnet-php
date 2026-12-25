@@ -1,6 +1,6 @@
 # Invoice reminders (`App\Services\InvoiceReminders`)
 
-Emails members about unpaid invoices before and after the due date (issue #91).
+Emails members about unpaid invoices before and after the due date, and can text them too (issue #91).
 
 | Class | Does |
 |---|---|
@@ -17,6 +17,8 @@ Screens: `InvoiceReminderController` (`/admin/invoice-reminders`, Finance), and 
 - Off until the office turns it on.
 - `invoice_reminders` has one row per invoice and step, written before the email goes out. A `failed` row is tried again
   on later runs; one left `sending` by a crash is not, since it may have arrived.
+- Email and text are one reminder. It counts as sent once either gets through. A text counts once it is queued, and
+  goes only to members who agreed (`App\Services\Sms`).
 - Changing the due date doesn't repeat a step that already went out.
 - Only the latest step reached is sent, at most 3 days late. So turning reminders on doesn't email everyone with an old
   balance, and missed runs don't pile up.

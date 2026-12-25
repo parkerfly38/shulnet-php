@@ -12,6 +12,7 @@ use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
 use App\Http\Controllers\Member\CommitteeController as MemberCommitteeController;
 use App\Http\Controllers\Member\BoardController as MemberBoardController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TextConsentController;
 use Illuminate\Support\Facades\Route;
 
 // All routes in this file require authentication and verification
@@ -38,6 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Member directory, and what this member shows in it
         Route::get('directory', [DirectoryController::class, 'index'])->name('member.directory');
         Route::put('directory/choices', [DirectoryController::class, 'updateChoices'])->name('member.directory.choices');
+
+        // Agreeing to text messages
+        Route::put('text-consent', [TextConsentController::class, 'updateOwn'])->name('member.text-consent');
 
         // Member Committees and Boards
         Route::get('committees', [MemberCommitteeController::class, 'index'])->name('member.committees.index');

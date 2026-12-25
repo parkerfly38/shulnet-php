@@ -1,11 +1,11 @@
 import { useTranslation } from '@/hooks/use-translation';
 import React, { useMemo, useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Edit, Mail, Phone, MapPin, Calendar, User, Plus, Trash2, CreditCard, TrendingUp, Users, DollarSign, Award, ShoppingCart, GraduationCap, UserPlus } from 'lucide-react';
-import { type Member, type BreadcrumbItem } from '@/types';
+import { type Member, type BreadcrumbItem, type SharedData } from '@/types';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MemberChoicesForm, { type DirectoryEntryChoices } from '@/components/member-directory/member-choices-form';
+import ConsentForm, { type TextConsent } from '@/components/text-messages/consent-form';
 import { FinancialHistoryCard, type FinancialHistory } from '@/components/members/financial-history-card';
 
 interface ContributionData {
@@ -36,10 +37,13 @@ interface Props {
   relationshipTypes: Record<string, string>;
   /** Null when this member can't be in the directory. */
   directory: DirectoryEntryChoices | null;
+  /** Null for a deceased member. */
+  textConsent: TextConsent | null;
 }
 
-export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes, directory }: Readonly<Props>) {
+export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes, directory, textConsent }: Readonly<Props>) {
     const { t } = useTranslation();
+  const canSeeTexts = usePage<SharedData>().props.auth.user?.permissions?.includes('texts');
   const [showAddFamilyMember, setShowAddFamilyMember] = useState(false);
   const [showAddRelationship, setShowAddRelationship] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
@@ -986,6 +990,15 @@ export default function MembersShow({ member, contributionData, financialHistory
                 </div>
               </div>
             </div>
+
+            {textConsent && (
+              <ConsentForm
+                consent={textConsent}
+                url={`/admin/members/${member.id}/text-consent`}
+                logUrl={canSeeTexts ? `/admin/text-messages/log?member=${member.id}` : undefined}
+                office
+              />
+            )}
 
             {directory && <MemberChoicesForm directory={directory} url={`/admin/members/${member.id}/directory-choices`} office />}
 

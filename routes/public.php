@@ -10,6 +10,7 @@ use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ScheduleUnsubscribeController;
+use App\Http\Controllers\TwilioWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Home page: the website home page chosen in Settings, or the welcome screen
@@ -19,6 +20,13 @@ Route::get('/', [PublicSiteController::class, 'home'])->name('home');
 // A fallback route runs only when no other route matched, so it never shadows the app.
 // Bank (ACH) settlement reports from Stripe (App\\Services\\Payments).
 Route::post('webhooks/stripe', \App\Http\Controllers\StripeWebhookController::class)->middleware('throttle:120,1')->name('webhooks.stripe');
+
+// Texts from members (STOP, START) and delivery reports from Twilio (App\Services\Sms). Not throttled: a big send brings
+// a burst of reports from a few addresses, and Twilio doesn't repeat a refused one. No session: each would store a new one.
+Route::withoutMiddleware('web')->prefix('webhooks/twilio')->group(function () {
+    Route::post('incoming', [TwilioWebhookController::class, 'incoming'])->name('webhooks.twilio.incoming');
+    Route::post('status/{id}', [TwilioWebhookController::class, 'status'])->whereNumber('id')->name('webhooks.twilio.status');
+});
 
 Route::fallback([PublicSiteController::class, 'show'])->name('website.page');
 

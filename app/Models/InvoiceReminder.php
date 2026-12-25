@@ -15,7 +15,7 @@ class InvoiceReminder extends Model
 
     public const FAILED = 'failed';
 
-    protected $fillable = ['invoice_id', 'days_from_due', 'email', 'status', 'error', 'sent_at'];
+    protected $fillable = ['invoice_id', 'days_from_due', 'email', 'phone', 'status', 'error', 'sent_at'];
 
     protected $casts = [
         'days_from_due' => 'integer',

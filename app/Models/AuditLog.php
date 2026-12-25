@@ -62,6 +62,8 @@ class AuditLog extends Model
             'deed' => Deed::class,
             'gravesite' => Gravesite::class,
             'interment' => Interment::class,
+            'sms-consent' => SmsConsent::class,
+            'sms-batch' => SmsBatch::class,
             'student' => Student::class,
             'note' => Note::class,
             'user' => User::class,
