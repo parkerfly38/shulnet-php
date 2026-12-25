@@ -14,7 +14,7 @@ export function useStepLabel() {
     };
 }
 
-/** The reminder emails sent about an invoice. */
+/** The reminders sent about an invoice. */
 export function ReminderHistory({ invoice }: Readonly<{ invoice: Invoice }>) {
     const { t } = useTranslation();
     const stepLabel = useStepLabel();
@@ -40,7 +40,7 @@ export function ReminderHistory({ invoice }: Readonly<{ invoice: Invoice }>) {
                             {r.status === 'sending' && <Badge variant="outline">{t('Sending')}</Badge>}
                         </div>
                         <p className="text-xs break-words text-muted-foreground">
-                            {new Date(r.sent_at ?? r.updated_at).toLocaleString()} · {r.email}
+                            {[new Date(r.sent_at ?? r.updated_at).toLocaleString(), r.email, r.phone].filter(Boolean).join(' · ')}
                         </p>
                         {r.error && <p className="text-xs break-words text-red-600 dark:text-red-400">{r.error}</p>}
                     </div>

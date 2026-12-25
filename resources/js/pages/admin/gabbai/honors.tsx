@@ -200,7 +200,7 @@ export default function GabbaiHonors() {
     const rowStatus = (honor: string) => {
         const s = saved[honor];
         if (!s?.member_id || s.member_id !== assignments[honor]) return null;
-        if (!s.has_email) return <span className="text-amber-600">{t('No email on file')}</span>;
+        if (!s.has_email && !s.reminded_at) return <span className="text-amber-600">{t('No email on file')}</span>;
         const parts: string[] = [];
         if (s.notified_at) parts.push(t('Emailed :date', { date: formatShortDate(s.notified_at) }));
         if (s.reminded_at) parts.push(t('Reminded :date', { date: formatShortDate(s.reminded_at) }));

@@ -9,9 +9,11 @@ use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
 use App\Http\Controllers\Member\RideRequestController;
 use App\Http\Controllers\Member\StatementController as MemberStatementController;
 use App\Http\Controllers\Member\SeatingController as MemberSeatingController;
+use App\Http\Controllers\Member\SignUpController as MemberSignUpController;
 use App\Http\Controllers\Member\CommitteeController as MemberCommitteeController;
 use App\Http\Controllers\Member\BoardController as MemberBoardController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TextConsentController;
 use Illuminate\Support\Facades\Route;
 
 // All routes in this file require authentication and verification
@@ -39,6 +41,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('directory', [DirectoryController::class, 'index'])->name('member.directory');
         Route::put('directory/choices', [DirectoryController::class, 'updateChoices'])->name('member.directory.choices');
 
+        // Agreeing to text messages
+        Route::put('text-consent', [TextConsentController::class, 'updateOwn'])->name('member.text-consent');
+
         // Member Committees and Boards
         Route::get('committees', [MemberCommitteeController::class, 'index'])->name('member.committees.index');
         Route::get('committees/{committee}', [MemberCommitteeController::class, 'show'])->name('member.committees.show');
@@ -49,6 +54,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('seating', [MemberSeatingController::class, 'index'])->name('member.seating.index');
         Route::get('seating/{seatingSeason}', [MemberSeatingController::class, 'show'])->name('member.seating.show');
         Route::post('seating/{seatingSeason}/reserve', [MemberSeatingController::class, 'reserve'])->name('member.seating.reserve');
+
+        // Sign-up sheets (meal trains, kiddush sponsorships, learning)
+        Route::get('sign-ups', [MemberSignUpController::class, 'index'])->name('member.sign-ups.index');
+        Route::get('sign-ups/{form}', [MemberSignUpController::class, 'show'])->whereNumber('form')->name('member.sign-ups.show');
+        Route::post('sign-ups/{form}', [MemberSignUpController::class, 'store'])->whereNumber('form')->name('member.sign-ups.store');
+        Route::delete('sign-ups/claims/{claim}', [MemberSignUpController::class, 'destroy'])->whereNumber('claim')->name('member.sign-ups.destroy');
 
         // Fundraising pledges
         Route::get('pledges', [MemberPledgeController::class, 'index'])->name('member.pledges');

@@ -60,6 +60,15 @@ class ReminderLetter
         );
     }
 
+    /** The same news in one line, for a text message. */
+    public function text(Invoice $invoice, CarbonImmutable $today): string
+    {
+        $fields = $this->fields($invoice, $today);
+
+        return "Invoice {$fields['invoice_number']} for {$fields['balance_due']} is {$fields['due_status']}."
+            .($fields['pay_url'] ? " Pay: {$fields['pay_url']}" : '');
+    }
+
     /** @return array<string, string> */
     private function fields(Invoice $invoice, CarbonImmutable $today): array
     {

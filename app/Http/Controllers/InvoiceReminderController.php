@@ -7,6 +7,7 @@ use App\Models\PdfTemplate;
 use App\Services\InvoiceReminders\InvoiceKind;
 use App\Services\InvoiceReminders\ReminderLetter;
 use App\Services\InvoiceReminders\ReminderPolicy;
+use App\Services\Sms\SmsSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,10 +25,12 @@ class InvoiceReminderController extends Controller
                 'days' => ReminderPolicy::days(),
                 'kinds' => array_values(array_column(array_filter(InvoiceKind::cases(), ReminderPolicy::covers(...)), 'value')),
                 'subject' => ReminderPolicy::subject(),
+                'text' => ReminderPolicy::text(),
             ],
             'kinds' => array_map(fn (InvoiceKind $kind) => ['value' => $kind->value, 'label' => $kind->label()], InvoiceKind::cases()),
             'subjectFields' => array_column(ReminderLetter::availableFields(), 'name'),
             'templateId' => PdfTemplate::where('slug', ReminderLetter::SLUG)->value('id'),
+            'textReady' => SmsSettings::ready(),
             'emailReady' => (bool) EmailSetting::get('from_address'),
         ]);
     }
@@ -41,6 +44,7 @@ class InvoiceReminderController extends Controller
             'kinds' => 'present|array',
             'kinds.*' => [Rule::enum(InvoiceKind::class)],
             'subject' => 'required|string|max:200',
+            'text' => 'sometimes|boolean',
         ], [
             'days.required' => __('Add at least one reminder.'),
             'days.*.required' => __('Enter a number of days.'),
@@ -48,7 +52,7 @@ class InvoiceReminderController extends Controller
             'days.*.distinct' => __('Two reminders are set for the same day.'),
         ]);
 
-        ReminderPolicy::save($request->boolean('enabled'), array_map('intval', $validated['days']), $validated['kinds'], $validated['subject']);
+        ReminderPolicy::save($request->boolean('enabled'), array_map('intval', $validated['days']), $validated['kinds'], $validated['subject'], $request->boolean('text'));
 
         return back()->with('success', __('Invoice reminder settings saved.'));
     }

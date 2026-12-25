@@ -20,12 +20,13 @@ final readonly class PlannedReminder
         public int $daysBefore,
         public ?string $email,
         public array $deviceTokens,
+        public ?string $phone = null,
     ) {}
 
-    /** False when there is no address or device to send to. */
+    /** False when there is no address, device or phone to send to. */
     public function reachable(): bool
     {
-        return $this->email !== null || $this->deviceTokens !== [];
+        return $this->email !== null || $this->deviceTokens !== [] || $this->phone !== null;
     }
 
     public function memberName(): string

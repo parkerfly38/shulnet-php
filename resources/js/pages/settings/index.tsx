@@ -56,6 +56,7 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     torah_reading_cycle: { label: 'Torah Reading Cycle', help: 'Annual reads the full parashah each week; triennial reads a third of it.' },
     shabbat_candle_lighting_offset: { label: 'Candle Lighting (minutes before sunset)' },
     havdalah_offset: { label: 'Havdalah (minutes after sunset)' },
+    honor_reminder_text: { label: 'Text Torah Honor Reminders', help: 'Also text the reminder to honorees who agreed to texts. Needs text messages set up under Integrations.' },
     honor_reminder_days_before: { label: 'Torah Honor Reminder (days before)', help: 'How many days before the service honorees are emailed a reminder. Enter 0 to turn automatic reminders off.' },
 
     // Templates
@@ -69,6 +70,13 @@ const SETTING_LABELS: Record<string, { label: string; help?: string }> = {
     zoom_account_id: { label: 'Zoom Account ID', help: 'From your Zoom Server-to-Server OAuth app.' },
     zoom_client_id: { label: 'Zoom Client ID', help: 'From your Zoom Server-to-Server OAuth app.' },
     zoom_client_secret: { label: 'Zoom Client Secret', help: 'From your Zoom Server-to-Server OAuth app. Keep this private.' },
+    sms_enabled: { label: 'Enable Text Messages', help: 'Until this is on, no texts are sent.' },
+    sms_twilio_account_sid: { label: 'Twilio Account SID', help: 'On the home page of the Twilio console. Starts with AC.' },
+    sms_twilio_auth_token: { label: 'Twilio Auth Token', help: 'Beside the Account SID. Keep this private.' },
+    sms_from: { label: 'Twilio Number', help: 'The number texts come from, such as +12125550123, or a messaging service SID starting with MG.' },
+    sms_country_code: { label: 'Country Code', help: 'For phone numbers written without one: 1 for the US and Canada, 972 for Israel.' },
+    sms_quiet_start: { label: 'Quiet Hours Start', help: 'No texts go out during quiet hours. Ones written then wait until they end. Leave both times blank for none.' },
+    sms_quiet_end: { label: 'Quiet Hours End', help: 'Texts held during quiet hours go out at this time.' },
     zoom_user_id: { label: 'Zoom User', help: 'Enter "me" to host meetings as the account owner, or the email or user ID of another Zoom user.' },
 
     // Website content
@@ -88,6 +96,11 @@ const SUBSECTIONS: { prefix: string; title: string; help?: string }[] = [
         prefix: 'zoom_',
         title: 'Zoom',
         help: 'Creates Zoom meetings for online events and committee meetings. Enter the credentials from a Server-to-Server OAuth app in the Zoom Marketplace.',
+    },
+    {
+        prefix: 'sms_',
+        title: 'Text Messages (Twilio)',
+        help: 'Texts members who agreed to them. In Twilio, set your number or messaging service to send incoming messages to /webhooks/twilio/incoming on this site, so that STOP and START are recorded here. US numbers must also be registered with Twilio (A2P 10DLC) before carriers deliver their texts.',
     },
 ];
 
@@ -278,6 +291,17 @@ export default function SettingsIndex({ settings: initialSettings, websitePages 
                     />
                 );
             
+            case 'time':
+                return (
+                    <Input
+                        id={setting.key}
+                        type="time"
+                        className="w-36"
+                        value={value}
+                        onChange={(e) => updateSetting(setting.key, e.target.value)}
+                    />
+                );
+
             case 'email':
                 return (
                     <Input

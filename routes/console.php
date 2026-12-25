@@ -64,6 +64,11 @@ Schedule::command('statements:send')
     ->everyMinute()
     ->withoutOverlapping();
 
+// Text messages. Every minute, since they are often about something today.
+Schedule::command('sms:send')
+    ->everyMinute()
+    ->withoutOverlapping(10);
+
 // Service times: after midnight in the Americas, so each day's run adds one more day.
 Schedule::command('services:generate')
     ->daily()
@@ -73,4 +78,10 @@ Schedule::command('services:generate')
 // Weekly service schedule: hourly, since the office picks the day and hour in its own time zone.
 Schedule::command('services:email-schedule')
     ->hourly()
+    ->withoutOverlapping();
+
+// Sign-up sheet reminders to members who took a slot.
+Schedule::command('signups:send-reminders')
+    ->daily()
+    ->at('13:00')
     ->withoutOverlapping();

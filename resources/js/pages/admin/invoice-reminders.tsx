@@ -11,11 +11,12 @@ import { type BreadcrumbItem } from '@/types';
 import { Plus, Trash2 } from 'lucide-react';
 
 interface Props {
-    settings: { enabled: boolean; days: number[]; kinds: string[]; subject: string };
+    settings: { enabled: boolean; days: number[]; kinds: string[]; subject: string; text: boolean };
     kinds: { value: string; label: string }[];
     subjectFields: string[];
     templateId: number | null;
     emailReady: boolean;
+    textReady: boolean;
 }
 
 type When = 'before' | 'on' | 'after';
@@ -39,13 +40,14 @@ function toDays({ count, when }: Step) {
     return when === 'before' ? -Number(count) : Number(count);
 }
 
-export default function InvoiceReminders({ settings, kinds, subjectFields, templateId, emailReady }: Readonly<Props>) {
+export default function InvoiceReminders({ settings, kinds, subjectFields, templateId, emailReady, textReady }: Readonly<Props>) {
     const { t } = useTranslation();
     const form = useForm({
         enabled: settings.enabled,
         steps: settings.days.map(toStep),
         kinds: settings.kinds,
         subject: settings.subject,
+        text: settings.text,
     });
     const { data, setData, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -182,6 +184,21 @@ export default function InvoiceReminders({ settings, kinds, subjectFields, templ
                             <p className="text-xs break-words text-muted-foreground">
                                 {t('You can use:')} {subjectFields.map((f) => `{{${f}}}`).join(' ')}
                             </p>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t('Text message')}</CardTitle>
+                            <CardDescription>
+                                {textReady ? t('Texts go only to members who agreed to them.') : t('Text messages are not set up.')}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-2">
+                                <Checkbox id="text" checked={data.text} onCheckedChange={(checked) => setData('text', checked === true)} />
+                                <Label htmlFor="text">{t('Also send each reminder as a text')}</Label>
+                            </div>
                         </CardContent>
                     </Card>
 

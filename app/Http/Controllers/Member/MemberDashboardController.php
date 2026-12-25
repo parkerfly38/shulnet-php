@@ -17,6 +17,8 @@ use App\Services\Autopay\Autopay;
 use App\Services\Calendar\CalendarVisibility;
 use App\Services\JewishCalendar\JewishCalendar;
 use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\Sms\Consents;
+use App\Services\Sms\SmsSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -290,7 +292,7 @@ class MemberDashboardController extends Controller
         ]);
     }
 
-    public function profile(Request $request)
+    public function profile(Request $request, Consents $consents)
     {
         $user = $request->user();
         $member = $user->member;
@@ -322,6 +324,7 @@ class MemberDashboardController extends Controller
                 'choices' => DirectoryPolicy::choicesFor($member),
                 'chosen' => $member->directory_choices !== null,
             ] : null,
+            'textConsent' => SmsSettings::ready() && ! $member->deceased ? $consents->describe($member) : null,
         ]);
     }
 

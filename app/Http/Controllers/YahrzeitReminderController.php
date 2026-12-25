@@ -6,6 +6,7 @@ use App\Models\EmailSetting;
 use App\Models\PdfTemplate;
 use App\Models\YahrzeitReminder;
 use App\Services\FirebaseService;
+use App\Services\Sms\SmsSettings;
 use App\Services\YahrzeitLetterService;
 use App\Services\YahrzeitReminders\PlannedReminder;
 use App\Services\YahrzeitReminders\ReminderPolicy;
@@ -36,6 +37,7 @@ class YahrzeitReminderController extends Controller
             'templateId' => PdfTemplate::where('slug', YahrzeitLetterService::TEMPLATE_SLUG)->value('id'),
             'emailReady' => (bool) EmailSetting::get('from_address'),
             'pushReady' => FirebaseService::configured(),
+            'textReady' => SmsSettings::ready(),
             'undated' => $schedule->undated(),
             'previewDays' => self::PREVIEW_DAYS,
             'upcoming' => $schedule->between($today, $today->addDays(self::PREVIEW_DAYS))->map(fn (PlannedReminder $r) => [
@@ -48,6 +50,7 @@ class YahrzeitReminderController extends Controller
                 'member' => $r->memberName(),
                 'email' => $r->email,
                 'devices' => count($r->deviceTokens),
+                'phone' => $r->phone,
             ]),
             'recent' => YahrzeitReminder::with(['yahrzeit:id,name', 'member:id,first_name,last_name'])
                 ->latest('updated_at')->latest('id')->limit(20)->get()->map(fn (YahrzeitReminder $r) => [
@@ -69,11 +72,11 @@ class YahrzeitReminderController extends Controller
             'first' => 'required|integer|between:1,60',
             'second' => 'nullable|integer|min:1|lt:first',
             'channels' => 'required|array|min:1',
-            'channels.*' => [Rule::in([ReminderPolicy::EMAIL, ReminderPolicy::PUSH])],
+            'channels.*' => [Rule::in(ReminderPolicy::ALL_CHANNELS)],
         ], [
             'first.*' => __('Enter a number of days from 1 to 60.'),
             'second.*' => __('The second reminder must be closer to the yahrzeit than the first.'),
-            'channels.required' => __('Choose email, push notifications or both.'),
+            'channels.required' => __('Choose at least one way to send reminders.'),
         ]);
 
         ReminderPolicy::save(

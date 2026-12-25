@@ -13,7 +13,7 @@ class SendInvoiceReminders extends Command
                             {--dry-run : List what would be sent without sending anything}
                             {--date= : With --dry-run, the day to list (Y-m-d format, defaults to today)}';
 
-    protected $description = 'Email members reminders about unpaid invoices on the configured days';
+    protected $description = 'Email and text members reminders about unpaid invoices on the configured days';
 
     public function handle(ReminderRunner $runner): int
     {
@@ -37,7 +37,7 @@ class SendInvoiceReminders extends Command
         $this->info("Sent {$result['sent']} invoice reminder(s).");
 
         if ($result['no_email']) {
-            $this->warn('No email address on file for invoices: '.implode(', ', $result['no_email']));
+            $this->warn('No email address or phone to send to for invoices: '.implode(', ', $result['no_email']));
         }
 
         if ($result['failed']) {
@@ -61,10 +61,11 @@ class SendInvoiceReminders extends Command
 
         $due = $runner->due($date ? CarbonImmutable::parse($date) : null);
 
-        $this->table(['Invoice', 'Member', 'Email', 'Due', 'Reminder', 'Balance'], $due->map(fn (array $row) => [
+        $this->table(['Invoice', 'Member', 'Email', 'Text', 'Due', 'Reminder', 'Balance'], $due->map(fn (array $row) => [
             $row['invoice']->invoice_number,
             trim($row['invoice']->member->first_name.' '.$row['invoice']->member->last_name),
-            $row['email'] ?? 'none on file, will be skipped',
+            $row['email'] ?? ($row['phone'] ? 'none on file' : 'none on file, will be skipped'),
+            $row['phone'] ?? '-',
             $row['invoice']->due_date->toDateString(),
             match (true) {
                 $row['days'] < 0 => abs($row['days']).' days before',
@@ -73,7 +74,7 @@ class SendInvoiceReminders extends Command
             },
             number_format($row['invoice']->payableBalance(), 2),
         ])->all());
-        $this->info("{$due->whereNotNull('email')->count()} reminder(s) would be sent.");
+        $this->info("{$due->filter(fn (array $row) => $row['email'] || $row['phone'])->count()} reminder(s) would be sent.");
 
         if (! ReminderPolicy::enabled()) {
             $this->warn('Invoice reminders are turned off, so nothing goes out until they are turned on.');

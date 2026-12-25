@@ -10,12 +10,14 @@ interface Form {
     id: number;
     name: string;
     schema: FormField[];
+    is_sign_up: boolean;
 }
 
 interface Submission {
     id: number;
     data: Record<string, unknown> | null;
     ip_address: string | null;
+    member: { id: number; first_name: string; last_name: string } | null;
     created_at: string;
 }
 
@@ -103,6 +105,7 @@ export default function FormSubmissions({ form, submissions }: Readonly<Props>) 
                                 <thead className="bg-gray-50 dark:bg-gray-900">
                                     <tr>
                                         <th className="whitespace-nowrap px-4 py-2 text-start font-medium">{t('Submitted')}</th>
+                                        {form.is_sign_up && <th className="whitespace-nowrap px-4 py-2 text-start font-medium">{t('Member')}</th>}
                                         {columns.map((c) => (
                                             <th key={c.id} className="whitespace-nowrap px-4 py-2 text-start font-medium">
                                                 {c.label}
@@ -116,6 +119,9 @@ export default function FormSubmissions({ form, submissions }: Readonly<Props>) 
                                             <td className="whitespace-nowrap px-4 py-2 text-gray-600 dark:text-gray-400">
                                                 {new Date(s.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                                             </td>
+                                            {form.is_sign_up && (
+                                                <td className="whitespace-nowrap px-4 py-2 font-medium">{s.member ? `${s.member.first_name} ${s.member.last_name}` : '—'}</td>
+                                            )}
                                             {columns.map((c) => (
                                                 <td key={c.id} className="max-w-xs whitespace-pre-wrap break-words px-4 py-2">
                                                     {formatValue(s.data?.[c.id], c.type)}
