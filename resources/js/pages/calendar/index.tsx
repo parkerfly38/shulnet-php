@@ -20,6 +20,8 @@ interface Props {
     today: string; // Y-m-d
     monthEvents: PublicEvent[];
     upcoming: PublicEvent[];
+    /** The signed-in member's own dates, which nobody else sees. */
+    personalDates: { key: string; date: string; title: string }[];
     memberPortal: string | null;
 }
 
@@ -27,7 +29,7 @@ function ymd(d: Date) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function PublicCalendar({ calendars, selected, month, today, monthEvents, upcoming, memberPortal }: Props) {
+export default function PublicCalendar({ calendars, selected, month, today, monthEvents, upcoming, personalDates, memberPortal }: Props) {
     const { t, locale } = useTranslation();
     const fmt = useEventFormat();
     const { organization } = usePage().props as unknown as { organization?: { name: string } };
@@ -151,10 +153,18 @@ export default function PublicCalendar({ calendars, selected, month, today, mont
                                 const key = ymd(d);
                                 const inMonth = d.getMonth() === monthIndex - 1;
                                 const events = byDay[key] ?? [];
+                                const own = personalDates.filter((p) => p.date === key);
                                 return (
                                     <div key={key} className={`min-h-24 border-b border-e p-1 ${inMonth ? '' : 'bg-gray-50 text-muted-foreground dark:bg-gray-950'}`}>
                                         <div className={`mb-1 text-xs ${key === today ? 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-700 font-semibold text-white' : ''}`}>{d.getDate()}</div>
                                         <ul className="space-y-1">
+                                            {own.map((p) => (
+                                                <li key={p.key}>
+                                                    <Link href="/member/my-dates" className="block truncate rounded bg-purple-50 px-1 text-xs text-purple-900 hover:bg-purple-100 dark:bg-purple-950 dark:text-purple-200" title={p.title}>
+                                                        {p.title}
+                                                    </Link>
+                                                </li>
+                                            ))}
                                             {events.slice(0, 3).map((e) => (
                                                 <li key={e.id}>
                                                     <Link href={e.url} className="block truncate rounded bg-blue-50 px-1 text-xs text-blue-900 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200" title={e.name}>
@@ -170,7 +180,23 @@ export default function PublicCalendar({ calendars, selected, month, today, mont
                             })}
                         </div>
 
-                        {/* List on small screens */}
+                        {personalDates.length > 0 && <p className="mt-2 hidden text-xs text-muted-foreground md:block">{t('Dates in purple are your own. Only you see them.')}</p>}
+
+                        {/* Lists on small screens */}
+                        {personalDates.some((p) => p.date.startsWith(month)) && (
+                            <div className="mb-2 rounded-lg bg-purple-50 p-3 text-sm text-purple-900 md:hidden dark:bg-purple-950 dark:text-purple-200">
+                                <h3 className="font-semibold">{t('My Dates')}</h3>
+                                <ul>
+                                    {personalDates
+                                        .filter((p) => p.date.startsWith(month))
+                                        .map((p) => (
+                                            <li key={p.key}>
+                                                {fmt.when({ start: p.date, end: null, all_day: true })} · {p.title}
+                                            </li>
+                                        ))}
+                                </ul>
+                            </div>
+                        )}
                         <ul className="divide-y md:hidden">
                             {monthEvents.length === 0 && <li className="py-6 text-center text-muted-foreground">{t('No events this month.')}</li>}
                             {monthEvents

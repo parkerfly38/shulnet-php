@@ -5,6 +5,7 @@ use App\Http\Controllers\Member\AutopayController;
 use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\Member\PaymentMethodController;
+use App\Http\Controllers\Member\PersonalDateController;
 use App\Http\Controllers\Member\PledgeController as MemberPledgeController;
 use App\Http\Controllers\Member\PurimBasketController as MemberPurimBasketController;
 use App\Http\Controllers\Member\RideRequestController;
@@ -31,6 +32,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('students/{student}', [MemberDashboardController::class, 'updateStudent'])->name('member.students.update');
         Route::get('yahrzeits', [MemberDashboardController::class, 'yahrzeits'])->name('member.yahrzeits');
         Route::post('yahrzeits/request-change', [MemberDashboardController::class, 'requestYahrzeitChange'])->name('member.yahrzeits.request-change');
+
+        // Birthdays, anniversaries and yahrzeits the member adds
+        Route::get('my-dates', [PersonalDateController::class, 'index'])->name('member.my-dates');
+        Route::post('my-dates', [PersonalDateController::class, 'store'])->name('member.my-dates.store');
+        Route::put('my-dates/events/{id}', [PersonalDateController::class, 'updateEvent'])->whereNumber('id')->name('member.my-dates.events.update');
+        Route::delete('my-dates/events/{id}', [PersonalDateController::class, 'destroyEvent'])->whereNumber('id')->name('member.my-dates.events.destroy');
+        Route::put('my-dates/yahrzeits/{id}', [PersonalDateController::class, 'updateYahrzeit'])->whereNumber('id')->name('member.my-dates.yahrzeits.update');
+        Route::delete('my-dates/yahrzeits/{id}', [PersonalDateController::class, 'destroyYahrzeit'])->whereNumber('id')->name('member.my-dates.yahrzeits.destroy');
+
         Route::get('events', [MemberDashboardController::class, 'events'])->name('member.events');
         Route::post('events/{event}/register', [MemberDashboardController::class, 'registerForEvent'])->name('member.events.register');
         Route::post('calendar-feed/reset', [MemberDashboardController::class, 'resetCalendarFeed'])->name('member.calendar-feed.reset');

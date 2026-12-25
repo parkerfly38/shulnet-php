@@ -263,7 +263,7 @@ export default function MemberDashboard({ jewishCalendar, member, invoices, stud
                                             <div className="text-sm text-gray-600 dark:text-gray-400">{yahrzeit.hebrew_name}</div>
                                         )}
                                         <div className="text-xs text-gray-500 mt-1">
-                                            {yahrzeit.relationship} • {formatDate(yahrzeit.occurrence_date)}
+                                            {yahrzeit.relationship} • {formatDate(`${yahrzeit.occurrence_date}T00:00:00`)}
                                         </div>
                                     </div>
                                 ))}

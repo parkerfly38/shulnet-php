@@ -356,3 +356,18 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/PhotoAlbumsTest.php` (23). Full suite passes on SQLite (924 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The S3 and R2 paths were run through the real AWS SDK against a small local stand-in for S3. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: a real S3 or R2 bucket, MySQL and SQL Server, and a rebuilt Docker image.
 - Not done: Azure storage, and albums in the mobile API. On this machine `public/storage` is missing, so public images won't show until `php artisan storage:link` is run.
+
+### 2026-12-25 — Members' personal dates (issue #104)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/PersonalDates` (see its README for the rules). Members: `/member/my-dates`. Office: `/admin/yahrzeits/review` (Yahrzeits permission).
+- Members add yahrzeits, and birthdays and anniversaries of family and friends, by Hebrew or civil date. They appear only on that member's `/calendar` and private iCal feed. The member's own birthday and anniversary stay on `members`, which the gabbai dashboard uses.
+- `yahrzeit.review_status` is `official` by default. A global scope on `Yahrzeit` hides `pending` and `declined` ones, so existing lists, reports, reminders, search and the AI assistant needed no change. Raw queries on the table must check the column.
+- The office accepts a yahrzeit, links the member to one already in the list, or declines it. A declined one stays on the member's own calendar.
+- Private feeds now also include the member's official yahrzeits, and are no longer marked as cacheable by shared caches.
+- Changed for existing yahrzeits: the member dashboard, My Yahrzeits and their API gave the next civil anniversary of the death. They now give the Hebrew date, as reminders do. A yahrzeit with no civil date broke My Yahrzeits and its API; fixed.
+- Migration `2027_01_06_000001_add_personal_dates`: `yahrzeit.review_status` and `personal_events`. Rolling it back deletes yahrzeits that were never accepted.
+- Spanish and Hebrew strings added; README and `public/user-docs` (member portal, yahrzeits) updated.
+- Tests: `tests/Feature/PersonalDatesTest.php` (24). Full suite passes on SQLite (948 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, mostly in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL and SQL Server, and subscribing from a real calendar app.
+- Not done: the office isn't emailed about new submissions (the Yahrzeits page shows a count), and the mobile API can't add dates.

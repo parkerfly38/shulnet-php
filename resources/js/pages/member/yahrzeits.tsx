@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Star, Calendar, User, Heart, Info, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
+import { parseLocal } from '@/components/calendar/format';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -69,7 +70,7 @@ export default function YahrzeitsPage({ member, yahrzeits }: Props) {
 
     const formatDate = (dateString: string | null) => {
         if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleDateString('en-US', {
+        return parseLocal(dateString).toLocaleDateString('en-US', {
             month: 'long',
             day: 'numeric',
             year: 'numeric',
@@ -79,7 +80,7 @@ export default function YahrzeitsPage({ member, yahrzeits }: Props) {
     const formatNextOccurrence = (dateString: string | null, daysUntil: number | null) => {
         if (!dateString || daysUntil === null) return null;
         
-        const date = new Date(dateString);
+        const date = parseLocal(dateString);
         const formatted = date.toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
@@ -114,15 +115,20 @@ export default function YahrzeitsPage({ member, yahrzeits }: Props) {
                             {t('Memorial observances for loved ones')}
                         </p>
                     </div>
-                    <Link
-                        href="/member/dashboard"
-                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center"
-                    >
-                        <svg className="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                        </svg>
-                        {t('Back to Dashboard')}
-                    </Link>
+                    <div className="flex flex-wrap items-center justify-end gap-4">
+                        <Button asChild variant="outline">
+                            <Link href="/member/my-dates">{t('Add a yahrzeit')}</Link>
+                        </Button>
+                        <Link
+                            href="/member/dashboard"
+                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center"
+                        >
+                            <svg className="w-5 h-5 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                            </svg>
+                            {t('Back to Dashboard')}
+                        </Link>
+                    </div>
                 </div>
 
                 {yahrzeits.length === 0 ? (

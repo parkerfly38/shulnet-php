@@ -9,8 +9,10 @@ use App\Models\EventRSVP;
 use App\Models\EventTicketType;
 use App\Models\Setting;
 use App\Services\Calendar\CalendarVisibility;
+use App\Services\Events\AllDayEntry;
 use App\Services\Events\ICalendar;
 use App\Services\PaymentService;
+use App\Services\PersonalDates\MemberDates;
 use App\Services\SettingsService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +28,7 @@ use Inertia\Inertia;
  * The public calendar (/calendar), its embeddable widget, event pages and guest registration.
  *
  * Anonymous visitors see only events that are listed, not members-only, on a calendar that is public
- * and not members-only. A logged-in member also sees members-only calendars and events.
+ * and not members-only. A logged-in member also sees members-only calendars and events, and their own dates.
  */
 class PublicCalendarController extends Controller
 {
@@ -49,7 +51,7 @@ class PublicCalendarController extends Controller
         return $this->visibility->eventsVisibleTo($request->user());
     }
 
-    public function index(Request $request)
+    public function index(Request $request, MemberDates $dates)
     {
         $calendars = $this->calendars($request)->orderBy('name')->get(['id', 'name', 'slug', 'description', 'members_only']);
         $selected = $request->filled('calendar') ? $calendars->firstWhere('slug', $request->string('calendar')->toString()) : null;
@@ -72,6 +74,10 @@ class PublicCalendarController extends Controller
             ->orderBy('event_start')
             ->get();
 
+        // The member's own dates, which belong to no calendar
+        $member = $selected ? null : $request->user()?->member;
+        $personal = $member ? $dates->between($member, $gridStart->toImmutable(), $gridEnd->toImmutable()) : [];
+
         $nowLocal = $today->format('Y-m-d H:i:s');
         $upcoming = $scope($this->events($request))
             ->with('calendar:id,name,slug')
@@ -92,6 +98,9 @@ class PublicCalendarController extends Controller
             'month' => $month->format('Y-m'),
             'today' => $today->toDateString(),
             'monthEvents' => $this->present($monthEvents),
+            'personalDates' => array_map(fn (AllDayEntry $entry) => [
+                'key' => $entry->uid, 'date' => $entry->date->toDateString(), 'title' => $entry->title,
+            ], $personal),
             'upcoming' => $this->present($upcoming),
             'memberPortal' => $request->user()?->member ? route('member.events') : null,
         ]);

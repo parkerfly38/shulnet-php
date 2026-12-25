@@ -67,7 +67,7 @@ function CalendarFeedCard({ feed, calendarUrl }: { feed: string; calendarUrl: st
                 {t('Subscribe to the synagogue calendar')}
             </h2>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {t('Add this private address to Google Calendar, Apple Calendar or Outlook. It includes members-only events and the events you registered for. Keep it to yourself.')}
+                {t('Add this private address to Google Calendar, Apple Calendar or Outlook. It includes members-only events, the events you registered for, and your yahrzeits and other dates. Keep it to yourself.')}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
                 <input readOnly value={feed} aria-label={t('Calendar feed address')} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-md border bg-gray-50 px-2 py-1 font-mono text-xs dark:bg-gray-900" />

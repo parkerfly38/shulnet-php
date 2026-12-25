@@ -26,6 +26,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Personal dashboard, profile editing and linked students
 - View and pay invoices online
 - View yahrzeits and request changes
+- **My dates** - Add yahrzeits, and birthdays and anniversaries of family and friends, by Hebrew or civil date. They appear only on that member's calendar and in their private iCal feed, at `/member/my-dates`
 - Register for events
 - Request or volunteer for rides to services
 - View their committees, boards, meetings and reports
@@ -93,6 +94,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Yahrzeit date management
 - Hebrew month filtering and monthly yahrzeit lists
 - **Automatic reminders** - Email, push notifications and texts to mourners a set number of days before each yahrzeit, with an optional second reminder and a preview of what is coming up, at `/admin/yahrzeit-reminders`. Off by default; `php artisan yahrzeits:send-reminders --dry-run` lists what would go out
+- **Yahrzeits from members** - Yahrzeits members add wait at `/admin/yahrzeits/review`, out of every list, report and reminder, until the office accepts them, links them to one already in the list, or declines them (see [app/Services/PersonalDates/README.md](app/Services/PersonalDates/README.md))
 - Automatic date conversions
 - Excel import and export
 
@@ -423,6 +425,7 @@ app/
 │   ├── Payments/                 # Bank account (ACH) payments, settlement, and saved payment methods
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
+│   ├── PersonalDates/            # Dates members add for themselves, and office review of their yahrzeits
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
 │   ├── AssetLibrary/             # Where asset library files are stored: this server, S3 or R2
 │   ├── PhotoAlbums/              # Photo albums, thumbnails and who can see them

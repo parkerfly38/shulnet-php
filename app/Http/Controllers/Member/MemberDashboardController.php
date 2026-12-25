@@ -17,6 +17,7 @@ use App\Services\Autopay\Autopay;
 use App\Services\Calendar\CalendarVisibility;
 use App\Services\JewishCalendar\JewishCalendar;
 use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\PersonalDates\Occurrences;
 use App\Services\Sms\Consents;
 use App\Services\Sms\SmsSettings;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Dedoc\Scramble\Attributes\Group;
 #[Group(name: 'Member Dashboard API')]
 class MemberDashboardController extends Controller
 {
-    public function __construct(private readonly CalendarVisibility $visibility) {}
+    public function __construct(private readonly CalendarVisibility $visibility, private readonly Occurrences $occurrences) {}
 
     public function index(Request $request)
     {
@@ -85,38 +86,17 @@ class MemberDashboardController extends Controller
 
         $yahrzeits = $member->yahrzeits()
             ->get()
-            ->filter(function ($yahrzeit) use ($startDate, $endDate) {
-                if (! $yahrzeit->date_of_death) {
-                    return false;
-                }
-
-                // Calculate occurrence in current year based on date_of_death
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate($startDate->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt($startDate)) {
-                    $currentYearOccurrence->addYear();
-                }
-
-                return $currentYearOccurrence->between($startDate, $endDate);
-            })
             ->map(function ($yahrzeit) {
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate(Carbon::today()->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt(Carbon::today())) {
-                    $currentYearOccurrence->addYear();
-                }
-
                 return [
                     'id' => $yahrzeit->id,
                     'name' => $yahrzeit->name,
                     'hebrew_name' => $yahrzeit->hebrew_name,
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
-                    'occurrence_date' => $currentYearOccurrence->toDateString(),
+                    'occurrence_date' => $this->occurrences->next($yahrzeit)?->toDateString(),
                 ];
             })
+            ->filter(fn ($yahrzeit) => $yahrzeit['occurrence_date'] && $yahrzeit['occurrence_date'] <= $endDate->toDateString())
             ->sortBy('occurrence_date')
             ->values();
 
@@ -514,33 +494,7 @@ class MemberDashboardController extends Controller
         $yahrzeits = $member->yahrzeits()
             ->get()
             ->map(function ($yahrzeit) {
-                // Calculate next occurrence
-                $occurrence = null;
-                $currentYearOccurrence = null;
-                $nextYearOccurrence = null;
-                $daysUntil = null;
-
-                if ($yahrzeit->date_of_death) {
-                    $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                    $currentYearOccurrence = Carbon::createFromDate(
-                        Carbon::today()->year,
-                        $occurrence->month,
-                        $occurrence->day
-                    );
-
-                    if ($currentYearOccurrence->lt(Carbon::today())) {
-                        $nextYearOccurrence = Carbon::createFromDate(
-                            Carbon::today()->year + 1,
-                            $occurrence->month,
-                            $occurrence->day
-                        );
-                        $nextOccurrence = $nextYearOccurrence;
-                    } else {
-                        $nextOccurrence = $currentYearOccurrence;
-                    }
-
-                    $daysUntil = (int) round(Carbon::today()->diffInDays($nextOccurrence, false));
-                }
+                $next = $this->occurrences->next($yahrzeit);
 
                 return [
                     'id' => $yahrzeit->id,
@@ -553,11 +507,11 @@ class MemberDashboardController extends Controller
                     'hebrew_year_of_death' => $yahrzeit->hebrew_year_of_death,
                     'observance_type' => $yahrzeit->observance_type,
                     'notes' => $yahrzeit->notes,
-                    'next_occurrence' => $nextOccurrence?->toDateString(),
-                    'days_until' => $daysUntil,
+                    'next_occurrence' => $next?->toDateString(),
+                    'days_until' => $next ? (int) Occurrences::today()->diffInDays($next) : null,
                 ];
             })
-            ->sortBy('days_until')
+            ->sortBy(fn ($yahrzeit) => $yahrzeit['days_until'] ?? PHP_INT_MAX)
             ->values();
 
         return Inertia::render('member/yahrzeits', [
@@ -966,38 +920,17 @@ class MemberDashboardController extends Controller
 
         $yahrzeits = $member->yahrzeits()
             ->get()
-            ->filter(function ($yahrzeit) use ($startDate, $endDate) {
-                if (! $yahrzeit->date_of_death) {
-                    return false;
-                }
-
-                // Calculate occurrence in current year based on date_of_death
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate($startDate->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt($startDate)) {
-                    $currentYearOccurrence->addYear();
-                }
-
-                return $currentYearOccurrence->between($startDate, $endDate);
-            })
             ->map(function ($yahrzeit) {
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate(Carbon::today()->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt(Carbon::today())) {
-                    $currentYearOccurrence->addYear();
-                }
-
                 return [
                     'id' => $yahrzeit->id,
                     'name' => $yahrzeit->name,
                     'hebrew_name' => $yahrzeit->hebrew_name,
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
-                    'occurrence_date' => $currentYearOccurrence->toDateString(),
+                    'occurrence_date' => $this->occurrences->next($yahrzeit)?->toDateString(),
                 ];
             })
+            ->filter(fn ($yahrzeit) => $yahrzeit['occurrence_date'] && $yahrzeit['occurrence_date'] <= $endDate->toDateString())
             ->sortBy('occurrence_date')
             ->values();
 
@@ -1395,28 +1328,7 @@ class MemberDashboardController extends Controller
         $yahrzeits = $member->yahrzeits()
             ->get()
             ->map(function ($yahrzeit) {
-                // Calculate next occurrence
-                $occurrence = null;
-                $currentYearOccurrence = null;
-                $nextYearOccurrence = null;
-                $daysUntil = null;
-
-                if ($yahrzeit->date_of_death) {
-                    $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                    $currentYearOccurrence = Carbon::createFromDate(
-                        Carbon::today()->year,
-                        $occurrence->month,
-                        $occurrence->day
-                    );
-
-                    if ($currentYearOccurrence->lt(Carbon::today())) {
-                        $nextOccurrence = $currentYearOccurrence->copy()->addYear();
-                    } else {
-                        $nextOccurrence = $currentYearOccurrence;
-                    }
-
-                    $daysUntil = Carbon::today()->diffInDays($nextOccurrence, false);
-                }
+                $next = $this->occurrences->next($yahrzeit);
 
                 return [
                     'id' => $yahrzeit->id,
@@ -1425,11 +1337,11 @@ class MemberDashboardController extends Controller
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
                     'hebrew_date_of_death' => $yahrzeit->hebrew_date_of_death,
-                    'next_occurrence' => $nextOccurrence ? $nextOccurrence->toDateString() : null,
-                    'days_until' => $daysUntil,
+                    'next_occurrence' => $next?->toDateString(),
+                    'days_until' => $next ? (int) Occurrences::today()->diffInDays($next) : null,
                 ];
             })
-            ->sortBy('days_until')
+            ->sortBy(fn ($yahrzeit) => $yahrzeit['days_until'] ?? PHP_INT_MAX)
             ->values();
 
         return response()->json([

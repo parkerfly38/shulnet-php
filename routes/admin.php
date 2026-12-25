@@ -56,6 +56,7 @@ use App\Http\Controllers\TextMessageController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
 use App\Http\Controllers\YahrzeitReminderController;
+use App\Http\Controllers\YahrzeitReviewController;
 use App\Http\Controllers\DataMigrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -352,6 +353,11 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::put('yahrzeit-reminders', [YahrzeitReminderController::class, 'update'])->name('yahrzeit-reminders.update');
 
         // Yahrzeits
+        // Yahrzeits members added
+        Route::get('yahrzeits/review', [YahrzeitReviewController::class, 'index'])->name('yahrzeits.review');
+        Route::post('yahrzeits/review/{id}/accept', [YahrzeitReviewController::class, 'accept'])->whereNumber('id')->name('yahrzeits.review.accept');
+        Route::post('yahrzeits/review/{id}/decline', [YahrzeitReviewController::class, 'decline'])->whereNumber('id')->name('yahrzeits.review.decline');
+
         Route::get('yahrzeits/export', [YahrzeitController::class, 'export'])->name('yahrzeits.export')->middleware('audit:exported,Yahrzeit export');
         Route::post('yahrzeits/import', [YahrzeitController::class, 'import'])->name('yahrzeits.import');
         Route::get('yahrzeits/template/download', [YahrzeitController::class, 'downloadTemplate'])->name('yahrzeits.template.download');

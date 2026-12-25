@@ -78,8 +78,26 @@ class Member extends Model
         'directory_choices' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        // Yahrzeits the office hasn't accepted belong to this member alone, so they go too.
+        static::deleting(fn (Member $member) => $member->unofficialYahrzeits()->get()->each->delete());
+    }
+
+    /** Yahrzeits this member added that are not in the office's list. */
+    public function unofficialYahrzeits(): BelongsToMany
+    {
+        return $this->yahrzeits()->unofficial();
+    }
+
+    /** Birthdays and anniversaries this member added. For this member's eyes only. */
+    public function personalEvents(): HasMany
+    {
+        return $this->hasMany(PersonalEvent::class);
+    }
+
     /**
-     * Get the yahrzeits associated with this member.
+     * Get the official yahrzeits associated with this member.
      */
     public function yahrzeits(): BelongsToMany
     {
