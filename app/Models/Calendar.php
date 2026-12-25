@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Calendar extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $table = 'calendars';
 
@@ -20,11 +22,13 @@ class Calendar extends Model
         'description',
         'members_only',
         'public',
+        'board_id',
     ];
 
     protected $casts = [
         'members_only' => 'boolean',
         'public' => 'boolean',
+        'board_id' => 'integer',
     ];
 
     protected static function booted(): void
@@ -56,20 +60,31 @@ class Calendar extends Model
         return $this->hasMany(Event::class);
     }
 
-    /** Calendars anyone may see without logging in. Members-only wins over public. */
-    public function scopePubliclyVisible(Builder $query): Builder
+    public function board(): BelongsTo
     {
-        return $query->where('public', true)->where('members_only', false);
+        return $this->belongsTo(Board::class);
     }
 
-    /** Calendars a logged-in member may see: public ones and members-only ones. */
+    public function auditLabel(): string
+    {
+        return 'Calendar '.$this->name;
+    }
+
+    /** Calendars anyone may see without logging in. Members-only wins over public. Board calendars stay hidden. */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->whereNull('board_id')->where('public', true)->where('members_only', false);
+    }
+
+    /** Calendars a logged-in member may see: public ones and members-only ones. Board calendars stay hidden here. */
     public function scopeVisibleToMembers(Builder $query): Builder
     {
-        return $query->where(fn ($q) => $q->where('public', true)->orWhere('members_only', true));
+        return $query->whereNull('board_id')
+            ->where(fn ($q) => $q->where('public', true)->orWhere('members_only', true));
     }
 
     public function isPubliclyVisible(): bool
     {
-        return $this->public && ! $this->members_only;
+        return $this->board_id === null && $this->public && ! $this->members_only;
     }
 }

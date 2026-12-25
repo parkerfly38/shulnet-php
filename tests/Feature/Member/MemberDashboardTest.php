@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Member;
 
+use App\Models\Calendar;
 use App\Models\Event;
 use App\Models\EventRSVP;
 use App\Models\EventTicketType;
@@ -118,7 +119,13 @@ class MemberDashboardTest extends TestCase
 
     public function test_dashboard_shows_upcoming_events()
     {
+        $calendar = Calendar::factory()->create([
+            'public' => true,
+            'members_only' => false,
+            'board_id' => null,
+        ]);
         Event::factory()->count(5)->create([
+            'calendar_id' => $calendar->id,
             'event_start' => now()->addDays(20),
             'public' => true,
         ]);
@@ -251,7 +258,13 @@ class MemberDashboardTest extends TestCase
 
     public function test_member_can_register_for_event()
     {
+        $calendar = Calendar::factory()->create([
+            'public' => true,
+            'members_only' => false,
+            'board_id' => null,
+        ]);
         $event = Event::factory()->create([
+            'calendar_id' => $calendar->id,
             'registration_required' => true,
             'public' => true,
             'event_start' => now()->addDays(30),

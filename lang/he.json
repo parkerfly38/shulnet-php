@@ -3032,6 +3032,21 @@
     "Void batch :number? Only do this if it is not in your accounting software. Its payments can then go in a new batch.": "לבטל את אצווה :number? עשו זאת רק אם היא אינה בתוכנת הנהלת החשבונות. לאחר מכן אפשר לכלול את התשלומים שלה באצווה חדשה.",
     "Voided": "בוטלה",
     "e.g., Donations:Building Fund": "לדוגמה, Donations:Building Fund",
+    "A board calendar cannot also be public or members only.": "יומן של הנהלה אינו יכול להיות גם ציבורי או לחברים בלבד.",
+    "A board calendar is visible to current members of that board after they sign in.": "יומן של הנהלה גלוי לחברים הנוכחיים באותה הנהלה לאחר הכניסה.",
+    "Administrators only": "למנהלים בלבד",
+    "Administrators only:": "למנהלים בלבד:",
+    "Board": "הנהלה",
+    "Board calendar:": "יומן הנהלה:",
+    "Board calendars": "יומני הנהלה",
+    "Calendars assigned to this board": "יומנים שהוקצו להנהלה זו",
+    "can view this calendar after they sign in.": "יכולים לראות יומן זה לאחר הכניסה.",
+    "Choose one audience: public, members only, a board, or administrators only": "בחרו קהל אחד: ציבורי, לחברים בלבד, הנהלה, או למנהלים בלבד",
+    "Current members of": "החברים הנוכחיים של",
+    "No board": "ללא הנהלה",
+    "Open calendar": "פתח יומן",
+    "this board": "הנהלה זו",
+    "This calendar is only accessible to administrators and will not be visible to members or the public.": "יומן זה נגיש למנהלים בלבד ולא יהיה גלוי לחברים או לציבור.",
     "A committee": "ועדה",
     "All members": "כל החברים",
     "All texts": "כל ההודעות",
@@ -3223,5 +3238,4 @@
     "overdue": "באיחור",
     "cancelled": "מבוטלת",
     "draft": "טיוטה",
-    "Not saved. Fix this first:": "לא נשמר. יש לתקן תחילה:"
-}
+    "Not saved. Fix this first:": "לא נשמר. יש לתקן תחילה:"}

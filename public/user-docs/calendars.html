@@ -131,7 +131,7 @@
         <li><strong>Name:</strong> Descriptive title (e.g., "Services", "Social Events")</li>
         <li><strong>Description:</strong> Purpose and scope of the calendar</li>
         <li><strong>Color:</strong> Visual identifier in calendar views</li>
-        <li><strong>Visibility:</strong> Public or private access</li>
+        <li><strong>Visibility:</strong> Public, members only, administrators only, or one board</li>
         <li><strong>Status:</strong> Active or archived</li>
       </ul>
 
@@ -215,7 +215,8 @@
           <ul>
             <li><strong>Public:</strong> Visible to everyone, including non-members</li>
             <li><strong>Members Only:</strong> Requires login to view</li>
-            <li><strong>Private:</strong> Admin and specific users only</li>
+            <li><strong>Administrators only:</strong> Visible to staff who manage calendars</li>
+            <li><strong>Board:</strong> Visible to current members of one board after they sign in. Choose the board on the form. A board calendar cannot also be public or members only.</li>
           </ul>
         </li>
 
@@ -246,7 +247,7 @@
       </ol>
 
       <div class="alert alert-info">
-        <strong>Note:</strong> Changing calendar visibility affects all events within it. Events in a private calendar are automatically hidden from public view.
+        <strong>Note:</strong> Changing calendar visibility affects all events within it. Events on an administrators-only or board calendar stay hidden from the public calendar.
       </div>
 
       <h3>Archiving Calendars</h3>
@@ -419,6 +420,50 @@
         </tbody>
       </table>
 
+      <h3>Board Calendars</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>User Type</th>
+            <th>View Events</th>
+            <th>RSVP</th>
+            <th>Create Events</th>
+            <th>Edit Calendar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Public/Guest</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Member not on the board</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Current board member</td>
+            <td>✅ Yes</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Admin</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>A current board member can open the calendar from their board page or from <code>/calendar</code>. When a board term ends, that person loses access on the next visit. If the board is deleted, the calendar becomes administrators only.</p>
+
       <h3>Members-Only Calendars</h3>
       <table>
         <thead>
@@ -506,7 +551,8 @@
         <ul>
           <li>Default to public for community events</li>
           <li>Use members-only for member perks and exclusive events</li>
-          <li>Use private for internal planning calendars</li>
+          <li>Use administrators only for internal planning calendars</li>
+          <li>Assign a calendar to one board when only current board members should see it</li>
           <li>Consider privacy when posting personal events (Bar/Bat Mitzvahs)</li>
         </ul>
       </div>

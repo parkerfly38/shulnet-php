@@ -86,14 +86,14 @@ class Event extends Model
     {
         return $query->where('public', true)
             ->where('members_only', false)
-            ->whereHas('calendar', fn ($q) => $q->publiclyVisible());
+            ->whereHas('calendar', fn ($q) => $q->publiclyVisible()->whereNull('board_id'));
     }
 
     /** Events a logged-in member may see: listed, on a public or members-only calendar. */
     public function scopeVisibleToMembers(Builder $query): Builder
     {
         return $query->where('public', true)
-            ->whereHas('calendar', fn ($q) => $q->visibleToMembers());
+            ->whereHas('calendar', fn ($q) => $q->visibleToMembers()->whereNull('board_id'));
     }
 
     /** Events that overlap [$from, $to] (wall-clock times). */

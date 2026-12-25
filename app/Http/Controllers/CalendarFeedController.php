@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Calendar;
 use App\Models\Event;
 use App\Models\Member;
+use App\Services\Calendar\CalendarVisibility;
 use App\Services\Events\ICalendar;
 use App\Services\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,11 +20,14 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class CalendarFeedController extends Controller
 {
-    public function __construct(private readonly ICalendar $ical) {}
+    public function __construct(
+        private readonly ICalendar $ical,
+        private readonly CalendarVisibility $visibility,
+    ) {}
 
     public function calendar(string $slug)
     {
-        $calendar = Calendar::publiclyVisible()->where('slug', $slug)->firstOrFail();
+        $calendar = Calendar::publiclyVisible()->whereNull('board_id')->where('slug', $slug)->firstOrFail();
 
         $events = $this->window(Event::publiclyVisible()->where('calendar_id', $calendar->id))->get();
 
@@ -37,6 +41,7 @@ class CalendarFeedController extends Controller
 
         $events = $this->window(Event::query()->where(fn ($q) => $q
             ->whereIn('id', Event::visibleToMembers()->select('id'))
+            ->orWhereIn('id', $this->visibility->boardEventsFor($member)->select('id'))
             ->orWhereIn('id', $registered)))
             ->get();
 

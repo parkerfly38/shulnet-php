@@ -319,3 +319,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/SignUpSheetsTest.php` (21). Full suite passes on SQLite, MySQL 8.4.6 and SQL Server 2022 (861 tests each). On MySQL and SQL Server the migration was also run up, down and up with data in the tables, and 12 processes racing for each of 10 paid slots left one claim and one invoice per slot. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, the member's sheet also in Hebrew at phone width (the local database also has this migration applied, with no test data in it).
 - Not verified: a real online payment, and a real reminder email.
 - Not done: reminders by text, and sign-ups in the mobile API. Found: `/admin/forms/{form}/preview` has no page file, from before this change; nothing links to it.
+
+### 2026-12-24 — Board calendar visibility (issue #40)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Staff can assign a calendar to one board. Current board members can see it on `/calendar`, the member board page, the member dashboard, and their private feed. Visitors, other members, and ended terms cannot.
+- Migration `2026_12_31_000002_add_board_id_to_calendars_table` adds nullable `calendars.board_id` with `nullOnDelete`. Audience rules live in `app/Services/Calendar/CalendarVisibility`.
+- Manual QA first failed: mixed board+public save was silently converted, and `/member/dashboard` listed board and staff events. Both were fixed. Retest passed. Private-feed contents were accepted as unverified by the tester; automated tests and a direct `.ics` read covered them.
+- Tests: `BoardCalendarTest` (18), `MemberDashboardTest`, `PublicCalendarTest`. `npm run lint` and `npm run build` pass.
