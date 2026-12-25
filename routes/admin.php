@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\RoleReportController;
 use App\Http\Controllers\AutopayController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\BookableResourceController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChartOfAccountController;
 use App\Http\Controllers\CommitteeController;
@@ -284,6 +286,16 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('{campaign}/reopen', [PurimBasketController::class, 'reopen'])->name('reopen');
         Route::get('{campaign}/labels', [PurimBasketController::class, 'labels'])->name('labels')->middleware('audit:exported,Purim basket labels');
         Route::get('{campaign}/cards', [PurimBasketController::class, 'cards'])->name('cards')->middleware('audit:exported,Purim basket cards');
+    });
+
+    Route::middleware('permission:events')->prefix('bookings')->name('admin.bookings.')->group(function () {
+        // Rooms and items that members book
+        Route::resource('resources', BookableResourceController::class)->except('show');
+        Route::get('/', [BookingController::class, 'index'])->name('index');
+        Route::post('/', [BookingController::class, 'store'])->name('store');
+        Route::post('{booking}/approve', [BookingController::class, 'approve'])->name('approve');
+        Route::post('{booking}/decline', [BookingController::class, 'decline'])->name('decline');
+        Route::post('{booking}/cancel', [BookingController::class, 'cancel'])->name('cancel');
     });
 
     Route::middleware('permission:audit')->group(function () {

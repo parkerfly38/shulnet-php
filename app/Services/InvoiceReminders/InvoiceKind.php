@@ -3,6 +3,7 @@
 namespace App\Services\InvoiceReminders;
 
 use App\Models\BasketCampaign;
+use App\Models\Booking;
 use App\Models\Deed;
 use App\Models\Form;
 use App\Models\Invoice;
@@ -22,6 +23,7 @@ enum InvoiceKind: string
     case Cemetery = 'cemetery';
     case SignUp = 'sign_up';
     case Baskets = 'baskets';
+    case Booking = 'booking';
     case Other = 'other';
 
     /** Relations to load before calling of() on many invoices. */
@@ -36,6 +38,7 @@ enum InvoiceKind: string
             $invoice->invoiceable_type === Deed::class => self::Cemetery,
             $invoice->invoiceable_type === Form::class => self::SignUp,
             $invoice->invoiceable_type === BasketCampaign::class => self::Baskets,
+            $invoice->invoiceable_type === Booking::class => self::Booking,
             $invoice->invoiceable_type === Member::class, $invoice->membershipPeriods->isNotEmpty() => self::Dues,
             $invoice->eventRsvps->isNotEmpty() => self::Event,
             default => self::Other,
@@ -53,6 +56,7 @@ enum InvoiceKind: string
             self::Cemetery => __('Cemetery deeds'),
             self::SignUp => __('Sign-up sheets'),
             self::Baskets => __('Purim baskets'),
+            self::Booking => __('Room and item bookings'),
             self::Other => __('Everything else, including invoices entered by hand or imported'),
         };
     }

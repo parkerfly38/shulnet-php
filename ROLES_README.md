@@ -39,7 +39,7 @@ who can see what. The Admin role is granted every area.
 | `content` | HTML pages, templates, assets | ✓ | ✓ | | | | | |
 | `banners` | Banners | ✓ | ✓ | | | | | |
 | `seating` | High Holy Day seating | ✓ | ✓ | | | | | |
-| `events` | Calendars, events, RSVPs | ✓ | ✓ | ✓ | | ✓ | | |
+| `events` | Calendars, events, RSVPs, room and item bookings | ✓ | ✓ | ✓ | | ✓ | | |
 | `yahrzeits` | Yahrzeits and reminder letters | ✓ | ✓ | | ✓ | ✓ | | |
 | `gabbai` | Gabbai dashboard, honors, anniversaries | ✓ | ✓ | | | ✓ | | |
 | `leadership` | Leadership dashboard, boards, committees, meetings | ✓ | ✓ | | | | ✓ | |

@@ -55,6 +55,10 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Event policies and permissions
 - **Zoom Integration** - Automatic Zoom meeting creation and registration for events and meetings (see [ZOOM_INTEGRATION.md](ZOOM_INTEGRATION.md))
 
+### Room and Item Bookings
+- **Bookings** - Members ask at `/member/bookings` for rooms and items, such as a Torah scroll, within the hours and limits the office sets. The office approves requests at `/admin/bookings`, on a calendar only staff see, and can book directly
+- Two bookings can't be approved for the same time. An optional fee is invoiced on approval
+
 ### Fundraising
 - Campaigns with goals, gift levels and a fund (GL account)
 - Pledges billed to members' invoices in installments, plus gifts from members and non-member donors
@@ -425,6 +429,7 @@ app/
 │   ├── Payments/                 # Bank account (ACH) payments, settlement, and saved payment methods
 │   ├── Autopay/                  # Charging invoices on their due date, retries
 │   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
+│   ├── Bookings/                 # Booking rooms and items: availability, approval, conflicts and fees
 │   ├── PersonalDates/            # Dates members add for themselves, and office review of their yahrzeits
 │   ├── YahrzeitReminders/        # Automatic reminders to mourners
 │   ├── AssetLibrary/             # Where asset library files are stored: this server, S3 or R2

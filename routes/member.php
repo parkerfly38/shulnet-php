@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\Member\AutopayController;
+use App\Http\Controllers\Member\BookingController as MemberBookingController;
 use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\Member\PaymentMethodController;
@@ -77,6 +78,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'show'])->name('member.purim-baskets.show');
         Route::post('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'store'])->name('member.purim-baskets.store');
         Route::delete('purim-baskets/{campaign}', [MemberPurimBasketController::class, 'destroy'])->name('member.purim-baskets.destroy');
+
+        // Booking rooms and items
+        Route::get('bookings', [MemberBookingController::class, 'index'])->name('member.bookings.index');
+        Route::get('bookings/{resource}', [MemberBookingController::class, 'show'])->name('member.bookings.show');
+        Route::post('bookings/{resource}', [MemberBookingController::class, 'store'])->name('member.bookings.store');
+        Route::delete('bookings/{booking}', [MemberBookingController::class, 'destroy'])->name('member.bookings.destroy');
 
         // Fundraising pledges
         Route::get('pledges', [MemberPledgeController::class, 'index'])->name('member.pledges');

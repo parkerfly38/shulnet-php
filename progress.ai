@@ -371,3 +371,18 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/PersonalDatesTest.php` (24). Full suite passes on SQLite (948 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, mostly in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: MySQL and SQL Server, and subscribing from a real calendar app.
 - Not done: the office isn't emailed about new submissions (the Yahrzeits page shows a count), and the mobile API can't add dates.
+
+### 2026-12-25 — Room and item booking (issue #100)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Bookings` (see its README for the rules). Office: `/admin/bookings` and `/admin/bookings/resources` (Events permission). Members: `/member/bookings`.
+- Each room or item has hours for each weekday, notice, furthest day ahead, longest booking, minutes kept free between bookings, and an optional fee. These limits apply to members; the office can book at any free time.
+- Only approved bookings hold a time. Approving locks the room's row, then checks for a clash, so two can't be approved for the same time.
+- The internal calendar is `/admin/bookings`, read from `bookings`. Nothing is copied to `event`, and events don't block a room. Members see booked times without names.
+- The fee can be changed on approval, which makes the invoice. Cancelling takes an unpaid fee off it. Invoice reminders have a new kind, Room and item bookings, on by default like the rest.
+- Members are emailed when the office approves, declines, cancels or books for them.
+- Migration `2027_01_07_000001_add_bookings`: `bookable_resources`, `bookings`.
+- Spanish and Hebrew strings added; README, `ROLES_README.md` and `public/user-docs` (calendars, member portal) updated.
+- Tests: `tests/Feature/BookingsTest.php` (42). Full suite passes on SQLite (990 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. On SQL Server 2022 the booking tests pass, and 8 processes racing to approve each of 8 times left one approval and one invoice each. 48 of the 990 tests failed there, the same 48 as without this change, because that PHP image has no `intl`, `gd` or `zip`. The migration was run up, down and up on SQL Server and on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL, and a real email or online payment.
+- Not done: changing a booking's time (cancel and book again), repeating bookings, several of one item under one name, emailing the office about new requests (the Bookings page lists them), and bookings in the mobile API.

@@ -72,7 +72,7 @@ enum Permission: string
             self::Members => 'Members, membership tiers, global search, admin dashboard',
             self::Finance => 'Invoices, membership billing, GL batch, chart of accounts',
             self::Notes => 'Notes and tasks',
-            self::Events => 'Calendars, events, ticket types, RSVPs',
+            self::Events => 'Calendars, events, ticket types, RSVPs, room and item bookings',
             self::Yahrzeits => 'Yahrzeits and reminder letters',
             self::Seating => 'High Holy Day seating',
             self::Campaigns => 'Email campaigns and email templates',
