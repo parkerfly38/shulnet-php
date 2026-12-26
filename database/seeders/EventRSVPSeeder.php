@@ -2,11 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Models\Donor;
 use App\Models\Event;
 use App\Models\EventRSVP;
 use App\Models\EventTicketType;
 use App\Models\Member;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class EventRSVPSeeder extends Seeder
 {
@@ -112,6 +114,7 @@ class EventRSVPSeeder extends Seeder
             EventRSVP::create([
                 'event_id' => $gala->id,
                 'member_id' => null,
+                'donor_id' => $this->guest('Michael Anderson', 'michael.anderson@example.com', '(207) 555-0201'),
                 'event_ticket_type_id' => $nonMember->id,
                 'name' => 'Michael Anderson',
                 'email' => 'michael.anderson@example.com',
@@ -127,6 +130,7 @@ class EventRSVPSeeder extends Seeder
             EventRSVP::create([
                 'event_id' => $gala->id,
                 'member_id' => null,
+                'donor_id' => $this->guest('Jennifer Martinez', 'jennifer.martinez@example.com', '(207) 555-0202'),
                 'event_ticket_type_id' => $nonMember->id,
                 'name' => 'Jennifer Martinez',
                 'email' => 'jennifer.martinez@example.com',
@@ -166,6 +170,7 @@ class EventRSVPSeeder extends Seeder
             EventRSVP::create([
                 'event_id' => $gala->id,
                 'member_id' => null,
+                'donor_id' => $this->guest('Emma Green', 'emma.green@university.edu', '(207) 555-0301'),
                 'event_ticket_type_id' => $student->id,
                 'name' => 'Emma Green',
                 'email' => 'emma.green@university.edu',
@@ -181,6 +186,7 @@ class EventRSVPSeeder extends Seeder
             EventRSVP::create([
                 'event_id' => $gala->id,
                 'member_id' => null,
+                'donor_id' => $this->guest('Noah Berkowitz', 'noah.berkowitz@college.edu', '(207) 555-0302'),
                 'event_ticket_type_id' => $student->id,
                 'name' => 'Noah Berkowitz',
                 'email' => 'noah.berkowitz@college.edu',
@@ -199,6 +205,7 @@ class EventRSVPSeeder extends Seeder
             EventRSVP::create([
                 'event_id' => $gala->id,
                 'member_id' => null,
+                'donor_id' => $this->guest('Lisa Thompson', 'lisa.thompson@example.com', '(207) 555-0401'),
                 'event_ticket_type_id' => $member->id,
                 'name' => 'Lisa Thompson',
                 'email' => 'lisa.thompson@example.com',
@@ -240,6 +247,7 @@ class EventRSVPSeeder extends Seeder
                 EventRSVP::create([
                     'event_id' => $passover->id,
                     'member_id' => null,
+                    'donor_id' => $this->guest('Hannah & Jacob Friedman', 'hannah.friedman@example.com', '(207) 555-0501'),
                     'event_ticket_type_id' => $adultTicket->id,
                     'name' => 'Hannah & Jacob Friedman',
                     'email' => 'hannah.friedman@example.com',
@@ -253,5 +261,16 @@ class EventRSVPSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /** Guests who aren't members get a donor record when they register on the public calendar. */
+    private function guest(string $name, string $email, string $phone): int
+    {
+        return Donor::findOrCreateFrom([
+            'first_name' => Str::beforeLast($name, ' '),
+            'last_name' => Str::afterLast($name, ' '),
+            'email' => $email,
+            'phone' => $phone,
+        ])->id;
     }
 }

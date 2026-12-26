@@ -135,6 +135,7 @@ class ChartOfAccountsSeeder extends Seeder
                 'account_code' => '1000',
                 'account_name' => 'Checking Account',
                 'account_type' => 'asset',
+                'quickbooks_name' => 'Checking',
                 'description' => 'Main bank account',
                 'is_active' => true,
                 'sort_order' => 142,

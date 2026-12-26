@@ -12,9 +12,9 @@ class CalendarSeeder extends Seeder
      */
     public function run(): void
     {
-        //
         Calendar::factory()->create([
             'name' => 'Shabbat Services',
+            'description' => 'Shabbat services and special events.',
             'members_only' => false,
             'public' => true,
         ]);

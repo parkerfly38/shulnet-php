@@ -476,9 +476,8 @@ resources/
 database/
 ├── factories/        # Model factories
 ├── migrations/       # Database migrations
-└── seeders/          # Database seeders
-    ├── MembershipTierSeeder.php
-    └── SchoolTuitionTierSeeder.php
+└── seeders/          # Demo data, one seeder per feature; DatabaseSeeder runs them all
+    └── Concerns/     # What the feature seeders share
 ```
 
 ## Key Features Explained

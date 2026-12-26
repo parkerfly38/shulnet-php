@@ -386,3 +386,15 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/BookingsTest.php` (42). Full suite passes on SQLite (990 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. On SQL Server 2022 the booking tests pass, and 8 processes racing to approve each of 8 times left one approval and one invoice each. 48 of the 990 tests failed there, the same 48 as without this change, because that PHP image has no `intl`, `gd` or `zip`. The migration was run up, down and up on SQL Server and on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: MySQL, and a real email or online payment.
 - Not done: changing a booking's time (cancel and book again), repeating bookings, several of one item under one name, emailing the office about new requests (the Bookings page lists them), and bookings in the mobile API.
+
+### 2026-12-26 — Demo data for the 1.0.9.7 features
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- 14 new seeders, one per feature: service schedule, recurring events (with a board calendar), honor history, personal dates, member directory, text messages, sign-up sheets, bookings, photo albums, Purim baskets, fundraising, payment activity (ACH, refunds, saved methods, autopay), outreach logs (reminders, statements, weekly schedule) and GL batches. `DatabaseSeeder` runs them all; each also runs on its own and adds nothing the second time.
+- They go through the features' own services where those exist, so invoices, gifts and batches agree. Shared helpers are in `database/seeders/Concerns/SeedsDemoData`.
+- Nothing is queued to send, and automatic reminders, the weekly email and texting stay off. Payment tokens are made up.
+- Seeding turns the member directory on, and sets the location to Bangor, Maine if it is blank, since service times need one.
+- Existing seeders: event guests now have donor records, the checking account has its QuickBooks name, and the first calendar has a description.
+- Tests: `tests/Feature/DatabaseSeederTest.php` covers each seeder alone and twice, the full seed on five awkward dates, and that nothing is sent. Full suite passes on SQLite (1010 tests).
+- Not seeded: data migration imports and Zoom, which need a real file or account.
+- Not verified: MySQL and SQL Server.

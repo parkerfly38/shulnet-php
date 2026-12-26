@@ -82,6 +82,26 @@ class DatabaseSeeder extends Seeder
             // High Holy Day seating: runs after member types so non-members get non-member prices
             SeatingSeeder::class,
 
+            // Calendar and ritual
+            ServiceScheduleSeeder::class,
+            EventSeriesSeeder::class,
+            HonorHistorySeeder::class,
+            PersonalDatesSeeder::class,
+
+            // Community
+            MemberDirectorySeeder::class,
+            TextMessageSeeder::class,
+            SignUpSheetSeeder::class,
+            BookingSeeder::class,
+            PhotoAlbumSeeder::class,
+            PurimBasketSeeder::class,
+
+            // Money. The batches come last, since they gather what everything above recorded
+            FundraisingSeeder::class,
+            PaymentActivitySeeder::class,
+            OutreachLogSeeder::class,
+            GLBatchSeeder::class,
+
             // Must run last: spreads member join dates over the past 12 months
             MemberTimelineSeeder::class,
         ]);

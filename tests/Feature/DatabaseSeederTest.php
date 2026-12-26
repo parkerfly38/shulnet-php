@@ -2,32 +2,89 @@
 
 namespace Tests\Feature;
 
+use App\Models\AutopayCharge;
 use App\Models\Banner;
+use App\Models\BasketCampaign;
+use App\Models\Booking;
+use App\Models\Calendar;
 use App\Models\CampaignEmail;
 use App\Models\EmailCampaign;
+use App\Models\Event;
+use App\Models\EventSeries;
 use App\Models\Form;
+use App\Models\FundraisingCampaign;
+use App\Models\GLBatch;
+use App\Models\HtmlAsset;
 use App\Models\Invoice;
 use App\Models\Meeting;
 use App\Models\Member;
 use App\Models\MemberRelationship;
 use App\Models\MembershipPeriod;
 use App\Models\Payment;
+use App\Models\Pledge;
 use App\Models\Report;
 use App\Models\RideRequest;
 use App\Models\SeatAssignment;
 use App\Models\SeatingChart;
 use App\Models\SeatingSeason;
+use App\Models\SmsMessage;
+use App\Models\StatementSend;
+use App\Models\WorshipService;
 use App\Models\Yahrzeit;
+use App\Services\HonorHistory\HonorHistory;
+use App\Services\InvoiceReminders\ReminderPolicy as InvoiceReminderPolicy;
+use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\PersonalDates\YahrzeitReview;
+use App\Services\Sms\Consents;
+use App\Services\Sms\SmsSettings;
+use App\Services\WorshipSchedule\SchedulePolicy;
+use App\Services\YahrzeitReminders\ReminderPolicy as YahrzeitReminderPolicy;
+use Database\Seeders\BookingSeeder;
+use Database\Seeders\EventSeriesSeeder;
+use Database\Seeders\FundraisingSeeder;
+use Database\Seeders\GLBatchSeeder;
+use Database\Seeders\HonorHistorySeeder;
+use Database\Seeders\MemberDirectorySeeder;
 use Database\Seeders\MemberTimelineSeeder;
+use Database\Seeders\OutreachLogSeeder;
+use Database\Seeders\PaymentActivitySeeder;
+use Database\Seeders\PersonalDatesSeeder;
+use Database\Seeders\PhotoAlbumSeeder;
+use Database\Seeders\PurimBasketSeeder;
 use Database\Seeders\SeatingSeeder;
+use Database\Seeders\ServiceScheduleSeeder;
+use Database\Seeders\SignUpSheetSeeder;
+use Database\Seeders\TextMessageSeeder;
 use Database\Seeders\YahrzeitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DatabaseSeederTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Every seeder for one feature. Each works on its own, and adds nothing when run again. */
+    private const FEATURE_SEEDERS = [
+        ServiceScheduleSeeder::class, EventSeriesSeeder::class, HonorHistorySeeder::class, PersonalDatesSeeder::class,
+        MemberDirectorySeeder::class, TextMessageSeeder::class, SignUpSheetSeeder::class, BookingSeeder::class,
+        PhotoAlbumSeeder::class, PurimBasketSeeder::class, FundraisingSeeder::class, PaymentActivitySeeder::class,
+        OutreachLogSeeder::class, GLBatchSeeder::class,
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Seeding stores the floor plan and album photos.
+        Storage::fake('public');
+        Storage::fake('local');
+        Mail::fake();
+    }
 
     public function test_yahrzeit_seed_is_idempotent(): void
     {
@@ -109,8 +166,6 @@ class DatabaseSeederTest extends TestCase
 
     public function test_default_seed_includes_a_demo_seating_chart_mid_sale(): void
     {
-        Storage::fake('public');
-
         $this->seed();
 
         $chart = SeatingChart::where('image_path', SeatingSeeder::IMAGE_PATH)->sole();
@@ -144,13 +199,101 @@ class DatabaseSeederTest extends TestCase
 
     public function test_seating_seed_runs_standalone_and_is_idempotent(): void
     {
-        Storage::fake('public');
-
         $this->seed(SeatingSeeder::class);
         $this->seed(SeatingSeeder::class);
 
         $this->assertSame(1, SeatingChart::count());
         $this->assertSame(2, SeatingSeason::count());
         $this->assertGreaterThan(0, SeatAssignment::count());
+    }
+
+    #[DataProvider('featureSeeders')]
+    public function test_feature_seeders_run_standalone_and_are_idempotent(string $seeder): void
+    {
+        $this->seed($seeder);
+        $first = $this->rowCounts();
+        $this->seed($seeder);
+
+        $this->assertSame($first, $this->rowCounts());
+        Mail::assertNothingOutgoing();
+    }
+
+    public static function featureSeeders(): array
+    {
+        return collect(self::FEATURE_SEEDERS)->mapWithKeys(fn (string $seeder) => [class_basename($seeder) => [$seeder]])->all();
+    }
+
+    /** The seeders depend on today's date: Purim, month ends, Shabbat and leap days all move. */
+    #[DataProvider('seedDates')]
+    public function test_default_seed_works_on_any_date(string $date): void
+    {
+        $this->travelTo($date);
+        $this->seed();
+
+        $this->assertTrue(BasketCampaign::whereNull('closed_at')->sole()->takesOrders());
+        $this->assertSame(2, GLBatch::count());
+    }
+
+    public static function seedDates(): array
+    {
+        return [
+            'New Year' => ['2027-01-01 02:00:00'],
+            'Purim' => ['2027-03-23 15:00:00'],
+            'end of a month' => ['2027-05-31 23:30:00'],
+            'Shabbat' => ['2027-10-02 16:00:00'],
+            'leap day' => ['2028-02-29 12:00:00'],
+        ];
+    }
+
+    public function test_default_seed_shows_each_feature_in_use_without_sending_anything(): void
+    {
+        $this->seed();
+
+        // Calendar and ritual
+        $this->assertSame(3, WorshipService::has('events')->count());
+        $this->assertSame(3, EventSeries::has('events')->count());
+        $this->assertSame(1, Event::whereNotNull('series_id')->where('is_exception', true)->count());
+        $this->assertSame(1, Calendar::whereNotNull('board_id')->has('events')->count());
+        $this->assertGreaterThan(0, app(HonorHistory::class)->waiting(6)->whereNull('last')->count());
+        $this->assertSame(2, app(YahrzeitReview::class)->pending()->count());
+
+        // Community
+        $this->assertTrue(DirectoryPolicy::enabled());
+        $this->assertSame(5, app(Consents::class)->active()->count());
+        $this->assertSame(2, Form::signUpSheets()->has('claims')->count());
+        $this->assertNotNull(Form::signUpSheets()->whereNotNull('note_id')->first());
+        foreach ([Booking::PENDING, Booking::APPROVED, Booking::DECLINED, Booking::CANCELLED] as $status) {
+            $this->assertGreaterThan(0, Booking::where('status', $status)->count(), $status);
+        }
+        $this->assertSame(3, HtmlAsset::has('albumPhoto')->where('is_private', false)->count());
+        $this->assertSame(2, HtmlAsset::has('albumPhoto')->where('is_private', true)->count());
+        $this->assertSame(1, BasketCampaign::whereNotNull('closed_at')->count());
+
+        // Money
+        $this->assertTrue(FundraisingCampaign::where('is_public', true)->sole()->isAcceptingGifts());
+        $this->assertGreaterThan(0, Pledge::where('status', 'fulfilled')->count());
+        $this->assertSame(1, Payment::whereNotNull('refund_of_id')->where('status', Payment::STATUS_COMPLETED)->count());
+        $this->assertSame(1, Payment::where('payment_method', Payment::METHOD_ACH)->where('status', Payment::STATUS_REVERSED)->count());
+        foreach ([AutopayCharge::PAID, AutopayCharge::RETRYING, AutopayCharge::FAILED] as $status) {
+            $this->assertSame(1, AutopayCharge::where('status', $status)->count(), $status);
+        }
+        $this->assertSame(1, GLBatch::whereNotNull('posted_at')->count());
+        $this->assertSame(1, GLBatch::whereNull('posted_at')->count());
+
+        // Nothing waiting to go out, now or when the scheduler next runs.
+        Mail::assertNothingOutgoing();
+        $this->assertSame(0, SmsMessage::where('status', SmsMessage::QUEUED)->count());
+        $this->assertSame(0, StatementSend::where('status', StatementSend::QUEUED)->count());
+        $this->assertFalse(SmsSettings::ready());
+        $this->assertFalse(SchedulePolicy::emailEnabled());
+        $this->assertFalse(InvoiceReminderPolicy::enabled());
+        $this->assertFalse(YahrzeitReminderPolicy::enabled());
+    }
+
+    /** @return array<string, int> */
+    private function rowCounts(): array
+    {
+        return collect(Schema::getTableListing(schemaQualified: false))
+            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])->all();
     }
 }
