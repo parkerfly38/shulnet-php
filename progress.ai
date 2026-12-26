@@ -401,7 +401,9 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 
 ### 2026-12-26 — Campaign delivery statistics and bounced addresses (issue #96)
 
-- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). At the user's request, `composer audit --locked` was run on its own; `npm audit` was not, so this is not a completed audit and the window is unchanged.
+- `composer audit --locked`: 4 advisories in 3 packages (0 critical, 0 high, 3 medium, 1 low), all denial of service, all published since 2026-12-22, none from this change: GHSA-3jp3-hwvj-8g9p, GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8 (low), GHSA-p4fv-3wh4-fgcj.
+- Updated at the user's request, and nothing else moved: `league/commonmark` 2.10.13 → 2.11.5, `nesbot/carbon` 3.15.2 → 3.17.0, `spomky-labs/pki-framework` 1.6.4 → 1.7.0. `composer audit --locked` then found no advisories. Full suite (1037 tests) and `npm run lint` pass after the update.
 - New module `app/Services/EmailDelivery` (see its README for the rules). Webhooks: `/webhooks/email/mailgun` and `/webhooks/email/sendgrid`, signed. Campaign page shows sent, delivered, bounced, opened and clicked, with a report for each email at `/admin/campaigns/{campaign}/emails/{email}/report`.
 - SendGrid could already be chosen in Email Settings, but Laravel has no driver for it, so it never sent. Added `symfony/sendgrid-mailer`.
 - An address that hard-bounces is listed in `email_bounces` and flagged on the member page, where the office can clear it. All mail skips it except Laravel notifications such as password resets. If nobody is left, sending throws `BouncedAddressException`.
