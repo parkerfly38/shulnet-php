@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import WebhookFields from '@/components/email-delivery/webhook-fields';
 import { type BreadcrumbItem } from '@/types';
 import { useState } from 'react';
 import {
@@ -36,13 +38,17 @@ interface EmailSettings {
     ses_key?: string;
     ses_secret?: string;
     ses_region?: string;
+    mailgun_webhook_signing_key?: string;
+    sendgrid_webhook_public_key?: string;
+    track_opens_clicks: boolean;
 }
 
 interface Props {
     settings: EmailSettings;
+    webhookUrls: Record<'mailgun' | 'sendgrid', string>;
 }
 
-export default function EmailSettingsPage({ settings }: Readonly<Props>) {
+export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Props>) {
     const { t } = useTranslation();
     const [testEmail, setTestEmail] = useState('');
     const [isTesting, setIsTesting] = useState(false);
@@ -320,6 +326,13 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
                                                     )}
                                                 </div>
                                             </div>
+                                            <WebhookFields
+                                                provider="mailgun"
+                                                webhookUrl={webhookUrls.mailgun}
+                                                value={data.mailgun_webhook_signing_key || ''}
+                                                onChange={(value) => setData('mailgun_webhook_signing_key', value)}
+                                                error={errors.mailgun_webhook_signing_key}
+                                            />
                                         </div>
                                     </>
                                 )}
@@ -342,8 +355,32 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
                                                     <p className="text-sm text-red-600">{errors.sendgrid_api_key}</p>
                                                 )}
                                             </div>
+                                            <WebhookFields
+                                                provider="sendgrid"
+                                                webhookUrl={webhookUrls.sendgrid}
+                                                value={data.sendgrid_webhook_public_key || ''}
+                                                onChange={(value) => setData('sendgrid_webhook_public_key', value)}
+                                                error={errors.sendgrid_webhook_public_key}
+                                            />
                                         </div>
                                     </>
+                                )}
+
+                                {(data.provider === 'mailgun' || data.provider === 'sendgrid') && (
+                                    <div className="flex items-start gap-3">
+                                        <Checkbox
+                                            id="track_opens_clicks"
+                                            className="mt-1"
+                                            checked={data.track_opens_clicks}
+                                            onCheckedChange={(on) => setData('track_opens_clicks', on === true)}
+                                        />
+                                        <div>
+                                            <Label htmlFor="track_opens_clicks">{t('Track opens and clicks in campaign emails')}</Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                {t('Privacy: this records which members open a campaign email or click its links, and your mail provider sees it too. Consider telling your members. Invoices, reminders and other emails are never included in these statistics.')}
+                                            </p>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {data.provider === 'ses' && (

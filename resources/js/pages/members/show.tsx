@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MemberChoicesForm, { type DirectoryEntryChoices } from '@/components/member-directory/member-choices-form';
+import BounceNote, { type EmailBounce } from '@/components/email-delivery/bounce-note';
 import ConsentForm, { type TextConsent } from '@/components/text-messages/consent-form';
 import { FinancialHistoryCard, type FinancialHistory } from '@/components/members/financial-history-card';
 
@@ -39,9 +40,10 @@ interface Props {
   directory: DirectoryEntryChoices | null;
   /** Null for a deceased member. */
   textConsent: TextConsent | null;
+  emailBounce: EmailBounce | null;
 }
 
-export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes, directory, textConsent }: Readonly<Props>) {
+export default function MembersShow({ member, contributionData, financialHistory, relationshipTypes, directory, textConsent, emailBounce }: Readonly<Props>) {
     const { t } = useTranslation();
   const canSeeTexts = usePage<SharedData>().props.auth.user?.permissions?.includes('texts');
   const [showAddFamilyMember, setShowAddFamilyMember] = useState(false);
@@ -475,6 +477,7 @@ export default function MembersShow({ member, contributionData, financialHistory
                       {member.email}
                     </a>
                   </dd>
+                  {emailBounce && <BounceNote bounce={emailBounce} url={`/admin/members/${member.id}/email-bounce`} />}
                 </div>
                 
                 {member.phone1 && (

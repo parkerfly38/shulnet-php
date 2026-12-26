@@ -12,6 +12,7 @@ use App\Models\Member;
 use App\Models\ParentModel;
 use App\Models\User;
 use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\EmailDelivery\Bounces;
 use App\Services\Sms\Consents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -129,7 +130,7 @@ class MemberController extends Controller
     /**
      * Display the specified member.
      */
-    public function show(Member $member, GetMemberContribution $getMemberContribution, GetMemberFinancialHistory $getFinancialHistory, Consents $consents)
+    public function show(Member $member, GetMemberContribution $getMemberContribution, GetMemberFinancialHistory $getFinancialHistory, Consents $consents, Bounces $bounces)
     {
         $member->load([
             'parent',
@@ -167,6 +168,7 @@ class MemberController extends Controller
                 'chosen' => $member->directory_choices !== null,
             ] : null,
             'textConsent' => $member->deceased ? null : $consents->describe($member),
+            'emailBounce' => $bounces->find($member->email)?->only('reason', 'created_at'),
         ]);
     }
 

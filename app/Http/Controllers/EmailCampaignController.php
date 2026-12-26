@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\CampaignMail;
 use App\Models\CampaignEmail;
 use App\Models\EmailCampaign;
 use App\Models\EmailSetting;
 use App\Models\EmailTemplate;
 use App\Models\Member;
+use App\Services\EmailDelivery\Bounces;
+use App\Services\EmailDelivery\CampaignSender;
+use App\Services\EmailDelivery\CampaignStats;
+use App\Services\EmailDelivery\DeliverySettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -65,7 +68,7 @@ class EmailCampaignController extends Controller
     /**
      * Display the specified campaign.
      */
-    public function show(EmailCampaign $campaign)
+    public function show(EmailCampaign $campaign, CampaignStats $stats, Bounces $bounces)
     {
         $campaign->load(['subscribers' => function ($query) {
             $query->withPivot('status', 'confirmed_at', 'unsubscribed_at')
@@ -95,6 +98,11 @@ class EmailCampaignController extends Controller
         return Inertia::render('campaigns/show', [
             'campaign' => $campaign,
             'campaignEmails' => $campaignEmails,
+            'stats' => (object) $stats->for($campaignEmails->modelKeys()),
+            'reporting' => DeliverySettings::reporting(),
+            'tracking' => DeliverySettings::tracking(),
+            // Lower case
+            'bouncedEmails' => $bounces->among($campaign->subscribers->pluck('email')),
             'templates' => $templates,
             'availableMembers' => $availableMembers,
         ]);
@@ -193,17 +201,9 @@ class EmailCampaignController extends Controller
                 'confirmation_token' => $token,
             ]);
 
-            // Send confirmation email
-            Mail::send('emails.campaign-confirmation', [
-                'campaign' => $campaign,
-                'member' => $member,
-                'confirmUrl' => route('campaigns.confirm', ['token' => $token]),
-            ], function ($message) use ($member, $campaign) {
-                $message->to($member->email)
-                    ->subject($campaign->confirmation_subject ?? "Please confirm your subscription to {$campaign->name}");
-            });
-
-            return back()->with('success', 'Confirmation email sent to member.');
+            return $this->sendConfirmation($campaign, $member, $token)
+                ? back()->with('success', 'Confirmation email sent to member.')
+                : back()->with('error', 'The confirmation email could not be sent.');
         }
     }
 
@@ -242,16 +242,7 @@ class EmailCampaignController extends Controller
                     'confirmation_token' => $token,
                 ]);
 
-                // Send confirmation email
-                if ($member->email) {
-                    Mail::send('emails.campaign-confirmation', [
-                        'campaign' => $campaign,
-                        'member' => $member,
-                        'confirmUrl' => route('campaigns.confirm', ['token' => $token]),
-                    ], function ($message) use ($member, $campaign) {
-                        $message->to($member->email)
-                            ->subject($campaign->confirmation_subject ?? "Please confirm your subscription to {$campaign->name}");
-                    });
+                if ($member->email && $this->sendConfirmation($campaign, $member, $token)) {
                     $confirmationsSent++;
                 }
             }
@@ -262,6 +253,27 @@ class EmailCampaignController extends Controller
         } else {
             return back()->with('success', "{$confirmationsSent} confirmation emails sent.");
         }
+    }
+
+    /** Ask a member to confirm (double opt-in). False if the email couldn't be sent. */
+    private function sendConfirmation(EmailCampaign $campaign, Member $member, string $token): bool
+    {
+        try {
+            Mail::send('emails.campaign-confirmation', [
+                'campaign' => $campaign,
+                'member' => $member,
+                'confirmUrl' => route('campaigns.confirm', ['token' => $token]),
+            ], function ($message) use ($member, $campaign) {
+                $message->to($member->email)
+                    ->subject($campaign->confirmation_subject ?? "Please confirm your subscription to {$campaign->name}");
+            });
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -315,7 +327,7 @@ class EmailCampaignController extends Controller
     /**
      * Send campaign to all confirmed subscribers
      */
-    public function send(EmailCampaign $campaign)
+    public function send(EmailCampaign $campaign, CampaignSender $sender)
     {
         // Configure mailer with stored settings
         EmailSetting::configureMailer();
@@ -327,37 +339,23 @@ class EmailCampaignController extends Controller
             return back()->with('error', 'No pending emails to send.');
         }
 
-        $subscribers = $campaign->confirmedSubscribers()->get();
-
-        if ($subscribers->isEmpty()) {
+        if (! $campaign->confirmedSubscribers()->exists()) {
             return back()->with('error', 'No confirmed subscribers to send to.');
         }
 
-        $sent = 0;
+        $totals = ['sent' => 0, 'skipped' => 0, 'failed' => 0];
 
-        // Send each pending email to all subscribers
         foreach ($pendingEmails as $campaignEmail) {
-            foreach ($subscribers as $subscriber) {
-                if (! $subscriber->email) {
-                    continue;
-                }
-
-                try {
-                    $unsubscribeUrl = route('campaigns.unsubscribe.show', ['token' => $campaign->unsubscribeToken($subscriber->id)]);
-                    Mail::to($subscriber->email)->send(new CampaignMail($campaign, $campaignEmail, $subscriber, $unsubscribeUrl));
-
-                    $sent++;
-                } catch (\Exception $e) {
-                    // Log error but continue
-                    \Log::error("Failed to send campaign email {$campaignEmail->id} to {$subscriber->email}: ".$e->getMessage());
-                }
+            foreach ($sender->send($campaign, $campaignEmail) as $outcome => $count) {
+                $totals[$outcome] += $count;
             }
-
-            // Mark campaign email as sent
-            $campaignEmail->markAsSent();
         }
 
-        return back()->with('success', "Sent {$pendingEmails->count()} campaign email(s) to {$sent} total recipients.");
+        $message = "Sent {$pendingEmails->count()} campaign email(s) to {$totals['sent']} total recipients."
+            .($totals['skipped'] ? " {$totals['skipped']} skipped because their address bounced before." : '')
+            .($totals['failed'] ? " {$totals['failed']} failed." : '');
+
+        return back()->with($totals['failed'] && ! $totals['sent'] ? 'error' : 'success', $message);
     }
 
     /**

@@ -391,6 +391,39 @@
         <strong>Important:</strong> Campaign emails are only sent to <strong>confirmed</strong> subscribers. Pending and unsubscribed members will not receive emails.
       </div>
 
+      <h2 id="statistics">Delivery Statistics</h2>
+
+      <p>The campaign page shows how many people each email was sent to, and how many emails were delivered, bounced, opened and clicked. Click <strong>Report</strong> to see this for each person. A dash means it isn't being counted.</p>
+
+      <h3>Turning Statistics On</h3>
+
+      <p>Statistics come from your mail provider, so they need Mailgun or SendGrid. With SMTP or AWS SES, only the number sent is shown.</p>
+
+      <ol>
+        <li>Go to <strong>Email Settings</strong> and choose Mailgun or SendGrid.</li>
+        <li>Copy the <strong>Webhook address</strong> shown there into your provider's webhook settings.</li>
+        <li>Copy the provider's signing or verification key back into Email Settings, and save.</li>
+      </ol>
+
+      <p>Emails sent before this was set up have no statistics.</p>
+
+      <h3>Bounced Addresses</h3>
+
+      <ul>
+        <li>When an address doesn't exist, the member's page says it bounced and why, and nothing more is sent to it: no campaigns, invoices or reminders. Password resets still go out.</li>
+        <li>To email the member again, enter a new address. If the old one works again, click <strong>Email this address again</strong> on the member's page. Your mail provider keeps its own list of bounced addresses, so remove it there first.</li>
+        <li>A full mailbox or a spam filter shows as <em>Failed</em> and doesn't flag the member.</li>
+        <li>A member who marks a campaign email as spam is unsubscribed from that campaign.</li>
+      </ul>
+
+      <h3>Opens and Clicks</h3>
+
+      <div class="alert alert-warning">
+        <strong>Privacy:</strong> Tracking is off unless you turn it on in Email Settings. It records which members open a campaign email or click its links, and your mail provider sees it too. Consider telling your members.
+      </div>
+
+      <p>Opens are approximate. Some mail apps block them, and others open every email by themselves.</p>
+
       <h2>Email Templates</h2>
 
       <h3>Using Email Templates</h3>

@@ -14,14 +14,20 @@ use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use App\Models\EmailSetting;
+use App\Services\EmailDelivery\SkipBouncedAddresses;
 use App\Services\SettingsService;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\MailManager;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Sendgrid\Transport\SendgridTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -64,7 +70,13 @@ class AppServiceProvider extends ServiceProvider
         // All mail (password resets, yahrzeit reminders, invoices...) uses the provider from
         // Admin → Email Settings, not only campaigns and the test button. Applied when mail is first
         // used, and again before each queued job so long-running workers pick up changes.
-        $this->app->afterResolving('mail.manager', fn () => EmailSetting::applyIfConfigured());
+        $this->app->afterResolving('mail.manager', function (MailManager $manager) {
+            // Laravel has no SendGrid driver of its own.
+            $manager->extend('sendgrid', fn () => (new SendgridTransportFactory(null, HttpClient::create()))
+                ->create(new Dsn('sendgrid+api', 'default', config('services.sendgrid.api_key'))));
+            EmailSetting::applyIfConfigured();
+        });
+        EventFacade::listen(MessageSending::class, SkipBouncedAddresses::class);
         EventFacade::listen(JobProcessing::class, function () {
             if ($this->app->resolved('mail.manager') && EmailSetting::applyIfConfigured()) {
                 $this->app['mail.manager']->forgetMailers();

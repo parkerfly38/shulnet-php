@@ -167,6 +167,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Subscriber Management** - Member subscription tracking with opt-in/opt-out
 - **Double Opt-in Support** - Confirmation emails for verified subscriptions
 - **Campaign Emails** - Send newsletters and announcements to subscribers
+- **Delivery statistics** - Sent, delivered, bounced, opened and clicked for each campaign email, reported by Mailgun or SendGrid. Addresses that bounce are flagged on the member's page and skipped from then on. Open and click tracking is off by default (see [app/Services/EmailDelivery/README.md](app/Services/EmailDelivery/README.md))
 - **Bulk Operations** - Subscribe multiple members at once
 - **Email Templates** - Reusable templates with variable substitution
 - **Compliance** - CAN-SPAM and GDPR-ready features
@@ -436,6 +437,7 @@ app/
 │   ├── PhotoAlbums/              # Photo albums, thumbnails and who can see them
 │   ├── PurimBaskets/             # Purim basket orders, matching, invoices, labels and cards
 │   ├── SignUps/                  # Sign-up sheets: slots, invoices and reminders
+│   ├── EmailDelivery/            # Campaign statistics, delivery reports and bounced addresses
 │   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
@@ -760,6 +762,8 @@ FIREBASE_CREDENTIALS=/storage/firebase/firebase-credentials.json
 ```
 
 Choose the active payment processor in Settings (`/admin/settings`). Zoom and Twilio credentials are entered there too, under Integrations, not in `.env`. In Twilio, send incoming messages to `/webhooks/twilio/incoming` on your site, so that STOP and START work.
+
+Mail is set up at `/admin/email-settings`: SMTP, Mailgun, SendGrid or AWS SES. For delivery statistics and bounce handling, use Mailgun or SendGrid and give it the webhook address shown there. SendGrid belongs to Twilio, but its account and API key are separate from the ones used for texts.
 
 ### Scheduled Jobs
 

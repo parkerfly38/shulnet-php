@@ -144,9 +144,16 @@ class MeetingController extends Controller
         
         $activeMembers = $meetable->activeMembers()->get();
 
+        $sent = 0;
+
         foreach ($activeMembers as $member) {
             if ($member->email) {
-                Mail::to($member->email)->send(new MeetingInvitationMail($meeting, $member));
+                try {
+                    Mail::to($member->email)->send(new MeetingInvitationMail($meeting, $member));
+                    $sent++;
+                } catch (\Throwable $e) {
+                    report($e); // one bad address must not stop the rest
+                }
             }
         }
 
@@ -154,7 +161,7 @@ class MeetingController extends Controller
             'type' => $type,
             'id' => $id,
             'meeting' => $meeting->id,
-        ])->with('success', "Invitations sent to {$activeMembers->count()} members.");
+        ])->with('success', "Invitations sent to {$sent} members.");
     }
 
     /**

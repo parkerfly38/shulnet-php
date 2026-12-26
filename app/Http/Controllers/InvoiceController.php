@@ -160,12 +160,10 @@ class InvoiceController extends Controller
         $invoice->save();
 
         // Generate and email PDF if requested
-        if ($request->boolean('send_email')) {
-            $this->generateAndEmailInvoice($invoice);
-        }
+        $emailNote = $request->boolean('send_email') ? $this->generateAndEmailInvoice($invoice) : '';
 
         return redirect()->route('invoices.index')
-            ->with('success', 'Invoice created successfully.'.($request->boolean('send_email') ? ' PDF emailed to member.' : ''));
+            ->with('success', 'Invoice created successfully.'.$emailNote);
     }
 
     /**
@@ -302,12 +300,10 @@ class InvoiceController extends Controller
         $invoice->save();
 
         // Generate and email PDF if requested
-        if ($request->boolean('send_email')) {
-            $this->generateAndEmailInvoice($invoice);
-        }
+        $emailNote = $request->boolean('send_email') ? $this->generateAndEmailInvoice($invoice) : '';
 
         return redirect()->route('invoices.index')
-            ->with('success', 'Invoice updated successfully.'.($request->boolean('send_email') ? ' PDF emailed to member.' : ''));
+            ->with('success', 'Invoice updated successfully.'.$emailNote);
     }
 
     /**
@@ -401,9 +397,10 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Generate invoice PDF and email it to the member
+     * Generate invoice PDF and email it to the member. The invoice is already saved, so a mail
+     * failure is reported in the returned note instead of thrown.
      */
-    protected function generateAndEmailInvoice(Invoice $invoice)
+    protected function generateAndEmailInvoice(Invoice $invoice): string
     {
         $invoice->load(['member', 'items']);
 
@@ -427,6 +424,12 @@ class InvoiceController extends Controller
         try {
             Mail::to($invoice->member->email)
                 ->send(new InvoiceMail($invoice, $tempPath));
+
+            return ' PDF emailed to member.';
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ' The PDF could not be emailed: '.$e->getMessage();
         } finally {
             // Clean up temporary file
             if (file_exists($tempPath)) {

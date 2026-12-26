@@ -398,3 +398,17 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/DatabaseSeederTest.php` covers each seeder alone and twice, the full seed on five awkward dates, and that nothing is sent. Full suite passes on SQLite (1010 tests).
 - Not seeded: data migration imports and Zoom, which need a real file or account.
 - Not verified: MySQL and SQL Server.
+
+### 2026-12-26 — Campaign delivery statistics and bounced addresses (issue #96)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/EmailDelivery` (see its README for the rules). Webhooks: `/webhooks/email/mailgun` and `/webhooks/email/sendgrid`, signed. Campaign page shows sent, delivered, bounced, opened and clicked, with a report for each email at `/admin/campaigns/{campaign}/emails/{email}/report`.
+- SendGrid could already be chosen in Email Settings, but Laravel has no driver for it, so it never sent. Added `symfony/sendgrid-mailer`.
+- An address that hard-bounces is listed in `email_bounces` and flagged on the member page, where the office can clear it. All mail skips it except Laravel notifications such as password resets. If nobody is left, sending throws `BouncedAddressException`.
+- Open and click tracking is done by the provider, off by default, for campaigns only. When off, each campaign email tells the provider not to track.
+- Changed: a campaign email that failed for everyone stays pending. A failed email no longer stops meeting invitations to the rest, or shows an error page after an invoice was saved or a subscriber was added.
+- Migration `2027_01_08_000001_add_email_delivery`: `email_deliveries`, `email_bounces`.
+- Spanish and Hebrew strings added; README and `public/user-docs` (email campaigns, members) updated.
+- Tests: `tests/Feature/EmailDeliveryTest.php` (27). Full suite passes on SQLite (1037 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real Mailgun or SendGrid account, MySQL and SQL Server.
+- Not done: reports from AWS SES and Postmark, SendGrid's EU region, and demo data.

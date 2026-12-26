@@ -3,6 +3,7 @@
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CampaignUnsubscribeController;
 use App\Http\Controllers\EmailCampaignController;
+use App\Http\Controllers\EmailWebhookController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\JewishCalendarController;
 use App\Http\Controllers\PublicCalendarController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\PublicPhotoAlbumController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ScheduleUnsubscribeController;
 use App\Http\Controllers\TwilioWebhookController;
+use App\Services\EmailDelivery\DeliverySettings;
 use Illuminate\Support\Facades\Route;
 
 // Home page: the website home page chosen in Settings, or the welcome screen
@@ -28,6 +30,10 @@ Route::withoutMiddleware('web')->prefix('webhooks/twilio')->group(function () {
     Route::post('incoming', [TwilioWebhookController::class, 'incoming'])->name('webhooks.twilio.incoming');
     Route::post('status/{id}', [TwilioWebhookController::class, 'status'])->whereNumber('id')->name('webhooks.twilio.status');
 });
+
+// Delivery reports from the mail provider (App\Services\EmailDelivery). Not throttled and no session, for the same reasons.
+Route::post('webhooks/email/{provider}', EmailWebhookController::class)->withoutMiddleware('web')
+    ->whereIn('provider', array_keys(DeliverySettings::PROVIDERS))->name('webhooks.email');
 
 Route::fallback([PublicSiteController::class, 'show'])->name('website.page');
 

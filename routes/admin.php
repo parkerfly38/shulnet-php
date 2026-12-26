@@ -15,6 +15,8 @@ use App\Http\Controllers\CommitteeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeedController;
 use App\Http\Controllers\EmailCampaignController;
+use App\Http\Controllers\EmailBounceController;
+use App\Http\Controllers\EmailReportController;
 use App\Http\Controllers\EmailSettingController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\EventController;
@@ -106,6 +108,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('member-directory/print', [MemberDirectoryController::class, 'print'])->name('admin.member-directory.print')->middleware('audit:exported,Member directory');
         Route::put('members/{member}/directory-choices', [MemberDirectoryController::class, 'updateMember'])->name('members.directory-choices');
         Route::put('members/{member}/text-consent', [TextConsentController::class, 'updateMember'])->name('members.text-consent');
+        Route::delete('members/{member}/email-bounce', [EmailBounceController::class, 'destroy'])->name('members.email-bounce.destroy');
 
         // Membership Periods (nested under members)
         Route::resource('members.membership-periods', MembershipPeriodController::class)->except(['index', 'show'])->names([
@@ -222,6 +225,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('campaigns/{campaign}/send', [EmailCampaignController::class, 'send'])->name('campaigns.send');
         Route::get('campaigns/{campaign}/emails/create', [EmailCampaignController::class, 'createEmail'])->name('campaigns.emails.create');
         Route::post('campaigns/{campaign}/emails', [EmailCampaignController::class, 'storeEmail'])->name('campaigns.emails.store');
+        Route::get('campaigns/{campaign}/emails/{email}/report', EmailReportController::class)->name('campaigns.emails.report');
         Route::get('campaigns/{campaign}/emails/{email}/edit', [EmailCampaignController::class, 'editEmail'])->name('campaigns.emails.edit');
         Route::put('campaigns/{campaign}/emails/{email}', [EmailCampaignController::class, 'updateEmail'])->name('campaigns.emails.update');
         Route::delete('campaigns/{campaign}/emails/{email}', [EmailCampaignController::class, 'destroyEmail'])->name('campaigns.emails.destroy');

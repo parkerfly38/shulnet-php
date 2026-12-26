@@ -70,6 +70,7 @@ class AuditLog extends Model
             'yahrzeit' => Yahrzeit::class,
             'setting' => Setting::class,
             'email-setting' => EmailSetting::class,
+            'email-bounce' => EmailBounce::class,
         ];
     }
 
