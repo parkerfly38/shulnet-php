@@ -6,6 +6,7 @@ use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\EmailWebhookController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\JewishCalendarController;
+use App\Http\Controllers\LobbyDisplayController;
 use App\Http\Controllers\PublicCalendarController;
 use App\Http\Controllers\Fundraising\GiveController;
 use App\Http\Controllers\Fundraising\UnsubscribeController;
@@ -72,6 +73,12 @@ Route::prefix('calendar')->name('public-calendar.')->group(function () {
     Route::get('events/{event}', [PublicCalendarController::class, 'show'])->whereNumber('event')->name('event');
     Route::get('events/{event}/ics', [PublicCalendarController::class, 'eventIcs'])->whereNumber('event')->name('event-ics');
     Route::post('events/{event}/register', [PublicCalendarController::class, 'register'])->whereNumber('event')->middleware('throttle:10,1')->name('register');
+});
+
+// The lobby screen (App\Services\LobbyDisplay). No session: a TV that drops cookies would store a new one at every update.
+Route::withoutMiddleware('web')->middleware('throttle:120,1')->prefix('tv/{token}')->name('lobby-display.')->group(function () {
+    Route::get('/', [LobbyDisplayController::class, 'show'])->name('show');
+    Route::get('content', [LobbyDisplayController::class, 'content'])->name('content');
 });
 
 // Photo albums, the embeddable album, and members-only photo files (App\Services\PhotoAlbums checks who can see each).

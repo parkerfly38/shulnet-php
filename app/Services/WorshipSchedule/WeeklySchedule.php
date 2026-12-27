@@ -7,8 +7,8 @@ use App\Services\JewishCalendar\JewishCalendar;
 use Carbon\CarbonImmutable;
 
 /**
- * Seven days of service times with their holidays, parsha and candle lighting: what the email, the printed sheet and
- * the admin page show, and what a lobby display would. It is everything listed on the schedule's calendar, so a one-off
+ * Seven days of service times with their holidays, parsha and candle lighting: what the email, the printed sheet,
+ * the admin page and the lobby display show. It is everything listed on the schedule's calendar, so a one-off
  * event added there is included.
  */
 class WeeklySchedule

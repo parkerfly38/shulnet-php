@@ -36,6 +36,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceReminderController;
 use App\Http\Controllers\LeadershipDashboardController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\LobbyDisplayController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberDirectoryController;
 use App\Http\Controllers\MembershipBillingController;
@@ -606,6 +607,11 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         // Settings
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        // Lobby display (the screen itself is at /tv/{token})
+        Route::get('lobby-display', [LobbyDisplayController::class, 'edit'])->name('admin.lobby-display.edit');
+        Route::put('lobby-display', [LobbyDisplayController::class, 'update'])->name('admin.lobby-display.update');
+        Route::post('lobby-display/address', [LobbyDisplayController::class, 'resetAddress'])->name('admin.lobby-display.reset-address');
     });
 
     Route::middleware('permission:finance')->group(function () {

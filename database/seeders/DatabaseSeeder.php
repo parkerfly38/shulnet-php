@@ -94,6 +94,7 @@ class DatabaseSeeder extends Seeder
             SignUpSheetSeeder::class,
             BookingSeeder::class,
             PhotoAlbumSeeder::class,
+            LobbyDisplaySeeder::class,
             PurimBasketSeeder::class,
 
             // Money. The batches come last, since they gather what everything above recorded

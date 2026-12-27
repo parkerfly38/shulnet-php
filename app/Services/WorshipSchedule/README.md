@@ -9,7 +9,7 @@ Service times worked out from rules, put on a calendar, and emailed to members e
 | `ServiceRule` | One rule (days, and a fixed time or an offset from a zman), and which rule a day follows |
 | `RuleClock` | The time a rule gives on a date |
 | `ScheduleGenerator` | `run()` brings the calendar's events in line with the rules, from today to 91 days ahead |
-| `WeeklySchedule` | `from($date)` is seven days of times, holidays, parsha and candles, for every screen. A lobby display (#105) can use it as it is |
+| `WeeklySchedule` | `from($date)` is seven days of times, holidays, parsha and candles, for every screen. The lobby display uses it too |
 | `ScheduleMailer` | Who gets the email, and sending it once to each address |
 
 `App\Models\WorshipService` is a service with its rules. Its dates are ordinary `event` rows (`worship_service_id`,

@@ -414,3 +414,17 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/EmailDeliveryTest.php` (27). Full suite passes on SQLite (1037 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
 - Not verified: a real Mailgun or SendGrid account, MySQL and SQL Server.
 - Not done: reports from AWS SES and Postmark, SendGrid's EU region, and demo data.
+
+### 2026-12-26 — Lobby display (issue #105)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/LobbyDisplay` (see its README for the rules). The screen is `/tv/{token}`, with no login or session. Office: `/admin/lobby-display` (Settings permission). Off by default.
+- Panels: zmanim, service times, yahrzeits, announcements, events, campaign progress. The office picks them, their order, the seconds each stays up, the language, and one of two layouts.
+- Only banners for everyone, public events and public campaigns appear. Yahrzeits are listed by name.
+- The page is plain HTML and ES5 with no Vite bundle, for old TV browsers. It asks for new content every five minutes and reloads itself twice a day.
+- Migration `2027_01_09_000001_add_lobby_display_settings`: six rows in `settings`.
+- Spanish and Hebrew strings added; README and `public/user-docs` (banners) updated.
+- Tests: `tests/Feature/LobbyDisplayTest.php` (14). Full suite passes on SQLite (1053 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. In a browser, 28 simulated days (8,064 updates, with the twice-daily reload turned off) left the number of elements unchanged, and every replaced element and request was freed. The migration was run up, down and up on a seeded scratch database, and the pages were checked there in English and Hebrew (the local database itself is untouched and has this migration pending).
+- Not verified: a real smart TV or Chromecast, days of real time, MySQL and SQL Server.
+- `LobbyDisplaySeeder` turns the display on in the demo data; what it shows comes from the other seeders. It does nothing if the display already has an address.
+- Not done: more than one display with different panels.

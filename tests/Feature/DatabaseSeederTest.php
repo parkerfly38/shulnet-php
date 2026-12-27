@@ -33,6 +33,8 @@ use App\Models\WorshipService;
 use App\Models\Yahrzeit;
 use App\Services\HonorHistory\HonorHistory;
 use App\Services\InvoiceReminders\ReminderPolicy as InvoiceReminderPolicy;
+use App\Services\LobbyDisplay\DisplayPolicy;
+use App\Services\LobbyDisplay\LobbyDisplay;
 use App\Services\MemberDirectory\DirectoryPolicy;
 use App\Services\PersonalDates\YahrzeitReview;
 use App\Services\Sms\Consents;
@@ -44,6 +46,7 @@ use Database\Seeders\EventSeriesSeeder;
 use Database\Seeders\FundraisingSeeder;
 use Database\Seeders\GLBatchSeeder;
 use Database\Seeders\HonorHistorySeeder;
+use Database\Seeders\LobbyDisplaySeeder;
 use Database\Seeders\MemberDirectorySeeder;
 use Database\Seeders\MemberTimelineSeeder;
 use Database\Seeders\OutreachLogSeeder;
@@ -73,7 +76,7 @@ class DatabaseSeederTest extends TestCase
         ServiceScheduleSeeder::class, EventSeriesSeeder::class, HonorHistorySeeder::class, PersonalDatesSeeder::class,
         MemberDirectorySeeder::class, TextMessageSeeder::class, SignUpSheetSeeder::class, BookingSeeder::class,
         PhotoAlbumSeeder::class, PurimBasketSeeder::class, FundraisingSeeder::class, PaymentActivitySeeder::class,
-        OutreachLogSeeder::class, GLBatchSeeder::class,
+        OutreachLogSeeder::class, GLBatchSeeder::class, LobbyDisplaySeeder::class,
     ];
 
     protected function setUp(): void
@@ -232,6 +235,23 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertTrue(BasketCampaign::whereNull('closed_at')->sole()->takesOrders());
         $this->assertSame(2, GLBatch::count());
+
+        // Not every week has a yahrzeit.
+        $panels = array_column(app(LobbyDisplay::class)->content()['slides'], 'panel');
+        $this->assertSame([], array_values(array_diff(DisplayPolicy::ALL_PANELS, $panels, ['yahrzeits'])));
+    }
+
+    public function test_lobby_display_seed_leaves_the_offices_choices_alone(): void
+    {
+        $this->seed(LobbyDisplaySeeder::class);
+        $token = DisplayPolicy::token();
+        $this->get('/tv/'.$token)->assertOk();
+
+        DisplayPolicy::save(false, 'side', ['events'], 30, 'he');
+        $this->seed(LobbyDisplaySeeder::class);
+
+        $this->assertFalse(DisplayPolicy::enabled());
+        $this->assertSame(['side', ['events'], 30, 'he', $token], [DisplayPolicy::layout(), DisplayPolicy::panels(), DisplayPolicy::seconds(), DisplayPolicy::locale(), DisplayPolicy::token()]);
     }
 
     public static function seedDates(): array

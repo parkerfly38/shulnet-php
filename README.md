@@ -93,6 +93,11 @@ This is a replacement for the previous open source solution based on Zenbership.
 - Put on a calendar three months ahead, so they also appear on the public calendar and in iCal feeds. Dates changed or cancelled by hand are kept
 - Weekly schedule by email, on the day and hour you choose, and as a printable sheet. The email is off by default (see [app/Services/WorshipSchedule/README.md](app/Services/WorshipSchedule/README.md))
 
+### Lobby Display
+- A full-screen page for a TV in the lobby, at a secret address: zmanim, service times, this week's yahrzeits, announcements from banners, upcoming events and campaign progress take turns
+- Choose the panels, their order, the layout, the timing and the language at `/admin/lobby-display`. Off by default
+- Updates itself, runs for weeks, and is written for the old browsers in smart TVs (see [app/Services/LobbyDisplay/README.md](app/Services/LobbyDisplay/README.md))
+
 ### Yahrzeit Tracking
 - Hebrew calendar integration
 - Yahrzeit date management
