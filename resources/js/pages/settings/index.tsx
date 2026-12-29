@@ -1,3 +1,4 @@
+import { useModules } from '@/hooks/use-modules';
 import { useTranslation } from '@/hooks/use-translation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -26,6 +27,18 @@ interface Props {
     };
     websitePages?: { slug: string; title: string }[];
 }
+
+// Settings that have their own pages, with the module each belongs to.
+const OTHER_PAGES: { title: string; href: string; module?: string }[] = [
+    { title: 'Modules', href: '/admin/modules' },
+    { title: 'Email Settings', href: '/admin/email-settings' },
+    { title: 'Membership Billing', href: '/admin/settings/membership-billing', module: 'membership' },
+    { title: 'Invoice Reminders', href: '/admin/invoice-reminders', module: 'invoices' },
+    { title: 'Yahrzeit Reminders', href: '/admin/yahrzeit-reminders', module: 'yahrzeits' },
+    { title: 'Service Schedule', href: '/admin/service-schedule', module: 'service_schedule' },
+    { title: 'Member Directory', href: '/admin/member-directory', module: 'member_directory' },
+    { title: 'Lobby Display', href: '/admin/lobby-display', module: 'lobby_display' },
+];
 
 // Select items can't have an empty value, so "no home page" uses this stand-in.
 const NO_HOME_PAGE = '__welcome__';
@@ -128,6 +141,7 @@ function humanize(key: string) {
 
 export default function SettingsIndex({ settings: initialSettings, websitePages = [] }: Readonly<Props>) {
     const { t } = useTranslation();
+    const { isModuleOn } = useModules();
 
     // Links like /admin/settings#site_name jump straight to that field.
     useEffect(() => {
@@ -380,19 +394,12 @@ export default function SettingsIndex({ settings: initialSettings, websitePages 
 
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                     {t('Email server and membership dues settings have their own pages:')}{' '}
-                    <Link href="/admin/email-settings" className="text-blue-600 hover:underline">{t('Email Settings')}</Link>
-                    {' · '}
-                    <Link href="/admin/settings/membership-billing" className="text-blue-600 hover:underline">{t('Membership Billing')}</Link>
-                    {' · '}
-                    <Link href="/admin/invoice-reminders" className="text-blue-600 hover:underline">{t('Invoice Reminders')}</Link>
-                    {' · '}
-                    <Link href="/admin/yahrzeit-reminders" className="text-blue-600 hover:underline">{t('Yahrzeit Reminders')}</Link>
-                    {' · '}
-                    <Link href="/admin/service-schedule" className="text-blue-600 hover:underline">{t('Service Schedule')}</Link>
-                    {' · '}
-                    <Link href="/admin/member-directory" className="text-blue-600 hover:underline">{t('Member Directory')}</Link>
-                    {' · '}
-                    <Link href="/admin/lobby-display" className="text-blue-600 hover:underline">{t('Lobby Display')}</Link>
+                    {OTHER_PAGES.filter((page) => isModuleOn(page.module)).map((page, index) => (
+                        <React.Fragment key={page.href}>
+                            {index > 0 && ' · '}
+                            <Link href={page.href} className="text-blue-600 hover:underline">{t(page.title)}</Link>
+                        </React.Fragment>
+                    ))}
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-6">

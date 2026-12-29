@@ -1,3 +1,4 @@
+import { useModules } from '@/hooks/use-modules';
 import { useTranslation } from '@/hooks/use-translation';
 import { JewishCalendarCard, type JewishCalendarSummary } from '@/components/calendar/jewish-calendar-card';
 import { CongregationHeader } from '@/components/congregation-header';
@@ -93,6 +94,7 @@ function formatDate(dateString: string) {
 
 export default function MemberDashboard({ jewishCalendar, member, invoices, students, yahrzeits, assignments, events, isBirthday, isAnniversary }: Readonly<Props>) {
     const { t } = useTranslation();
+    const { isModuleOn } = useModules();
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('Member Portal')} />
@@ -122,82 +124,86 @@ export default function MemberDashboard({ jewishCalendar, member, invoices, stud
 
                 <JewishCalendarCard calendar={jewishCalendar} />
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 empty:hidden">
                     {/* Invoices */}
-                    <div className="bg-white dark:bg-black rounded-lg p-6 border">
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold">{t('My Invoices')}</h2>
-                            <Link 
-                                href="/member/invoices"
-                                className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                            >
-                                View All →
-                            </Link>
-                        </div>
-                        {invoices.length === 0 ? (
-                            <p className="text-sm text-gray-500">{t('No invoices found.')}</p>
-                        ) : (
-                            <div className="space-y-3">
-                                {invoices.map((invoice) => (
-                                    <Link 
-                                        key={invoice.id} 
-                                        href={`/member/invoices/${invoice.id}`}
-                                        className="block p-3 bg-gray-50 dark:bg-gray-900 rounded border hover:border-blue-500 transition-colors"
-                                    >
-                                        <div className="flex items-start justify-between">
-                                            <div>
-                                                <div className="font-medium">#{invoice.invoice_number}</div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400">{invoice.description}</div>
-                                                <div className="text-xs text-gray-500 mt-1">Due: {formatDate(invoice.due_date)}</div>
-                                            </div>
-                                            <div className="text-end">
-                                                <div className="font-medium">{formatCurrency(invoice.total_amount)}</div>
-                                                <div className={`text-xs px-2 py-1 rounded mt-1 inline-block ${
-                                                    invoice.status === 'paid' 
-                                                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
-                                                        : invoice.status === 'open'
-                                                        ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
-                                                        : invoice.status === 'overdue'
-                                                        ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                                                        : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
-                                                }`}>
-                                                    {invoice.status}
+                    {isModuleOn('invoices') && (
+                        <div className="bg-white dark:bg-black rounded-lg p-6 border">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-lg font-semibold">{t('My Invoices')}</h2>
+                                <Link 
+                                    href="/member/invoices"
+                                    className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                >
+                                    View All →
+                                </Link>
+                            </div>
+                            {invoices.length === 0 ? (
+                                <p className="text-sm text-gray-500">{t('No invoices found.')}</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {invoices.map((invoice) => (
+                                        <Link 
+                                            key={invoice.id} 
+                                            href={`/member/invoices/${invoice.id}`}
+                                            className="block p-3 bg-gray-50 dark:bg-gray-900 rounded border hover:border-blue-500 transition-colors"
+                                        >
+                                            <div className="flex items-start justify-between">
+                                                <div>
+                                                    <div className="font-medium">#{invoice.invoice_number}</div>
+                                                    <div className="text-sm text-gray-600 dark:text-gray-400">{invoice.description}</div>
+                                                    <div className="text-xs text-gray-500 mt-1">Due: {formatDate(invoice.due_date)}</div>
+                                                </div>
+                                                <div className="text-end">
+                                                    <div className="font-medium">{formatCurrency(invoice.total_amount)}</div>
+                                                    <div className={`text-xs px-2 py-1 rounded mt-1 inline-block ${
+                                                        invoice.status === 'paid' 
+                                                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                                                            : invoice.status === 'open'
+                                                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                                                            : invoice.status === 'overdue'
+                                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                                                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
+                                                    }`}>
+                                                        {invoice.status}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Upcoming Aliyah Assignments */}
-                    <div className="bg-white dark:bg-black rounded-lg p-6 border">
-                        <h2 className="text-lg font-semibold mb-4">{t('My Upcoming Aliyah Assignments')}</h2>
-                        {assignments.length === 0 ? (
-                            <p className="text-sm text-gray-500">{t('No upcoming assignments.')}</p>
-                        ) : (
-                            <div className="space-y-3">
-                                {assignments.map((assignment) => (
-                                    <div key={assignment.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <div className="font-medium">
-                                                    {assignment.honor === 'M' ? 'Maftir' : `Aliyah ${assignment.honor}`}
-                                                </div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400">
-                                                    {formatDate(assignment.date)}
+                    {isModuleOn('gabbai') && (
+                        <div className="bg-white dark:bg-black rounded-lg p-6 border">
+                            <h2 className="text-lg font-semibold mb-4">{t('My Upcoming Aliyah Assignments')}</h2>
+                            {assignments.length === 0 ? (
+                                <p className="text-sm text-gray-500">{t('No upcoming assignments.')}</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {assignments.map((assignment) => (
+                                        <div key={assignment.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <div className="font-medium">
+                                                        {assignment.honor === 'M' ? 'Maftir' : `Aliyah ${assignment.honor}`}
+                                                    </div>
+                                                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                                                        {formatDate(assignment.date)}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Students (if parent) */}
-                    {students.length > 0 && (
+                    {isModuleOn('school') && students.length > 0 && (
                         <div className="bg-white dark:bg-black rounded-lg p-6 border lg:col-span-2">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-lg font-semibold">{t('My Children')}</h2>
@@ -242,60 +248,64 @@ export default function MemberDashboard({ jewishCalendar, member, invoices, stud
                     )}
 
                     {/* Upcoming Yahrzeits */}
-                    <div className="bg-white dark:bg-black rounded-lg p-6 border">
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold">{t('Upcoming Yahrzeits')}</h2>
-                            <Link
-                                href="/member/yahrzeits"
-                                className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                            >
-                                View All →
-                            </Link>
-                        </div>
-                        {yahrzeits.length === 0 ? (
-                            <p className="text-sm text-gray-500">{t('No upcoming yahrzeits in the next 60 days.')}</p>
-                        ) : (
-                            <div className="space-y-3">
-                                {yahrzeits.map((yahrzeit) => (
-                                    <div key={yahrzeit.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
-                                        <div className="font-medium">{yahrzeit.name}</div>
-                                        {yahrzeit.hebrew_name && (
-                                            <div className="text-sm text-gray-600 dark:text-gray-400">{yahrzeit.hebrew_name}</div>
-                                        )}
-                                        <div className="text-xs text-gray-500 mt-1">
-                                            {yahrzeit.relationship} • {formatDate(`${yahrzeit.occurrence_date}T00:00:00`)}
-                                        </div>
-                                    </div>
-                                ))}
+                    {isModuleOn('yahrzeits') && (
+                        <div className="bg-white dark:bg-black rounded-lg p-6 border">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-lg font-semibold">{t('Upcoming Yahrzeits')}</h2>
+                                <Link
+                                    href="/member/yahrzeits"
+                                    className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                >
+                                    View All →
+                                </Link>
                             </div>
-                        )}
-                    </div>
+                            {yahrzeits.length === 0 ? (
+                                <p className="text-sm text-gray-500">{t('No upcoming yahrzeits in the next 60 days.')}</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {yahrzeits.map((yahrzeit) => (
+                                        <div key={yahrzeit.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
+                                            <div className="font-medium">{yahrzeit.name}</div>
+                                            {yahrzeit.hebrew_name && (
+                                                <div className="text-sm text-gray-600 dark:text-gray-400">{yahrzeit.hebrew_name}</div>
+                                            )}
+                                            <div className="text-xs text-gray-500 mt-1">
+                                                {yahrzeit.relationship} • {formatDate(`${yahrzeit.occurrence_date}T00:00:00`)}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Upcoming Events */}
-                    <div className="bg-white dark:bg-black rounded-lg p-6 border">
-                        <h2 className="text-lg font-semibold mb-4">{t('Upcoming Events')}</h2>
-                        {events.length === 0 ? (
-                            <p className="text-sm text-gray-500">{t('No upcoming events.')}</p>
-                        ) : (
-                            <div className="space-y-3">
-                                {events.map((event) => (
-                                    <div key={event.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
-                                        <div className="font-medium">{event.title}</div>
-                                        {event.description && (
-                                            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                {event.description.substring(0, 100)}
-                                                {event.description.length > 100 && '...'}
+                    {isModuleOn('events') && (
+                        <div className="bg-white dark:bg-black rounded-lg p-6 border">
+                            <h2 className="text-lg font-semibold mb-4">{t('Upcoming Events')}</h2>
+                            {events.length === 0 ? (
+                                <p className="text-sm text-gray-500">{t('No upcoming events.')}</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {events.map((event) => (
+                                        <div key={event.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded border">
+                                            <div className="font-medium">{event.title}</div>
+                                            {event.description && (
+                                                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                    {event.description.substring(0, 100)}
+                                                    {event.description.length > 100 && '...'}
+                                                </div>
+                                            )}
+                                            <div className="text-xs text-gray-500 mt-2 space-y-1">
+                                                <div>📅 {formatDate(event.start_date)}</div>
+                                                {event.location && <div>📍 {event.location}</div>}
                                             </div>
-                                        )}
-                                        <div className="text-xs text-gray-500 mt-2 space-y-1">
-                                            <div>📅 {formatDate(event.start_date)}</div>
-                                            {event.location && <div>📍 {event.location}</div>}
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </AppLayout>

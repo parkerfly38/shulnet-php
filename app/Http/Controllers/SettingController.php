@@ -9,6 +9,7 @@ use App\Services\InvoiceReminders\ReminderPolicy;
 use App\Services\GLBatches\BatchAccounts;
 use App\Services\LobbyDisplay\DisplayPolicy;
 use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\Modules\ModulePolicy;
 use App\Services\Sms\SmsSettings;
 use App\Services\Website\PublicSite;
 use App\Services\WorshipSchedule\SchedulePolicy;
@@ -65,10 +66,10 @@ class SettingController extends Controller
     public function index()
     {
         // Settings listed in DISPLAY_ORDER come first in that order; the rest follow alphabetically.
-        // Membership billing, invoice and yahrzeit reminders, the service schedule, the lobby display, and email have their own pages (the email page saves to email_settings;
+        // Membership billing, invoice and yahrzeit reminders, the service schedule, the lobby display, modules, and email have their own pages (the email page saves to email_settings;
         // nothing reads the SMTP rows in this table), so they aren't edited here.
         $position = array_flip(self::DISPLAY_ORDER);
-        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP, SchedulePolicy::GROUP, DirectoryPolicy::GROUP, BatchAccounts::GROUP, DisplayPolicy::GROUP])->get()
+        $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP, SchedulePolicy::GROUP, DirectoryPolicy::GROUP, BatchAccounts::GROUP, DisplayPolicy::GROUP, ModulePolicy::GROUP])->get()
             ->sortBy(fn (Setting $s) => [$s->group, $position[$s->key] ?? PHP_INT_MAX, $s->key])
             ->values()
             ->groupBy('group');

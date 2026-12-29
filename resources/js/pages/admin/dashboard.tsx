@@ -1,3 +1,4 @@
+import { useModules } from '@/hooks/use-modules';
 import { useTranslation } from '@/hooks/use-translation';
 import { JewishCalendarCard, type JewishCalendarSummary } from '@/components/calendar/jewish-calendar-card';
 import { CongregationHeader } from '@/components/congregation-header';
@@ -112,6 +113,7 @@ interface DashboardProps {
 
 export default function Dashboard({ membersJoinedData, currentYear, currentHebrewDate, jewishCalendar, currentMonthYahrzeits, upcomingEvents, openInvoices, invoiceAging, membershipTiers, schoolTuitionTiers, parents, members, careAlertNotes, upcomingLifecycleEvents, recentMembers, upcomingRideRequests }: DashboardProps) {
     const { t } = useTranslation();
+    const { isModuleOn } = useModules();
     const { auth, currency } = usePage().props as any;
     const user = auth.user;
     
@@ -271,395 +273,407 @@ export default function Dashboard({ membersJoinedData, currentYear, currentHebre
                                 </DialogContent>
                             </Dialog>
                             
-                            <Dialog open={showStudentOnboarding} onOpenChange={setShowStudentOnboarding}>
-                                <DialogTrigger asChild>
-                                    <button className="w-full text-start p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors group">
-                                        <div className="flex items-center">
-                                            <div className="flex-shrink-0 w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center group-hover:bg-green-200 dark:group-hover:bg-green-900/50 transition-colors">
-                                                <GraduationCap className="h-5 w-5 text-green-600 dark:text-green-400" />
+                            {isModuleOn('school') && (
+                                <Dialog open={showStudentOnboarding} onOpenChange={setShowStudentOnboarding}>
+                                    <DialogTrigger asChild>
+                                        <button className="w-full text-start p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors group">
+                                            <div className="flex items-center">
+                                                <div className="flex-shrink-0 w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center group-hover:bg-green-200 dark:group-hover:bg-green-900/50 transition-colors">
+                                                    <GraduationCap className="h-5 w-5 text-green-600 dark:text-green-400" />
+                                                </div>
+                                                <div className="ms-3 flex-1">
+                                                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                        {t('Onboard New Student')}
+                                                    </h3>
+                                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                                                        Create student(s), assign parent, set tuition tier
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="ms-3 flex-1">
-                                                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                    {t('Onboard New Student')}
-                                                </h3>
-                                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                                                    Create student(s), assign parent, set tuition tier
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </button>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                                    <DialogHeader>
-                                        <DialogTitle>{t('Onboard New Student')}</DialogTitle>
-                                        <DialogDescription>
-                                            Create student profile(s), assign or create a parent, select tuition tier, and generate an invoice.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <StudentOnboardingWorkflow 
-                                        schoolTuitionTiers={schoolTuitionTiers} 
-                                        parents={parents}
-                                        members={members}
-                                        onClose={() => setShowStudentOnboarding(false)}
-                                    />
-                                </DialogContent>
-                            </Dialog>
+                                        </button>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                        <DialogHeader>
+                                            <DialogTitle>{t('Onboard New Student')}</DialogTitle>
+                                            <DialogDescription>
+                                                Create student profile(s), assign or create a parent, select tuition tier, and generate an invoice.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <StudentOnboardingWorkflow 
+                                            schoolTuitionTiers={schoolTuitionTiers} 
+                                            parents={parents}
+                                            members={members}
+                                            onClose={() => setShowStudentOnboarding(false)}
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+                            )}
 
-                            <Dialog open={showMonthlyYahrzeits} onOpenChange={setShowMonthlyYahrzeits}>
-                                <DialogTrigger asChild>
-                                    <button className="w-full text-start p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors group">
-                                        <div className="flex items-center">
-                                            <div className="flex-shrink-0 w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center group-hover:bg-purple-200 dark:group-hover:bg-purple-900/50 transition-colors">
-                                                <Mail className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                            {isModuleOn('yahrzeits') && (
+                                <Dialog open={showMonthlyYahrzeits} onOpenChange={setShowMonthlyYahrzeits}>
+                                    <DialogTrigger asChild>
+                                        <button className="w-full text-start p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors group">
+                                            <div className="flex items-center">
+                                                <div className="flex-shrink-0 w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center group-hover:bg-purple-200 dark:group-hover:bg-purple-900/50 transition-colors">
+                                                    <Mail className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                                                </div>
+                                                <div className="ms-3 flex-1">
+                                                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                        {t('Print/Email Monthly Yahrzeit Letters')}
+                                                    </h3>
+                                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                                                        {t('Generate letters for this Hebrew month')}
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="ms-3 flex-1">
-                                                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                    {t('Print/Email Monthly Yahrzeit Letters')}
-                                                </h3>
-                                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                                                    {t('Generate letters for this Hebrew month')}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </button>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                                    <DialogHeader>
-                                        <DialogTitle>{t('Monthly Yahrzeit Letters')}</DialogTitle>
-                                        <DialogDescription>
-                                            {t('Generate PDF or send email reminders for all yahrzeits in the current Hebrew month.')}
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <MonthlyYahrzeitWorkflow 
-                                        currentHebrewDate={currentHebrewDate}
-                                        onClose={() => setShowMonthlyYahrzeits(false)}
-                                    />
-                                </DialogContent>
-                            </Dialog>
+                                        </button>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                        <DialogHeader>
+                                            <DialogTitle>{t('Monthly Yahrzeit Letters')}</DialogTitle>
+                                            <DialogDescription>
+                                                {t('Generate PDF or send email reminders for all yahrzeits in the current Hebrew month.')}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <MonthlyYahrzeitWorkflow 
+                                            currentHebrewDate={currentHebrewDate}
+                                            onClose={() => setShowMonthlyYahrzeits(false)}
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+                            )}
                         </div>
                     </div>
                 </div>
 
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
+                <div className="grid auto-rows-min gap-4 md:grid-cols-3 empty:hidden">
                     {/* Current Hebrew Month Yahrzeits */}
-                    <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
-                        <div className="mb-3">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                                <Calendar className="h-4 w-4 me-2" />
-                                {currentHebrewDate.month} Yahrzeits
-                            </h3>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                                Today: {currentHebrewDate.formatted}
-                            </p>
-                        </div>
+                    {isModuleOn('yahrzeits') && (
+                        <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
+                            <div className="mb-3">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+                                    <Calendar className="h-4 w-4 me-2" />
+                                    {currentHebrewDate.month} Yahrzeits
+                                </h3>
+                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                                    Today: {currentHebrewDate.formatted}
+                                </p>
+                            </div>
 
-                        <div className="flex-1 overflow-y-auto max-h-64">
-                            {currentMonthYahrzeits && currentMonthYahrzeits.length > 0 ? (
-                                <div className="space-y-2">
-                                    {currentMonthYahrzeits.map((yahrzeit) => (
-                                        <div 
-                                            key={yahrzeit.id}
-                                            className="border border-gray-200 dark:border-gray-700 rounded-md p-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                                        >
-                                            <div className="flex items-start gap-2">
-                                                <div className="flex-shrink-0 w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
-                                                    <span className="text-xs font-semibold text-blue-800 dark:text-blue-300">
-                                                        {yahrzeit.hebrew_day_of_death}
-                                                    </span>
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                        {yahrzeit.name}
-                                                    </div>
-                                                    {yahrzeit.hebrew_name && (
-                                                        <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                                                            {yahrzeit.hebrew_name}
-                                                        </div>
-                                                    )}
-                                                    {yahrzeit.members && yahrzeit.members.length > 0 && (
-                                                        <div className="mt-1 flex flex-wrap gap-1">
-                                                            {yahrzeit.members.slice(0, 2).map((member) => (
-                                                                <Link
-                                                                    key={member.id}
-                                                                    href={`/admin/members/${member.id}`}
-                                                                    className="inline-flex items-center text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
-                                                                >
-                                                                    {member.name.split(' ')[0]}
-                                                                </Link>
-                                                            ))}
-                                                            {yahrzeit.members.length > 2 && (
-                                                                <span className="text-xs text-gray-500 dark:text-gray-400">
-                                                                    +{yahrzeit.members.length - 2}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                                    <Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                                    <p className="text-xs">{t('No yahrzeits this month')}</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Upcoming Events */}
-                    <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
-                        <div className="mb-3">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                                <CalendarDays className="h-4 w-4 me-2" />
-                                {t('Upcoming Events')}
-                            </h3>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                                {t('Next scheduled events')}
-                            </p>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto max-h-64">
-                            {upcomingEvents && upcomingEvents.length > 0 ? (
-                                <div className="space-y-2">
-                                    {upcomingEvents.map((event) => {
-                                        const startDate = new Date(event.event_start);
-                                        const endDate = new Date(event.event_end);
-                                        const isToday = startDate.toDateString() === new Date().toDateString();
-                                        
-                                        return (
-                                            <Link
-                                                key={event.id}
-                                                href={`/admin/events/${event.id}`}
-                                                className="block border border-gray-200 dark:border-gray-700 rounded-md p-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                            <div className="flex-1 overflow-y-auto max-h-64">
+                                {currentMonthYahrzeits && currentMonthYahrzeits.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {currentMonthYahrzeits.map((yahrzeit) => (
+                                            <div 
+                                                key={yahrzeit.id}
+                                                className="border border-gray-200 dark:border-gray-700 rounded-md p-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                             >
                                                 <div className="flex items-start gap-2">
-                                                    <div className="flex-shrink-0 w-12 text-center">
-                                                        <div className="text-xs font-semibold text-blue-800 dark:text-blue-300 uppercase">
-                                                            {startDate.toLocaleDateString('en-US', { month: 'short' })}
-                                                        </div>
-                                                        <div className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                                                            {startDate.getDate()}
-                                                        </div>
+                                                    <div className="flex-shrink-0 w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
+                                                        <span className="text-xs font-semibold text-blue-800 dark:text-blue-300">
+                                                            {yahrzeit.hebrew_day_of_death}
+                                                        </span>
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="flex items-start gap-1">
-                                                            <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate flex-1">
-                                                                {event.name}
-                                                            </div>
-                                                            {isToday && (
-                                                                <span className="flex-shrink-0 inline-flex items-center px-1.5 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded">
-                                                                    {t('Today')}
-                                                                </span>
-                                                            )}
+                                                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                            {yahrzeit.name}
                                                         </div>
-                                                        {event.tagline && (
+                                                        {yahrzeit.hebrew_name && (
                                                             <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                                                                {event.tagline}
+                                                                {yahrzeit.hebrew_name}
                                                             </div>
                                                         )}
-                                                        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                                            {!event.all_day && (
-                                                                <span>
-                                                                    {startDate.toLocaleTimeString('en-US', { 
-                                                                        hour: 'numeric', 
-                                                                        minute: '2-digit',
-                                                                        hour12: true 
-                                                                    })}
-                                                                </span>
+                                                        {yahrzeit.members && yahrzeit.members.length > 0 && (
+                                                            <div className="mt-1 flex flex-wrap gap-1">
+                                                                {yahrzeit.members.slice(0, 2).map((member) => (
+                                                                    <Link
+                                                                        key={member.id}
+                                                                        href={`/admin/members/${member.id}`}
+                                                                        className="inline-flex items-center text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+                                                                    >
+                                                                        {member.name.split(' ')[0]}
+                                                                    </Link>
+                                                                ))}
+                                                                {yahrzeit.members.length > 2 && (
+                                                                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                                                                        +{yahrzeit.members.length - 2}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                                        <Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                        <p className="text-xs">{t('No yahrzeits this month')}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Upcoming Events */}
+                    {isModuleOn('events') && (
+                        <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
+                            <div className="mb-3">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+                                    <CalendarDays className="h-4 w-4 me-2" />
+                                    {t('Upcoming Events')}
+                                </h3>
+                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                                    {t('Next scheduled events')}
+                                </p>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto max-h-64">
+                                {upcomingEvents && upcomingEvents.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {upcomingEvents.map((event) => {
+                                            const startDate = new Date(event.event_start);
+                                            const endDate = new Date(event.event_end);
+                                            const isToday = startDate.toDateString() === new Date().toDateString();
+                                        
+                                            return (
+                                                <Link
+                                                    key={event.id}
+                                                    href={`/admin/events/${event.id}`}
+                                                    className="block border border-gray-200 dark:border-gray-700 rounded-md p-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                                                >
+                                                    <div className="flex items-start gap-2">
+                                                        <div className="flex-shrink-0 w-12 text-center">
+                                                            <div className="text-xs font-semibold text-blue-800 dark:text-blue-300 uppercase">
+                                                                {startDate.toLocaleDateString('en-US', { month: 'short' })}
+                                                            </div>
+                                                            <div className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                                                                {startDate.getDate()}
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex items-start gap-1">
+                                                                <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate flex-1">
+                                                                    {event.name}
+                                                                </div>
+                                                                {isToday && (
+                                                                    <span className="flex-shrink-0 inline-flex items-center px-1.5 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded">
+                                                                        {t('Today')}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            {event.tagline && (
+                                                                <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                                                                    {event.tagline}
+                                                                </div>
                                                             )}
-                                                            {event.location && (
-                                                                <span className="flex items-center">
-                                                                    <MapPin className="h-3 w-3 me-0.5" />
-                                                                    <span className="truncate max-w-[100px]">{event.location}</span>
-                                                                </span>
-                                                            )}
-                                                            {event.online && (
-                                                                <span className="flex items-center">
-                                                                    <Globe className="h-3 w-3 me-0.5" />
-                                                                    {t('Online')}
-                                                                </span>
-                                                            )}
+                                                            <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                                {!event.all_day && (
+                                                                    <span>
+                                                                        {startDate.toLocaleTimeString('en-US', { 
+                                                                            hour: 'numeric', 
+                                                                            minute: '2-digit',
+                                                                            hour12: true 
+                                                                        })}
+                                                                    </span>
+                                                                )}
+                                                                {event.location && (
+                                                                    <span className="flex items-center">
+                                                                        <MapPin className="h-3 w-3 me-0.5" />
+                                                                        <span className="truncate max-w-[100px]">{event.location}</span>
+                                                                    </span>
+                                                                )}
+                                                                {event.online && (
+                                                                    <span className="flex items-center">
+                                                                        <Globe className="h-3 w-3 me-0.5" />
+                                                                        {t('Online')}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                                        <CalendarDays className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                        <p className="text-xs">{t('No upcoming events')}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Open Invoices by Aging */}
+                    {isModuleOn('invoices') && (
+                        <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
+                            <div className="mb-3">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+                                    <span className="text-lg me-2">{currencySymbol}</span>
+                                    {t('Open Invoices')}
+                                </h3>
+                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                                    {t('Aging summary')}
+                                </p>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto">
+                                {/* Aging Summary */}
+                                <div className="space-y-2 mb-3">
+                                    {Object.entries(invoiceAging).map(([category, data]) => {
+                                        if (data.count === 0) return null;
+                                    
+                                        const categoryLabels: Record<string, string> = {
+                                            'current': 'Current',
+                                            '1-30': '1-30 Days',
+                                            '31-60': '31-60 Days',
+                                            '61-90': '61-90 Days',
+                                            '90+': '90+ Days'
+                                        };
+                                    
+                                        const categoryColors: Record<string, string> = {
+                                            'current': 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
+                                            '1-30': 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
+                                            '31-60': 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300',
+                                            '61-90': 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
+                                            '90+': 'bg-red-200 dark:bg-red-900/40 text-red-900 dark:text-red-200'
+                                        };
+                                    
+                                        return (
+                                            <div key={category} className={`rounded-md p-2 ${categoryColors[category]}`}>
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-medium">
+                                                        {categoryLabels[category]}
+                                                    </span>
+                                                    <div className="text-end">
+                                                        <div className="text-sm font-bold">
+                                                            {currencySymbol}{data.total.toFixed(2)}
+                                                        </div>
+                                                        <div className="text-xs opacity-75">
+                                                            {data.count} {data.count === 1 ? 'invoice' : 'invoices'}
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </Link>
+                                            </div>
                                         );
                                     })}
                                 </div>
-                            ) : (
-                                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                                    <CalendarDays className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                                    <p className="text-xs">{t('No upcoming events')}</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
 
-                    {/* Open Invoices by Aging */}
-                    <div className="bg-white dark:bg-black shadow-sm rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-hidden flex flex-col">
-                        <div className="mb-3">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                                <span className="text-lg me-2">{currencySymbol}</span>
-                                {t('Open Invoices')}
-                            </h3>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                                {t('Aging summary')}
-                            </p>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto">
-                            {/* Aging Summary */}
-                            <div className="space-y-2 mb-3">
-                                {Object.entries(invoiceAging).map(([category, data]) => {
-                                    if (data.count === 0) return null;
-                                    
-                                    const categoryLabels: Record<string, string> = {
-                                        'current': 'Current',
-                                        '1-30': '1-30 Days',
-                                        '31-60': '31-60 Days',
-                                        '61-90': '61-90 Days',
-                                        '90+': '90+ Days'
-                                    };
-                                    
-                                    const categoryColors: Record<string, string> = {
-                                        'current': 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
-                                        '1-30': 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
-                                        '31-60': 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300',
-                                        '61-90': 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
-                                        '90+': 'bg-red-200 dark:bg-red-900/40 text-red-900 dark:text-red-200'
-                                    };
-                                    
-                                    return (
-                                        <div key={category} className={`rounded-md p-2 ${categoryColors[category]}`}>
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-xs font-medium">
-                                                    {categoryLabels[category]}
-                                                </span>
-                                                <div className="text-end">
-                                                    <div className="text-sm font-bold">
-                                                        {currencySymbol}{data.total.toFixed(2)}
-                                                    </div>
-                                                    <div className="text-xs opacity-75">
-                                                        {data.count} {data.count === 1 ? 'invoice' : 'invoices'}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-
-                            {/* Recent Open Invoices */}
-                            {openInvoices && openInvoices.length > 0 && (
-                                <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
-                                    <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        {t('Recent Open Invoices')}
-                                    </h4>
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                                        {openInvoices.slice(0, 5).map((invoice) => (
-                                            <Link
-                                                key={invoice.id}
-                                                href={`/admin/invoices/${invoice.id}`}
-                                                className="block border border-gray-200 dark:border-gray-700 rounded p-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-xs"
-                                            >
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                            {invoice.invoice_number}
-                                                        </div>
-                                                        <div className="text-gray-600 dark:text-gray-400 truncate">
-                                                            {invoice.member_name}
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex-shrink-0 text-end">
-                                                        <div className="font-semibold text-gray-900 dark:text-gray-100">
-                                                            {formatCurrency(invoice.total, currency)}
-                                                        </div>
-                                                        {invoice.days_overdue !== null && invoice.days_overdue > 0 && (
-                                                            <div className="flex items-center text-red-600 dark:text-red-400">
-                                                                <AlertCircle className="h-3 w-3 me-0.5" />
-                                                                {invoice.days_overdue}d
+                                {/* Recent Open Invoices */}
+                                {openInvoices && openInvoices.length > 0 && (
+                                    <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
+                                        <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                            {t('Recent Open Invoices')}
+                                        </h4>
+                                        <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                                            {openInvoices.slice(0, 5).map((invoice) => (
+                                                <Link
+                                                    key={invoice.id}
+                                                    href={`/admin/invoices/${invoice.id}`}
+                                                    className="block border border-gray-200 dark:border-gray-700 rounded p-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-xs"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                                {invoice.invoice_number}
                                                             </div>
-                                                        )}
+                                                            <div className="text-gray-600 dark:text-gray-400 truncate">
+                                                                {invoice.member_name}
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex-shrink-0 text-end">
+                                                            <div className="font-semibold text-gray-900 dark:text-gray-100">
+                                                                {formatCurrency(invoice.total, currency)}
+                                                            </div>
+                                                            {invoice.days_overdue !== null && invoice.days_overdue > 0 && (
+                                                                <div className="flex items-center text-red-600 dark:text-red-400">
+                                                                    <AlertCircle className="h-3 w-3 me-0.5" />
+                                                                    {invoice.days_overdue}d
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </Link>
-                                        ))}
+                                                </Link>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
                 
                 {/* New Dashboard Sections */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Member Care Alerts */}
-                    <div className="bg-white dark:bg-black rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                                <Heart className="h-5 w-5 me-2 text-red-500" />
-                                {t('Member Care Alerts')}
-                            </h3>
-                            <Link href="/admin/notes">
-                                <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
-                                    {t('View All Notes')}
-                                </span>
-                            </Link>
-                        </div>
-                        {careAlertNotes.length > 0 ? (
-                            <div className="space-y-2">
-                                {careAlertNotes.map((note) => (
-                                    <Link
-                                        key={note.id}
-                                        href={`/admin/notes/${note.id}`}
-                                        className="block border-2 border-red-500 rounded-lg p-3 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
-                                                        <Heart className="h-3 w-3 me-1" />
-                                                        {note.member_care_alert === 'hospitalized' && 'Hospitalized'}
-                                                        {note.member_care_alert === 'mourning' && 'Mourning'}
-                                                        {note.member_care_alert === 'immediate_follow_up' && 'Immediate Follow-Up'}
-                                                        {note.member_care_alert === 'other_emergency' && 'Other Emergency'}
-                                                    </span>
-                                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                                        note.priority === 'High' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
-                                                        note.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                                                        'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
-                                                    }`}>
-                                                        {note.priority}
-                                                    </span>
-                                                </div>
-                                                <div className="font-medium text-gray-900 dark:text-gray-100">
-                                                    {note.name}
-                                                </div>
-                                                {note.member && (
-                                                    <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                        Member: {note.member.first_name} {note.member.last_name}
+                    {isModuleOn('notes') && (
+                        <div className="bg-white dark:bg-black rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+                                    <Heart className="h-5 w-5 me-2 text-red-500" />
+                                    {t('Member Care Alerts')}
+                                </h3>
+                                <Link href="/admin/notes">
+                                    <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                                        {t('View All Notes')}
+                                    </span>
+                                </Link>
+                            </div>
+                            {careAlertNotes.length > 0 ? (
+                                <div className="space-y-2">
+                                    {careAlertNotes.map((note) => (
+                                        <Link
+                                            key={note.id}
+                                            href={`/admin/notes/${note.id}`}
+                                            className="block border-2 border-red-500 rounded-lg p-3 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                                            <Heart className="h-3 w-3 me-1" />
+                                                            {note.member_care_alert === 'hospitalized' && 'Hospitalized'}
+                                                            {note.member_care_alert === 'mourning' && 'Mourning'}
+                                                            {note.member_care_alert === 'immediate_follow_up' && 'Immediate Follow-Up'}
+                                                            {note.member_care_alert === 'other_emergency' && 'Other Emergency'}
+                                                        </span>
+                                                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                                                            note.priority === 'High' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                                            note.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                            'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                                                        }`}>
+                                                            {note.priority}
+                                                        </span>
                                                     </div>
-                                                )}
-                                                {note.deadline_date && (
-                                                    <div className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                                                        Deadline: {new Date(note.deadline_date).toLocaleDateString()}
+                                                    <div className="font-medium text-gray-900 dark:text-gray-100">
+                                                        {note.name}
                                                     </div>
-                                                )}
+                                                    {note.member && (
+                                                        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                            Member: {note.member.first_name} {note.member.last_name}
+                                                        </div>
+                                                    )}
+                                                    {note.deadline_date && (
+                                                        <div className="text-sm text-gray-500 dark:text-gray-500 mt-1">
+                                                            Deadline: {new Date(note.deadline_date).toLocaleDateString()}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                                <Heart className="h-12 w-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-                                <p>{t('No active member care alerts')}</p>
-                            </div>
-                        )}
-                    </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                                    <Heart className="h-12 w-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+                                    <p>{t('No active member care alerts')}</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Upcoming Lifecycle Events */}
                     <div className="bg-white dark:bg-black rounded-xl border border-gray-200 dark:border-gray-700 p-6">
@@ -768,53 +782,55 @@ export default function Dashboard({ membersJoinedData, currentYear, currentHebre
                     </div>
 
                     {/* Upcoming Ride Requests */}
-                    <div className="bg-white dark:bg-black rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
-                                <Car className="h-5 w-5 me-2 text-blue-600 dark:text-blue-400" />
-                                {t('Upcoming Ride Needs')}
-                            </h3>
-                            <Link href="/member/rides">
-                                <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">{t('View Ride Sharing')}</span>
-                            </Link>
-                        </div>
-                        {upcomingRideRequests.length > 0 ? (
-                            <div className="space-y-2">
-                                {upcomingRideRequests.map((rideRequest) => (
-                                    <div key={rideRequest.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <Link href={`/admin/members/${rideRequest.requester.id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
-                                                    {rideRequest.requester.name}
-                                                </Link>
-                                                <div className="mt-1 flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
-                                                    <Clock className="h-3.5 w-3.5 shrink-0" />
-                                                    {new Date(rideRequest.service_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                    {isModuleOn('rides') && (
+                        <div className="bg-white dark:bg-black rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center">
+                                    <Car className="h-5 w-5 me-2 text-blue-600 dark:text-blue-400" />
+                                    {t('Upcoming Ride Needs')}
+                                </h3>
+                                <Link href="/member/rides">
+                                    <span className="text-sm text-blue-600 dark:text-blue-400 hover:underline">{t('View Ride Sharing')}</span>
+                                </Link>
+                            </div>
+                            {upcomingRideRequests.length > 0 ? (
+                                <div className="space-y-2">
+                                    {upcomingRideRequests.map((rideRequest) => (
+                                        <div key={rideRequest.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <Link href={`/admin/members/${rideRequest.requester.id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
+                                                        {rideRequest.requester.name}
+                                                    </Link>
+                                                    <div className="mt-1 flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
+                                                        <Clock className="h-3.5 w-3.5 shrink-0" />
+                                                        {new Date(rideRequest.service_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                                    </div>
+                                                    <div className="mt-1 flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 truncate">
+                                                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                                        {rideRequest.pickup_location}
+                                                    </div>
                                                 </div>
-                                                <div className="mt-1 flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 truncate">
-                                                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                                    {rideRequest.pickup_location}
-                                                </div>
+                                                <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${rideRequest.driver ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'}`}>
+                                                    {rideRequest.driver ? 'Driver assigned' : 'Needs driver'}
+                                                </span>
                                             </div>
-                                            <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${rideRequest.driver ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'}`}>
-                                                {rideRequest.driver ? 'Driver assigned' : 'Needs driver'}
-                                            </span>
+                                            {rideRequest.driver && (
+                                                <div className="mt-2 border-t border-gray-100 pt-2 text-sm dark:border-gray-800">
+                                                    Driver: <Link href={`/admin/members/${rideRequest.driver.id}`} className="font-medium text-blue-600 hover:underline dark:text-blue-400">{rideRequest.driver.name}</Link>
+                                                </div>
+                                            )}
                                         </div>
-                                        {rideRequest.driver && (
-                                            <div className="mt-2 border-t border-gray-100 pt-2 text-sm dark:border-gray-800">
-                                                Driver: <Link href={`/admin/members/${rideRequest.driver.id}`} className="font-medium text-blue-600 hover:underline dark:text-blue-400">{rideRequest.driver.name}</Link>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                                <Car className="h-12 w-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-                                <p>{t('No upcoming ride needs')}</p>
-                            </div>
-                        )}
-                    </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                                    <Car className="h-12 w-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+                                    <p>{t('No upcoming ride needs')}</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </AppLayout>

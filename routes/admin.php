@@ -42,6 +42,7 @@ use App\Http\Controllers\MemberDirectoryController;
 use App\Http\Controllers\MembershipBillingController;
 use App\Http\Controllers\MembershipPeriodController;
 use App\Http\Controllers\MembershipTierController;
+use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PdfTemplateController;
 use App\Http\Controllers\PhotoAlbumController;
@@ -607,6 +608,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         // Settings
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        // Which modules the menus show
+        Route::get('modules', [ModuleController::class, 'edit'])->name('admin.modules.edit');
+        Route::put('modules', [ModuleController::class, 'update'])->name('admin.modules.update');
 
         // Lobby display (the screen itself is at /tv/{token})
         Route::get('lobby-display', [LobbyDisplayController::class, 'edit'])->name('admin.lobby-display.edit');

@@ -23,6 +23,8 @@ export interface NavItem {
     isActive?: boolean;
     /** Feature area (App\\Enums\\Permission) required to see this item. */
     permission?: string;
+    /** Module (App\\Enums\\Module) this item belongs to; hidden while the module is off. */
+    module?: string;
 }
 
 export interface PaymentSetup {
@@ -48,6 +50,8 @@ export interface SharedData {
         hebrew: string;
     };
     currency: string;
+    /** Modules (App\\Enums\\Module) left out of the menus. */
+    disabledModules: string[];
     organization: { name: string; needs_setup: boolean };
     /** Admins only: whether the selected payment processor has its credentials. */
     payments: PaymentSetup | null;

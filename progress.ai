@@ -428,3 +428,15 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Not verified: a real smart TV or Chromecast, days of real time, MySQL and SQL Server.
 - `LobbyDisplaySeeder` turns the display on in the demo data; what it shows comes from the other seeders. It does nothing if the display already has an address.
 - Not done: more than one display with different panels.
+
+### 2026-12-28 — Optional modules
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Admins choose which modules appear in the menus at `/admin/modules` (Settings permission, sidebar under System). All 29 are on at first. The list is `app/Enums/Module.php`; the rules are in `app/Services/Modules/README.md`.
+- Presentation only, as the user asked: pages, APIs, scheduled jobs and data of a hidden module keep working. It covers the office and member sidebars, the notification bell (Notes) and the links on General Settings.
+- Always shown: dashboards, Users, Members, My Information, General and Email Settings, Modules, API Tokens, Audit Log, Role Report.
+- Migration `2027_01_10_000001_add_modules_setting`: one row in `settings`, `disabled_modules`.
+- Spanish and Hebrew strings added; README and `public/user-docs/getting-started.html` updated.
+- Tests: `tests/Feature/ModulesTest.php` (9), including that the sidebar and the module list agree. Full suite passes on SQLite (1062 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a scratch database, and the page, both menus and both dashboards were checked there in a browser in English (the local database itself is untouched and has this migration pending).
+- Cards on the office and member dashboards are hidden with their module too, including the student and yahrzeit buttons under Quick Workflows. My Upcoming Aliyah Assignments goes with Gabbai, and Member Care Alerts with Notes.
+- Not done: links inside pages still show for hidden modules.

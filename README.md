@@ -204,6 +204,10 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Role switching** - Users with several roles switch between them without signing out
 - **Global search** across the admin area
 
+### Modules
+- Admins choose which modules appear in the menus and on the dashboards, for the office and for members, at `/admin/modules`. All are on at first
+- Presentation only: pages, APIs, scheduled jobs and data of a hidden module keep working (see [app/Services/Modules/README.md](app/Services/Modules/README.md))
+
 ### Dashboard
 - Members joined trend analysis (line chart)
 - Current Hebrew month yahrzeits
