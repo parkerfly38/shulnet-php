@@ -440,3 +440,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Tests: `tests/Feature/ModulesTest.php` (9), including that the sidebar and the module list agree. Full suite passes on SQLite (1062 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a scratch database, and the page, both menus and both dashboards were checked there in a browser in English (the local database itself is untouched and has this migration pending).
 - Cards on the office and member dashboards are hidden with their module too, including the student and yahrzeit buttons under Quick Workflows. My Upcoming Aliyah Assignments goes with Gabbai, and Member Care Alerts with Notes.
 - Not done: links inside pages still show for hidden modules.
+
+### 2026-12-29 — Security updates for four PHP packages
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). `composer audit --locked` and `npm audit` were run at the user's request to check security claims for the website. The monthly window is left unchanged.
+- `composer audit --locked`: 7 advisories in 4 packages (0 critical, 3 high, 3 medium, 1 low), none from this change. `npm audit`: 0.
+- Updated at the user's request, and nothing else moved: `egulias/email-validator` 4.0.5 → 4.0.7, `league/commonmark` 2.11.5 → 2.12.1, `masterminds/html5` 2.13.0 → 2.15.1, `nette/utils` 4.1.6 → 4.1.7. `composer audit --locked` then found no advisories.
+- Full suite passes on SQLite (1062 tests, before and after). ESLint shows no errors.
+- Not done: payment, Zoom and Twilio secrets are stored unencrypted in `settings`; Authorize.Net card numbers pass through the server; there is no `SECURITY.md`.
