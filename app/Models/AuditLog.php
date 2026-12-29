@@ -55,18 +55,22 @@ class AuditLog extends Model
             'invoice-item' => InvoiceItem::class,
             'payment' => Payment::class,
             'membership-period' => MembershipPeriod::class,
+            'gl-batch' => GLBatch::class,
             'chart-of-account' => ChartOfAccount::class,
             'seat-assignment' => SeatAssignment::class,
             'member' => Member::class,
             'deed' => Deed::class,
             'gravesite' => Gravesite::class,
             'interment' => Interment::class,
+            'sms-consent' => SmsConsent::class,
+            'sms-batch' => SmsBatch::class,
             'student' => Student::class,
             'note' => Note::class,
             'user' => User::class,
             'yahrzeit' => Yahrzeit::class,
             'setting' => Setting::class,
             'email-setting' => EmailSetting::class,
+            'email-bounce' => EmailBounce::class,
         ];
     }
 

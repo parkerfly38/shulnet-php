@@ -17,7 +17,7 @@ export default function TeachersShow() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Teacher: ${data.first_name} ${data.last_name}` ?? ''} />
+            <Head title={`Teacher: ${data.first_name} ${data.last_name}`} />
             <div className="p-4">
                 <div className="flex items-center justify-between mb-4">
                     <h1 className="text-2xl font-bold">{data.title} {data.first_name} {data.last_name}</h1>

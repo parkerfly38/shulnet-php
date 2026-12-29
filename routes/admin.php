@@ -2,20 +2,30 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\GabbaiController;
+use App\Http\Controllers\Admin\HonorHistoryController;
 use App\Http\Controllers\Admin\RoleReportController;
+use App\Http\Controllers\AutopayController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\BookableResourceController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChartOfAccountController;
 use App\Http\Controllers\CommitteeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeedController;
 use App\Http\Controllers\EmailCampaignController;
+use App\Http\Controllers\EmailBounceController;
+use App\Http\Controllers\EmailReportController;
 use App\Http\Controllers\EmailSettingController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventTicketTypeController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\FormSlotController;
+use App\Http\Controllers\Fundraising\CampaignController as FundraisingCampaignController;
+use App\Http\Controllers\Fundraising\OutreachController as FundraisingOutreachController;
+use App\Http\Controllers\Fundraising\PledgeGiftController;
 use App\Http\Controllers\GLBatchController;
 use App\Http\Controllers\GravesiteController;
 use App\Http\Controllers\HtmlAssetController;
@@ -23,23 +33,37 @@ use App\Http\Controllers\HtmlPageController;
 use App\Http\Controllers\HtmlTemplateController;
 use App\Http\Controllers\IntermentController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceReminderController;
 use App\Http\Controllers\LeadershipDashboardController;
 use App\Http\Controllers\MeetingController;
+use App\Http\Controllers\LobbyDisplayController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberDirectoryController;
 use App\Http\Controllers\MembershipBillingController;
 use App\Http\Controllers\MembershipPeriodController;
 use App\Http\Controllers\MembershipTierController;
+use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PdfTemplateController;
+use App\Http\Controllers\PhotoAlbumController;
+use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\PurimBasketController;
 use App\Http\Controllers\SchoolTuitionTierController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seating\SeatingChartController;
 use App\Http\Controllers\Seating\SeatingSeasonController;
+use App\Http\Controllers\ServiceScheduleController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StatementController;
+use App\Http\Controllers\TextConsentController;
+use App\Http\Controllers\TextMessageController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\YahrzeitController;
+use App\Http\Controllers\YahrzeitReminderController;
+use App\Http\Controllers\YahrzeitReviewController;
+use App\Http\Controllers\DataMigrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -79,6 +103,14 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('members/{member}/family-members', [MemberController::class, 'storeFamilyMember'])->name('members.family-members.store');
         Route::post('members/{member}/relationships', [MemberController::class, 'addRelationship'])->name('members.relationships.add');
         Route::delete('members/{member}/relationships', [MemberController::class, 'removeRelationship'])->name('members.relationships.remove');
+
+        // Member directory: settings, a member's choices, and a copy to print
+        Route::get('member-directory', [MemberDirectoryController::class, 'index'])->name('admin.member-directory.index');
+        Route::put('member-directory', [MemberDirectoryController::class, 'update'])->name('admin.member-directory.update');
+        Route::get('member-directory/print', [MemberDirectoryController::class, 'print'])->name('admin.member-directory.print')->middleware('audit:exported,Member directory');
+        Route::put('members/{member}/directory-choices', [MemberDirectoryController::class, 'updateMember'])->name('members.directory-choices');
+        Route::put('members/{member}/text-consent', [TextConsentController::class, 'updateMember'])->name('members.text-consent');
+        Route::delete('members/{member}/email-bounce', [EmailBounceController::class, 'destroy'])->name('members.email-bounce.destroy');
 
         // Membership Periods (nested under members)
         Route::resource('members.membership-periods', MembershipPeriodController::class)->except(['index', 'show'])->names([
@@ -169,6 +201,15 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         });
     });
 
+    Route::middleware('permission:texts')->prefix('text-messages')->group(function () {
+        Route::get('/', [TextMessageController::class, 'index'])->name('text-messages.index');
+        Route::post('/', [TextMessageController::class, 'store'])->name('text-messages.store');
+        Route::post('count', [TextMessageController::class, 'count'])->name('text-messages.count');
+        Route::get('log', [TextMessageController::class, 'log'])->name('text-messages.log');
+        Route::get('{smsBatch}', [TextMessageController::class, 'show'])->whereNumber('smsBatch')->name('text-messages.show');
+        Route::post('{smsBatch}/cancel', [TextMessageController::class, 'cancel'])->whereNumber('smsBatch')->name('text-messages.cancel');
+    });
+
     Route::middleware('permission:campaigns')->group(function () {
         // Email Campaigns
         Route::resource('campaigns', EmailCampaignController::class)->names([
@@ -186,6 +227,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('campaigns/{campaign}/send', [EmailCampaignController::class, 'send'])->name('campaigns.send');
         Route::get('campaigns/{campaign}/emails/create', [EmailCampaignController::class, 'createEmail'])->name('campaigns.emails.create');
         Route::post('campaigns/{campaign}/emails', [EmailCampaignController::class, 'storeEmail'])->name('campaigns.emails.store');
+        Route::get('campaigns/{campaign}/emails/{email}/report', EmailReportController::class)->name('campaigns.emails.report');
         Route::get('campaigns/{campaign}/emails/{email}/edit', [EmailCampaignController::class, 'editEmail'])->name('campaigns.emails.edit');
         Route::put('campaigns/{campaign}/emails/{email}', [EmailCampaignController::class, 'updateEmail'])->name('campaigns.emails.update');
         Route::delete('campaigns/{campaign}/emails/{email}', [EmailCampaignController::class, 'destroyEmail'])->name('campaigns.emails.destroy');
@@ -199,6 +241,67 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             'update' => 'admin.templates.update',
             'destroy' => 'admin.templates.destroy',
         ]);
+    });
+
+    Route::middleware('permission:fundraising')->prefix('fundraising')->group(function () {
+        // Fundraising campaigns (not email campaigns): pledges, gifts, letters, appeals, tax receipts
+        Route::get('/', [FundraisingCampaignController::class, 'index'])->name('fundraising.index');
+        Route::get('create', [FundraisingCampaignController::class, 'create'])->name('fundraising.create');
+        Route::post('/', [FundraisingCampaignController::class, 'store'])->name('fundraising.store');
+
+        Route::get('people', [PledgeGiftController::class, 'people'])->name('fundraising.people');
+        Route::get('donors', [FundraisingOutreachController::class, 'donors'])->name('fundraising.donors');
+        Route::put('donors/{donor}', [FundraisingOutreachController::class, 'updateDonor'])->name('fundraising.donors.update');
+        Route::get('tax-receipts', [FundraisingOutreachController::class, 'taxReceipts'])->name('fundraising.tax-receipts');
+        Route::get('tax-receipts/print', [FundraisingOutreachController::class, 'printTaxReceipts'])->name('fundraising.tax-receipts.print')->middleware('audit:exported,Contribution statements');
+        Route::post('tax-receipts/email', [FundraisingOutreachController::class, 'emailTaxReceipts'])->name('fundraising.tax-receipts.email');
+
+        Route::put('pledges/{pledge}', [PledgeGiftController::class, 'updatePledge'])->name('fundraising.pledges.update');
+        Route::post('pledges/{pledge}/cancel', [PledgeGiftController::class, 'cancelPledge'])->name('fundraising.pledges.cancel');
+        Route::post('pledges/{pledge}/payments', [PledgeGiftController::class, 'recordPledgePayment'])->name('fundraising.pledges.payments');
+        Route::put('gifts/{gift}', [PledgeGiftController::class, 'updateGift'])->name('fundraising.gifts.update');
+        Route::delete('gifts/{gift}', [PledgeGiftController::class, 'destroyGift'])->name('fundraising.gifts.destroy');
+
+        Route::get('{campaign}', [FundraisingCampaignController::class, 'show'])->name('fundraising.show');
+        Route::get('{campaign}/edit', [FundraisingCampaignController::class, 'edit'])->name('fundraising.edit');
+        Route::put('{campaign}', [FundraisingCampaignController::class, 'update'])->name('fundraising.update');
+        Route::delete('{campaign}', [FundraisingCampaignController::class, 'destroy'])->name('fundraising.destroy');
+        Route::post('{campaign}/pledges', [PledgeGiftController::class, 'storePledge'])->name('fundraising.pledges.store');
+        Route::post('{campaign}/gifts', [PledgeGiftController::class, 'storeGift'])->name('fundraising.gifts.store');
+        Route::post('{campaign}/thank-yous', [FundraisingOutreachController::class, 'emailThankYous'])->name('fundraising.thank-yous.email');
+        Route::get('{campaign}/thank-yous/print', [FundraisingOutreachController::class, 'printThankYous'])->name('fundraising.thank-yous.print');
+        Route::post('{campaign}/reminders', [FundraisingOutreachController::class, 'emailReminders'])->name('fundraising.reminders.email');
+        Route::get('{campaign}/reminders/print', [FundraisingOutreachController::class, 'printReminders'])->name('fundraising.reminders.print');
+        Route::post('{campaign}/appeals/preview', [FundraisingOutreachController::class, 'previewAppeal'])->name('fundraising.appeals.preview');
+        Route::post('{campaign}/appeals', [FundraisingOutreachController::class, 'sendAppeal'])->name('fundraising.appeals.send');
+        Route::get('{campaign}/export', [FundraisingOutreachController::class, 'export'])->name('fundraising.export')->middleware('audit:exported,Fundraising export');
+    });
+
+    Route::middleware('permission:fundraising')->prefix('purim-baskets')->name('admin.purim-baskets.')->group(function () {
+        // Purim baskets (shalach manot) members send to each other
+        Route::get('/', [PurimBasketController::class, 'index'])->name('index');
+        Route::get('create', [PurimBasketController::class, 'create'])->name('create');
+        Route::post('/', [PurimBasketController::class, 'store'])->name('store');
+        Route::get('{campaign}', [PurimBasketController::class, 'show'])->name('show');
+        Route::get('{campaign}/edit', [PurimBasketController::class, 'edit'])->name('edit');
+        Route::put('{campaign}', [PurimBasketController::class, 'update'])->name('update');
+        Route::delete('{campaign}', [PurimBasketController::class, 'destroy'])->name('destroy');
+        Route::post('{campaign}/orders', [PurimBasketController::class, 'saveOrder'])->name('orders.save');
+        Route::delete('{campaign}/orders/{order}', [PurimBasketController::class, 'destroyOrder'])->scopeBindings()->name('orders.destroy');
+        Route::post('{campaign}/close', [PurimBasketController::class, 'close'])->name('close');
+        Route::post('{campaign}/reopen', [PurimBasketController::class, 'reopen'])->name('reopen');
+        Route::get('{campaign}/labels', [PurimBasketController::class, 'labels'])->name('labels')->middleware('audit:exported,Purim basket labels');
+        Route::get('{campaign}/cards', [PurimBasketController::class, 'cards'])->name('cards')->middleware('audit:exported,Purim basket cards');
+    });
+
+    Route::middleware('permission:events')->prefix('bookings')->name('admin.bookings.')->group(function () {
+        // Rooms and items that members book
+        Route::resource('resources', BookableResourceController::class)->except('show');
+        Route::get('/', [BookingController::class, 'index'])->name('index');
+        Route::post('/', [BookingController::class, 'store'])->name('store');
+        Route::post('{booking}/approve', [BookingController::class, 'approve'])->name('approve');
+        Route::post('{booking}/decline', [BookingController::class, 'decline'])->name('decline');
+        Route::post('{booking}/cancel', [BookingController::class, 'cancel'])->name('cancel');
     });
 
     Route::middleware('permission:audit')->group(function () {
@@ -229,6 +332,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         ]);
         Route::get('forms/{form}/preview', [FormController::class, 'preview'])->name('admin.forms.preview');
         Route::get('forms/{form}/submissions', [FormController::class, 'submissions'])->name('admin.forms.submissions');
+
+        // Sign-up sheets: the office signing a member up, or freeing a slot
+        Route::post('forms/{form}/slots/{slot}/claim', [FormSlotController::class, 'claim'])->scopeBindings()->name('admin.forms.slots.claim');
+        Route::delete('forms/{form}/slots/{slot}/claim', [FormSlotController::class, 'release'])->scopeBindings()->name('admin.forms.slots.release');
     });
 
     Route::middleware('permission:content')->group(function () {
@@ -239,10 +346,36 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('html-pages/{htmlPage}/preview', [HtmlPageController::class, 'preview'])->name('html-pages.preview');
         Route::resource('html-assets', HtmlAssetController::class)->only(['index', 'store', 'update', 'destroy'])->names('html-assets');
         Route::resource('html-templates', HtmlTemplateController::class)->names('html-templates');
+
+        // Photo albums, kept in the asset library
+        Route::prefix('photo-albums')->name('admin.photo-albums.')->group(function () {
+            Route::get('/', [PhotoAlbumController::class, 'index'])->name('index');
+            Route::get('create', [PhotoAlbumController::class, 'create'])->name('create');
+            Route::post('/', [PhotoAlbumController::class, 'store'])->name('store');
+            Route::get('{album}', [PhotoAlbumController::class, 'show'])->name('show');
+            Route::get('{album}/edit', [PhotoAlbumController::class, 'edit'])->name('edit');
+            Route::put('{album}', [PhotoAlbumController::class, 'update'])->name('update');
+            Route::delete('{album}', [PhotoAlbumController::class, 'destroy'])->name('destroy');
+            Route::post('{album}/move-files', [PhotoAlbumController::class, 'moveFiles'])->name('move-files');
+            Route::put('{album}/order', [PhotoAlbumController::class, 'reorder'])->name('order');
+            Route::post('{album}/library', [PhotoAlbumController::class, 'addFromLibrary'])->name('library');
+            Route::post('{album}/photos', [PhotoAlbumController::class, 'upload'])->name('photos.store');
+            Route::put('{album}/photos/{photo}', [PhotoAlbumController::class, 'updatePhoto'])->scopeBindings()->name('photos.update');
+            Route::delete('{album}/photos/{photo}', [PhotoAlbumController::class, 'destroyPhoto'])->scopeBindings()->name('photos.destroy');
+        });
     });
 
     Route::middleware('permission:yahrzeits')->group(function () {
+        // Automatic reminders to mourners
+        Route::get('yahrzeit-reminders', [YahrzeitReminderController::class, 'edit'])->name('yahrzeit-reminders.edit');
+        Route::put('yahrzeit-reminders', [YahrzeitReminderController::class, 'update'])->name('yahrzeit-reminders.update');
+
         // Yahrzeits
+        // Yahrzeits members added
+        Route::get('yahrzeits/review', [YahrzeitReviewController::class, 'index'])->name('yahrzeits.review');
+        Route::post('yahrzeits/review/{id}/accept', [YahrzeitReviewController::class, 'accept'])->whereNumber('id')->name('yahrzeits.review.accept');
+        Route::post('yahrzeits/review/{id}/decline', [YahrzeitReviewController::class, 'decline'])->whereNumber('id')->name('yahrzeits.review.decline');
+
         Route::get('yahrzeits/export', [YahrzeitController::class, 'export'])->name('yahrzeits.export')->middleware('audit:exported,Yahrzeit export');
         Route::post('yahrzeits/import', [YahrzeitController::class, 'import'])->name('yahrzeits.import');
         Route::get('yahrzeits/template/download', [YahrzeitController::class, 'downloadTemplate'])->name('yahrzeits.template.download');
@@ -288,6 +421,18 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
             'update' => 'calendars.update',
             'destroy' => 'calendars.destroy',
         ]);
+        // Service times from rules, and the weekly schedule email
+        Route::prefix('service-schedule')->name('admin.service-schedule.')->group(function () {
+            Route::get('/', [ServiceScheduleController::class, 'index'])->name('index');
+            Route::get('print', [ServiceScheduleController::class, 'print'])->name('print');
+            Route::put('settings', [ServiceScheduleController::class, 'updateSettings'])->name('settings');
+            Route::post('generate', [ServiceScheduleController::class, 'generate'])->name('generate');
+            Route::post('services', [ServiceScheduleController::class, 'store'])->name('services.store');
+            Route::put('services/{service}', [ServiceScheduleController::class, 'update'])->name('services.update');
+            Route::delete('services/{service}', [ServiceScheduleController::class, 'destroy'])->name('services.destroy');
+            Route::post('services/{service}/cancel', [ServiceScheduleController::class, 'cancel'])->name('services.cancel');
+            Route::post('services/{service}/reset', [ServiceScheduleController::class, 'reset'])->name('services.reset');
+        });
         Route::get('events/{event}/export-rsvps', [EventController::class, 'exportRsvps'])->name('events.export-rsvps')->middleware('audit:exported,Event RSVP export');
         Route::resource('events', EventController::class)->names([
             'index' => 'events.index',
@@ -338,6 +483,28 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('invoices/{invoice}/generate-next', [InvoiceController::class, 'generateNext'])->name('invoices.generate-next');
         Route::post('invoices/{invoice}/mark-as-paid', [InvoiceController::class, 'markAsPaid'])->name('invoices.mark-as-paid');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+
+        // Automatic reminders about unpaid invoices
+        Route::get('invoice-reminders', [InvoiceReminderController::class, 'edit'])->name('invoice-reminders.edit');
+        Route::put('invoice-reminders', [InvoiceReminderController::class, 'update'])->name('invoice-reminders.update');
+
+        // Refunds
+        Route::post('payments/{payment}/refund', [RefundController::class, 'store'])->name('payments.refund');
+        Route::post('payments/{payment}/refund/answer', [RefundController::class, 'answer'])->name('payments.refund.answer');
+
+        // Account statements and year-end tax statements
+        Route::prefix('statements')->group(function () {
+            Route::get('/', [StatementController::class, 'accounts'])->name('statements.accounts');
+            Route::get('print', [StatementController::class, 'printAccounts'])->name('statements.accounts.print')->middleware('audit:exported,Account statements');
+            Route::post('email', [StatementController::class, 'emailAccounts'])->name('statements.accounts.email');
+            Route::get('taxes', [StatementController::class, 'taxes'])->name('statements.taxes');
+            Route::get('taxes/print', [StatementController::class, 'printTaxes'])->name('statements.taxes.print')->middleware('audit:exported,Tax statements');
+            Route::post('taxes/email', [StatementController::class, 'emailTaxes'])->name('statements.taxes.email');
+        });
+
+        // Members on autopay
+        Route::get('autopay', [AutopayController::class, 'index'])->name('autopay.index');
+        Route::delete('autopay/{enrollment}', [AutopayController::class, 'destroy'])->name('autopay.destroy');
     });
 
     Route::middleware('permission:members')->group(function () {
@@ -441,6 +608,15 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         // Settings
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        // Which modules the menus show
+        Route::get('modules', [ModuleController::class, 'edit'])->name('admin.modules.edit');
+        Route::put('modules', [ModuleController::class, 'update'])->name('admin.modules.update');
+
+        // Lobby display (the screen itself is at /tv/{token})
+        Route::get('lobby-display', [LobbyDisplayController::class, 'edit'])->name('admin.lobby-display.edit');
+        Route::put('lobby-display', [LobbyDisplayController::class, 'update'])->name('admin.lobby-display.update');
+        Route::post('lobby-display/address', [LobbyDisplayController::class, 'resetAddress'])->name('admin.lobby-display.reset-address');
     });
 
     Route::middleware('permission:finance')->group(function () {
@@ -451,16 +627,32 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('settings/membership-billing/generate', [MembershipBillingController::class, 'generate'])->name('settings.membership-billing.generate');
     });
 
+    Route::middleware('permission:settings')->prefix('data-migration')->group(function () {
+        // Migration from other synagogue management systems (App\Services\Migration)
+        Route::get('/', [DataMigrationController::class, 'index'])->name('admin.data-migration.index');
+        Route::post('/', [DataMigrationController::class, 'store'])->name('admin.data-migration.store');
+        Route::get('{import}', [DataMigrationController::class, 'show'])->name('admin.data-migration.show');
+        Route::put('{import}/mapping', [DataMigrationController::class, 'updateMapping'])->name('admin.data-migration.mapping');
+        Route::post('{import}/dry-run', [DataMigrationController::class, 'dryRun'])->name('admin.data-migration.dry-run');
+        Route::post('{import}/commit', [DataMigrationController::class, 'commit'])->name('admin.data-migration.commit')->middleware('audit:imported,Data migration');
+        Route::delete('{import}', [DataMigrationController::class, 'destroy'])->name('admin.data-migration.destroy');
+    });
+
     Route::middleware('permission:settings')->group(function () {
         // API Tokens
         Route::get('api-tokens', [\App\Http\Controllers\Api\TokenController::class, 'page'])->name('admin.api-tokens');
     });
 
     Route::middleware('permission:finance')->group(function () {
-        // GL Batch Export
+        // GL batches for the accounting software
         Route::get('gl-batch', [GLBatchController::class, 'index'])->name('admin.gl-batch.index');
-        Route::get('gl-batch/export', [GLBatchController::class, 'export'])->name('admin.gl-batch.export')->middleware('audit:exported,GL batch export');
-        Route::get('gl-batch/summary', [GLBatchController::class, 'summary'])->name('admin.gl-batch.summary');
+        Route::post('gl-batch', [GLBatchController::class, 'store'])->name('admin.gl-batch.store');
+        Route::put('gl-batch/accounts', [GLBatchController::class, 'saveAccounts'])->name('admin.gl-batch.accounts');
+        Route::get('gl-batch/{glBatch}', [GLBatchController::class, 'show'])->name('admin.gl-batch.show');
+        Route::get('gl-batch/{glBatch}/quickbooks', [GLBatchController::class, 'quickBooks'])->name('admin.gl-batch.quickbooks')->middleware('audit:exported,GL batch for QuickBooks');
+        Route::get('gl-batch/{glBatch}/details', [GLBatchController::class, 'details'])->name('admin.gl-batch.details')->middleware('audit:exported,GL batch details');
+        Route::put('gl-batch/{glBatch}/posted', [GLBatchController::class, 'posted'])->name('admin.gl-batch.posted');
+        Route::delete('gl-batch/{glBatch}', [GLBatchController::class, 'void'])->name('admin.gl-batch.void');
 
         // Chart of Accounts
         Route::resource('chart-of-accounts', ChartOfAccountController::class)->except(['show'])->names([
@@ -479,5 +671,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::get('gabbai/anniversaries', fn() => Inertia::render('admin/gabbai/anniversaries'))->name('admin.gabbai.anniversaries');
         Route::get('gabbai/honors', fn() => Inertia::render('admin/gabbai/honors'))->name('admin.gabbai.honors');
         Route::get('gabbai/honors/letters', [GabbaiController::class, 'printLetters'])->name('admin.gabbai.honors.letters');
+        Route::get('gabbai/history', [HonorHistoryController::class, 'index'])->name('admin.gabbai.history');
+        Route::get('gabbai/history/export', [HonorHistoryController::class, 'export'])->name('admin.gabbai.history.export')->middleware('audit:exported,Honor history export');
     });
 });

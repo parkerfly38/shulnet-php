@@ -22,7 +22,7 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
 
     public function collection(): Collection
     {
-        return EventRSVP::with(['member', 'ticketType', 'event'])
+        return EventRSVP::with(['member', 'donor', 'ticketType', 'event'])
             ->where('event_id', $this->eventId)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -35,17 +35,21 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
             'Name',
             'Email',
             'Phone',
+            'Registered As',
             'Member ID',
             'Member Name',
+            'Contact ID',
             'Ticket Type',
             'Quantity',
             'Ticket Price',
             'Total Amount',
+            'Payment Reference',
             'Guests',
             'Status',
             'Notes',
             'Registration Date',
             'Event Name',
+            'Event Date',
         ];
     }
 
@@ -56,17 +60,21 @@ class EventRSVPExport implements FromCollection, ShouldAutoSize, WithHeadings, W
             $rsvp->name,
             $rsvp->email,
             $rsvp->phone ?: '',
+            $rsvp->member_id ? 'Member' : ($rsvp->donor_id ? 'Guest' : ''),
             $rsvp->member_id ?: '',
             $rsvp->member ? $rsvp->member->first_name.' '.$rsvp->member->last_name : '',
+            $rsvp->donor_id ?: '',
             $rsvp->ticketType ? $rsvp->ticketType->name : '',
             $rsvp->quantity ?: '',
             $rsvp->ticket_price ? '$'.number_format($rsvp->ticket_price, 2) : '',
             $rsvp->total_amount ? '$'.number_format($rsvp->total_amount, 2) : '',
+            $rsvp->payment_reference ?: '',
             $rsvp->guests ?: '0',
             ucfirst($rsvp->status),
             $rsvp->notes ?: '',
             $rsvp->created_at ? $rsvp->created_at->format('Y-m-d H:i:s') : '',
             $rsvp->event ? $rsvp->event->name : '',
+            $rsvp->event ? $rsvp->event->startsAt()->format($rsvp->event->all_day ? 'Y-m-d' : 'Y-m-d H:i') : '',
         ];
     }
 

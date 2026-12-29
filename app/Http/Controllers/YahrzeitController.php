@@ -8,6 +8,7 @@ use App\Mail\YahrzeitReminderMail;
 use App\Models\Member;
 use App\Models\Yahrzeit;
 use App\Services\HebrewCalendarService;
+use App\Services\PersonalDates\YahrzeitReview;
 use App\Services\SettingsService;
 use App\Services\YahrzeitLetterService;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class YahrzeitController extends Controller
     /**
      * Display a listing of yahrzeits.
      */
-    public function index(Request $request, ListYahrzeits $listYahrzeits)
+    public function index(Request $request, ListYahrzeits $listYahrzeits, YahrzeitReview $review)
     {
         $search = $request->get('search');
         $startDate = $request->get('startDate');
@@ -60,6 +61,7 @@ class YahrzeitController extends Controller
 
         return Inertia::render('yahrzeits/index', [
             'yahrzeits' => $yahrzeits,
+            'awaitingReview' => $review->pending()->count(),
             'filters' => [
                 'search' => $search,
                 'startDate' => $startDate,

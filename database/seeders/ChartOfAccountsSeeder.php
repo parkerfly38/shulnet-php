@@ -34,6 +34,7 @@ class ChartOfAccountsSeeder extends Seeder
                 'account_code' => '4200',
                 'account_name' => 'Donations - General',
                 'account_type' => 'revenue',
+                'tax_deductible' => true,
                 'description' => 'General unrestricted donations',
                 'is_active' => true,
                 'sort_order' => 30,
@@ -42,6 +43,7 @@ class ChartOfAccountsSeeder extends Seeder
                 'account_code' => '4210',
                 'account_name' => 'Donations - Building Fund',
                 'account_type' => 'revenue',
+                'tax_deductible' => true,
                 'description' => 'Donations designated for building/capital improvements',
                 'is_active' => true,
                 'sort_order' => 40,
@@ -50,6 +52,7 @@ class ChartOfAccountsSeeder extends Seeder
                 'account_code' => '4220',
                 'account_name' => 'Donations - Memorial',
                 'account_type' => 'revenue',
+                'tax_deductible' => true,
                 'description' => 'Memorial and yahrzeit donations',
                 'is_active' => true,
                 'sort_order' => 50,
@@ -125,6 +128,25 @@ class ChartOfAccountsSeeder extends Seeder
                 'description' => 'Miscellaneous revenue not categorized elsewhere',
                 'is_active' => true,
                 'sort_order' => 140,
+            ],
+
+            // Where money lands (Asset Accounts)
+            [
+                'account_code' => '1000',
+                'account_name' => 'Checking Account',
+                'account_type' => 'asset',
+                'quickbooks_name' => 'Checking',
+                'description' => 'Main bank account',
+                'is_active' => true,
+                'sort_order' => 142,
+            ],
+            [
+                'account_code' => '1050',
+                'account_name' => 'Undeposited Funds',
+                'account_type' => 'asset',
+                'description' => 'Checks and cash not yet taken to the bank',
+                'is_active' => true,
+                'sort_order' => 144,
             ],
 
             // Accounts Receivable (Asset Account)

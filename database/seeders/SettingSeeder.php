@@ -65,6 +65,20 @@ class SettingSeeder extends Seeder
                 'type' => 'text',
                 'description' => 'Minutes after sunset for Havdalah',
             ],
+            [
+                'key' => 'site_latitude',
+                'value' => '',
+                'group' => 'jewish_calendar',
+                'type' => 'text',
+                'description' => 'Latitude of the synagogue in decimal degrees, for zmanim',
+            ],
+            [
+                'key' => 'site_longitude',
+                'value' => '',
+                'group' => 'jewish_calendar',
+                'type' => 'text',
+                'description' => 'Longitude of the synagogue in decimal degrees (negative in the Americas), for zmanim',
+            ],
 
             // Email Settings
             [
@@ -189,6 +203,20 @@ class SettingSeeder extends Seeder
                 'group' => 'content',
                 'type' => 'text',
                 'description' => 'Azure Storage path prefix for HTML files (optional)',
+            ],
+            [
+                'key' => 'website_home_page',
+                'value' => '',
+                'group' => 'content',
+                'type' => 'select',
+                'description' => 'Published page shown at the website home address (blank keeps the welcome screen)',
+            ],
+            [
+                'key' => 'website_path_prefix',
+                'value' => '',
+                'group' => 'content',
+                'type' => 'text',
+                'description' => 'Optional folder for public pages, e.g. "site" serves /site/about (blank serves /about)',
             ],
         ];
 

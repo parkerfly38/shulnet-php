@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import FormBuilder, { type FormField } from '@/components/form-builder';
 import FormRenderer from '@/components/form-renderer';
+import SheetSettings, { slotDrafts } from '@/components/sign-ups/sheet-settings';
+import { type SheetOptions, type Slot } from '@/components/sign-ups/types';
 import { type BreadcrumbItem } from '@/types';
 import { Save, Eye } from 'lucide-react';
 
@@ -19,13 +21,18 @@ interface Form {
     description: string | null;
     schema: FormField[];
     is_active: boolean;
+    is_sign_up: boolean;
+    gl_account_id: number | null;
+    reminder_days: number | null;
+    note_id: number | null;
 }
 
-interface Props {
+interface Props extends SheetOptions {
     form: Form;
+    slots: (Slot & { is_taken: boolean })[];
 }
 
-export default function EditForm({ form }: Readonly<Props>) {
+export default function EditForm({ form, slots, glAccounts, careAlerts }: Readonly<Props>) {
     const { t } = useTranslation();
     const [showPreview, setShowPreview] = useState(false);
     const { data, setData, put, processing, errors } = useForm({
@@ -33,6 +40,11 @@ export default function EditForm({ form }: Readonly<Props>) {
         description: form.description || '',
         schema: form.schema,
         is_active: form.is_active,
+        is_sign_up: form.is_sign_up,
+        slots: slotDrafts(slots),
+        gl_account_id: form.gl_account_id,
+        reminder_days: form.reminder_days === null ? '' : String(form.reminder_days),
+        note_id: form.note_id,
     });
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -49,28 +61,36 @@ export default function EditForm({ form }: Readonly<Props>) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Edit ${form.name}`} />
+            <Head title={`${t('Edit')} ${form.name}`} />
 
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <div className="flex justify-between items-center">
-                    <h1 className="text-3xl font-bold">{t('Edit Form')}</h1>
+                    <h1 className="text-3xl font-bold">{data.is_sign_up ? t('Edit Sign-up Sheet') : t('Edit Form')}</h1>
                     <div className="flex gap-2">
-                        <Button
+                        {/* A sheet's preview would only show its extra questions. */}
+                        {!data.is_sign_up && <Button
                             type="button"
                             variant="outline"
                             onClick={() => setShowPreview(!showPreview)}
                         >
                             <Eye className="w-4 h-4 me-2" />
                             {showPreview ? 'Hide' : 'Show'} Preview
-                        </Button>
-                        <Button type="button" onClick={handleSubmit} disabled={processing || data.schema.length === 0}>
+                        </Button>}
+                        <Button type="button" onClick={handleSubmit} disabled={processing || (data.is_sign_up ? data.slots.length === 0 : data.schema.length === 0)}>
                             <Save className="w-4 h-4 me-2" />
                             {t('Save Changes')}
                         </Button>
                     </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* The save button is at the top, and what needs fixing can be far below it. */}
+                {Object.keys(errors).length > 0 && (
+                    <p role="alert" className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400">
+                        {t('Not saved. Fix this first:')} {Object.values(errors)[0]}
+                    </p>
+                )}
+
+                <form onSubmit={handleSubmit} className={`grid grid-cols-1 gap-6 ${data.is_sign_up ? 'max-w-4xl' : 'lg:grid-cols-2'}`}>
                     <div className="space-y-6">
                         <Card>
                             <CardHeader>
@@ -106,15 +126,29 @@ export default function EditForm({ form }: Readonly<Props>) {
                                         checked={data.is_active}
                                         onCheckedChange={(checked) => setData('is_active', checked as boolean)}
                                     />
-                                    <Label htmlFor="is_active">{t('Form is active and accepting submissions')}</Label>
+                                    <Label htmlFor="is_active">{data.is_sign_up ? t('Sheet is open to members') : t('Form is active and accepting submissions')}</Label>
                                 </div>
                             </CardContent>
                         </Card>
 
+                        {data.is_sign_up && (
+                            <SheetSettings
+                                value={data}
+                                onChange={(changes) => setData({ ...data, ...changes })}
+                                errors={errors as Record<string, string>}
+                                glAccounts={glAccounts}
+                                careAlerts={careAlerts}
+                            />
+                        )}
+
                         <Card>
                             <CardHeader>
-                                <CardTitle>{t('Form Fields')}</CardTitle>
-                                <CardDescription>{t('Add and configure fields for your form')}</CardDescription>
+                                <CardTitle>{data.is_sign_up ? t('Questions (optional)') : t('Form Fields')}</CardTitle>
+                                <CardDescription>
+                                    {data.is_sign_up
+                                        ? t('Anything else to ask, such as dietary notes. Members are signed in, so there is no need to ask for a name.')
+                                        : t('Add and configure fields for your form')}
+                                </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <FormBuilder
@@ -125,7 +159,7 @@ export default function EditForm({ form }: Readonly<Props>) {
                         </Card>
                     </div>
 
-                    {showPreview && (
+                    {showPreview && !data.is_sign_up && (
                         <div className="lg:sticky lg:top-4 lg:h-fit">
                             <Card>
                                 <CardHeader>

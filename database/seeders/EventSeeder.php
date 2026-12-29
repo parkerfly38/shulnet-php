@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Calendar;
 use App\Models\Event;
 use App\Models\EventTicketType;
 use Illuminate\Database\Seeder;
@@ -13,6 +14,8 @@ class EventSeeder extends Seeder
      */
     public function run(): void
     {
+        $calendarId = Calendar::orderBy('id')->value('id'); // from CalendarSeeder
+
         // Simple weekly event without registration
         Event::factory()->create([
             'name' => 'Shabbat',
@@ -25,7 +28,7 @@ class EventSeeder extends Seeder
             'description' => 'Join us for our weekly Shabbat service.',
             'online' => false,
             'public' => true,
-            'calendar_id' => 1,
+            'calendar_id' => $calendarId,
         ]);
 
         // Event with registration and tickets - Annual Gala
@@ -51,7 +54,7 @@ class EventSeeder extends Seeder
             'online' => false,
             'all_day' => false,
             'public' => true,
-            'calendar_id' => 1,
+            'calendar_id' => $calendarId,
         ]);
 
         // Create ticket types for the gala
@@ -131,7 +134,7 @@ class EventSeeder extends Seeder
             'online' => false,
             'all_day' => false,
             'public' => true,
-            'calendar_id' => 1,
+            'calendar_id' => $calendarId,
         ]);
 
         // Create ticket types for Passover

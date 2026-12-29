@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Board;
 use App\Models\Calendar;
+use App\Services\Calendar\CalendarVisibility;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Dedoc\Scramble\Attributes\Group;
 
@@ -20,8 +24,9 @@ class CalendarController extends Controller
         $perPage = $request->get('per_page', 15);
 
         $query = Calendar::query()
+            ->with('board:id,name')
             ->select([
-                'id', 'name', 'members_only', 'public',
+                'id', 'name', 'slug', 'members_only', 'public', 'board_id',
                 'created_at', 'updated_at',
             ])
             ->orderBy('name');
@@ -45,7 +50,9 @@ class CalendarController extends Controller
      */
     public function create()
     {
-        return Inertia::render('calendars/create');
+        return Inertia::render('calendars/create', [
+            'boards' => $this->boardOptions(),
+        ]);
     }
 
     /**
@@ -53,11 +60,7 @@ class CalendarController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'members_only' => 'boolean',
-            'public' => 'boolean',
-        ]);
+        $validated = $this->validatedAudience($request);
 
         Calendar::create($validated);
 
@@ -68,11 +71,57 @@ class CalendarController extends Controller
     /**
      * Display the specified calendar.
      */
-    public function show(Calendar $calendar)
+    public function show(Calendar $calendar, CalendarVisibility $visibility)
     {
+        $calendar->load('board:id,name');
+
         return Inertia::render('calendars/show', [
             'calendar' => $calendar,
+            'audience' => $visibility->audienceLabel($calendar),
+            'links' => $calendar->isPubliclyVisible() ? [
+                'page' => route('public-calendar.index', ['calendar' => $calendar->slug]),
+                'feed' => route('public-calendar.feed', $calendar->slug),
+                'widget' => route('public-calendar.widget', ['calendar' => $calendar->slug]),
+            ] : null,
         ]);
+    }
+
+    /** Validation for the create and edit forms. A blank slug is made from the name. */
+    private function formRules(?Calendar $calendar = null): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:100', 'alpha_dash:ascii', Rule::unique('calendars', 'slug')->ignore($calendar?->id)],
+            'description' => 'nullable|string|max:1000',
+            'members_only' => 'boolean',
+            'public' => 'boolean',
+            'board_id' => ['nullable', 'integer', Rule::exists('boards', 'id')],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function validatedAudience(Request $request, ?Calendar $calendar = null): array
+    {
+        $validated = $request->validate($this->formRules($calendar));
+        $validated['board_id'] = $validated['board_id'] ?? null;
+        $validated['public'] = (bool) ($validated['public'] ?? false);
+        $validated['members_only'] = (bool) ($validated['members_only'] ?? false);
+
+        if ($validated['board_id'] && ($validated['public'] || $validated['members_only'])) {
+            throw ValidationException::withMessages([
+                'board_id' => 'A board calendar cannot also be public or members only.',
+            ]);
+        }
+
+        return $validated;
+    }
+
+    /** @return list<array{id: int, name: string}> */
+    private function boardOptions(): array
+    {
+        return Board::query()->orderBy('name')->get(['id', 'name'])
+            ->map(fn (Board $board) => ['id' => $board->id, 'name' => $board->name])
+            ->all();
     }
 
     /**
@@ -82,6 +131,7 @@ class CalendarController extends Controller
     {
         return Inertia::render('calendars/edit', [
             'calendar' => $calendar,
+            'boards' => $this->boardOptions(),
         ]);
     }
 
@@ -90,11 +140,7 @@ class CalendarController extends Controller
      */
     public function update(Request $request, Calendar $calendar)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'members_only' => 'boolean',
-            'public' => 'boolean',
-        ]);
+        $validated = $this->validatedAudience($request, $calendar);
 
         $calendar->update($validated);
 

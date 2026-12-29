@@ -31,7 +31,7 @@ export default function ClassDefinitionsShow() {
                 <div className="bg-white dark:bg-black p-4 rounded border">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div><strong>Class #:</strong> {data.class_number}</div>
-                        <div><strong>Teacher:</strong> {data.teacher_name ?? data.teacher_id}</div>
+                        <div><strong>Teacher:</strong> {data.teacher && `${data.teacher.first_name} ${data.teacher.last_name}`}</div>
                         <div><strong>Capacity:</strong> {data.capacity}</div>
                         <div><strong>Start:</strong> {data.start_date}</div>
                         <div><strong>End:</strong> {data.end_date}</div>

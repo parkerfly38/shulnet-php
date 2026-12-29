@@ -73,6 +73,8 @@ enum UserRole: string
                 Permission::Yahrzeits,
                 Permission::Seating,
                 Permission::Campaigns,
+                Permission::Texts,
+                Permission::Fundraising,
                 Permission::Forms,
                 Permission::Gabbai,
                 Permission::Content,

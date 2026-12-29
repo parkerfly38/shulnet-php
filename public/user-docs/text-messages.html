@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text Messages - ShulNET 2.0</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <a href="index.html" class="logo">ShulNET 2.0</a>
+      <nav class="header-nav">
+        <a href="index.html">Documentation</a>
+        <a href="../">Back to App</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Getting Started</div>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="getting-started.html">Getting Started</a></li>
+            <li><a href="user-roles.html">User Roles</a></li>
+            <li><a href="account-settings.html">Account Settings</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Member Management</div>
+          <ul>
+            <li><a href="members.html">Managing Members</a></li>
+            <li><a href="member-onboarding.html">Member Onboarding</a></li>
+            <li><a href="membership-periods.html">Membership Periods</a></li>
+            <li><a href="member-portal.html">Member Portal</a></li>
+            <li><a href="rides.html">Ride Sharing</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">School Management</div>
+          <ul>
+            <li><a href="students.html">Managing Students</a></li>
+            <li><a href="student-onboarding.html">Student Onboarding</a></li>
+            <li><a href="tuition-tiers.html">Tuition Tiers</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Leadership</div>
+          <ul>
+            <li><a href="committees-boards.html">Committees &amp; Boards</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Ritual &amp; Cemetery</div>
+          <ul>
+            <li><a href="gabbai.html">Gabbai Dashboard</a></li>
+            <li><a href="high-holy-day-seating.html">High Holy Day Seating</a></li>
+            <li><a href="cemetery.html">Cemetery Management</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Events</div>
+          <ul>
+            <li><a href="events.html">Managing Events</a></li>
+            <li><a href="calendars.html">Calendars</a></li>
+            <li><a href="rsvps.html">Event RSVPs</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Financial</div>
+          <ul>
+            <li><a href="invoices.html">Managing Invoices</a></li>
+            <li><a href="payments.html">Processing Payments</a></li>
+            <li><a href="fundraising.html">Fundraising Campaigns</a></li>
+            <li><a href="membership-billing.html">Membership Billing</a></li>
+            <li><a href="reports.html">Financial Reports</a></li>
+            <li><a href="gl-export.html">Chart of Accounts &amp; GL Export</a></li>
+            <li><a href="data-migration.html">Data Migration</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Communication</div>
+          <ul>
+            <li><a href="email-campaigns.html">Email Campaigns</a></li>
+            <li><a href="text-messages.html" class="active">Text Messages</a></li>
+            <li><a href="banners.html">Banner Messages</a></li>
+            <li><a href="content-management.html">Content Management</a></li>
+            <li><a href="custom-forms.html">Custom Forms</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Other Features</div>
+          <ul>
+            <li><a href="ai-assistant.html">AI Assistant</a></li>
+            <li><a href="yahrzeits.html">Yahrzeit Tracking</a></li>
+            <li><a href="notes-tasks.html">Notes &amp; Tasks</a></li>
+            <li><a href="pdf-templates.html">PDF Templates</a></li>
+          </ul>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Developer Resources</div>
+          <ul>
+            <li><a href="api-access.html">API Access</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <h1>Text Messages</h1>
+
+      <p class="lead">Text members about short-notice news: a minyan that needs one more, a closure, a changed time. Texts go through your own Twilio account, and only to members who agreed to get them.</p>
+
+      <h2 id="setup">Setting Up Twilio</h2>
+      <p>An administrator does this once. Twilio charges for the number and for each text.</p>
+      <ol>
+        <li>Open a Twilio account and buy a phone number that can send texts</li>
+        <li>For a US number, register it with Twilio for <strong>A2P 10DLC</strong>. US carriers block texts from numbers that aren't registered, and approval can take a while</li>
+        <li>In ShulNET, go to <strong>Settings → Integrations</strong> and enter the Twilio Account SID, Auth Token and number. If you use a Twilio messaging service, enter its SID (it starts with MG) instead of a number</li>
+        <li>In Twilio, set the number or messaging service to send incoming messages to <code>https://your-site/webhooks/twilio/incoming</code>. STOP and START replies reach ShulNET this way</li>
+        <li>Check the quiet hours, turn on <strong>Enable Text Messages</strong> and save</li>
+      </ol>
+
+      <h2 id="consent">Who Can Be Texted</h2>
+      <p>Nobody gets texts until they agree. There are three ways:</p>
+      <ul>
+        <li><strong>The member:</strong> under <strong>My Information</strong> in the member portal, they enter a mobile number and turn on texts</li>
+        <li><strong>The office:</strong> on the member's page. Do this only if the member told you they want texts</li>
+        <li><strong>By phone:</strong> the member texts START to your number. This covers every member with that phone on file who hasn't chosen before</li>
+      </ul>
+      <p>The agreement is for one number. If the member changes phones, enter the new number in the same place.</p>
+
+      <div class="alert alert-info">
+        <strong>STOP:</strong> A member who replies STOP gets no more texts on that phone. The office can't turn them back on. The member has to text START from that phone.
+      </div>
+
+      <h2 id="send">Sending a Text</h2>
+      <ol>
+        <li>Open <strong>Text Messages</strong> in the admin menu</li>
+        <li>Choose who gets it: all members, a committee, people registered for an event, or members you choose</li>
+        <li>Write the message. The page shows how many phones will get it, how it will look, and how many texts Twilio will bill for each phone</li>
+        <li>Click <strong>Send text</strong> and confirm</li>
+      </ol>
+      <ul>
+        <li>Your synagogue's name is added at the start, and "Reply STOP to opt out." at the end</li>
+        <li>Members who share a phone get one text between them</li>
+        <li>Event guests who aren't in your member records get no texts. The page shows how many there are</li>
+        <li>Texts go out within a minute or so. A long list takes longer</li>
+      </ul>
+
+      <h2 id="quiet-hours">Quiet Hours</h2>
+      <p>No texts go out during quiet hours, 9:00 PM to 8:00 AM unless you change them. A text written then waits until they end. You can cancel waiting texts from the message's page.</p>
+      <p>Quiet hours don't know about Shabbos or holidays, so check the time before you send.</p>
+
+      <h2 id="log">Checking Delivery</h2>
+      <p>Open a message to see each person it went to and what happened: waiting, sent, delivered, not delivered or not sent, with the reason. <strong>All texts</strong> lists every text, reminders included. A text that has waited more than 24 hours is not sent.</p>
+
+      <h2 id="reminders">Reminders by Text</h2>
+      <p>These can also go by text, to members who agreed. Each is off until you turn it on:</p>
+      <ul>
+        <li><strong>Yahrzeits:</strong> on the <a href="yahrzeits.html">Yahrzeit Reminders</a> page</li>
+        <li><strong>Invoices:</strong> on the <a href="invoices.html#reminders">Invoice Reminders</a> page</li>
+        <li><strong>Torah honors:</strong> under <strong>Settings</strong>, with <strong>Text Torah Honor Reminders</strong></li>
+      </ul>
+
+      <h2>Related Documentation</h2>
+      <ul>
+        <li><a href="email-campaigns.html">Email Campaigns</a></li>
+        <li><a href="members.html">Managing Members</a></li>
+        <li><a href="member-portal.html">Member Portal</a></li>
+      </ul>
+    </main>
+  </div>
+</body>
+</html>

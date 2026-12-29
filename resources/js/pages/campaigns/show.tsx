@@ -1,6 +1,6 @@
 import { useTranslation } from '@/hooks/use-translation';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import RichTextEditor from '@/components/rich-text-editor';
+import ReportingNote from '@/components/email-delivery/reporting-note';
+import { formatStat, STATS, type DeliveryStats } from '@/components/email-delivery/stats';
 import {
   Dialog,
   DialogContent,
@@ -76,9 +78,15 @@ interface Props {
   campaignEmails: CampaignEmail[];
   templates: EmailTemplate[];
   availableMembers: AvailableMember[];
+  /** By campaign email. None for emails sent before statistics were kept. */
+  stats: Record<number, DeliveryStats>;
+  reporting: boolean;
+  tracking: boolean;
+  /** In lower case. */
+  bouncedEmails: string[];
 }
 
-export default function CampaignShow({ campaign, campaignEmails, templates, availableMembers }: Readonly<Props>) {
+export default function CampaignShow({ campaign, campaignEmails, templates, availableMembers, stats, reporting, tracking, bouncedEmails }: Readonly<Props>) {
     const { t } = useTranslation();
   const [showSubscribeDialog, setShowSubscribeDialog] = useState(false);
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
@@ -305,7 +313,7 @@ export default function CampaignShow({ campaign, campaignEmails, templates, avai
               <p>No campaign emails yet. Create one to get started.</p>
             </div>
           ) : (
-            <div className="border rounded-lg overflow-hidden">
+            <div className="border rounded-lg overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-800">
                   <tr>
@@ -318,7 +326,8 @@ export default function CampaignShow({ campaign, campaignEmails, templates, avai
                 </thead>
                 <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
                   {campaignEmails.map((email) => (
-                    <tr key={email.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <Fragment key={email.id}>
+                    <tr className="hover:bg-gray-50 dark:hover:bg-gray-800">
                       <td className="px-6 py-4">
                         <div className="font-medium">{email.subject}</div>
                         <div className="text-sm text-gray-500 line-clamp-1">
@@ -356,6 +365,11 @@ export default function CampaignShow({ campaign, campaignEmails, templates, avai
                               </Button>
                             </>
                           )}
+                          {stats[email.id] && (
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/admin/campaigns/${campaign.id}/emails/${email.id}/report`}>{t('Report')}</Link>
+                            </Button>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
@@ -366,9 +380,29 @@ export default function CampaignShow({ campaign, campaignEmails, templates, avai
                         </div>
                       </td>
                     </tr>
+                    {stats[email.id] && (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-3">
+                          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                            {STATS.map(({ key, label }) => (
+                              <div key={key} className="flex gap-2">
+                                <dt className="text-gray-500 dark:text-gray-400">{t(label)}</dt>
+                                <dd className="font-medium">{formatStat(stats[email.id], key, reporting, tracking)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {Object.keys(stats).length > 0 && (
+            <div className="mt-3">
+              <ReportingNote reporting={reporting} tracking={tracking} />
             </div>
           )}
         </div>
@@ -453,7 +487,12 @@ export default function CampaignShow({ campaign, campaignEmails, templates, avai
                           {subscriber.first_name} {subscriber.last_name}
                         </Link>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">{subscriber.email || 'No email'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {subscriber.email || 'No email'}
+                        {subscriber.email && bouncedEmails.includes(subscriber.email.trim().toLowerCase()) && (
+                          <Badge variant="destructive" className="ms-2">{t('Bounced')}</Badge>
+                        )}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <Badge
                           variant={

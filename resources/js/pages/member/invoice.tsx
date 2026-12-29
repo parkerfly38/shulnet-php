@@ -2,6 +2,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { type SharedData } from '@/types';
 import AppLayout from '@/layouts/app-layout';
+import { formatDay } from '@/components/payments/saved-method';
 
 interface InvoiceItem {
     id: number;
@@ -18,6 +19,7 @@ interface Payment {
     status: string;
     paid_at: string;
     transaction_id: string | null;
+    verification_url?: string | null;
 }
 
 interface Invoice {
@@ -30,6 +32,9 @@ interface Invoice {
     total: number;
     amount_paid: number;
     balance: number;
+    payable_balance?: number;
+    pending_amount?: number;
+    autopay?: { status: 'scheduled' | 'retrying' | 'failed'; date: string | null } | null;
     notes: string | null;
     items: InvoiceItem[];
     payments: Payment[];
@@ -64,10 +69,12 @@ export default function InvoiceView({ member, invoice }: Props) {
     };
 
     const formatDate = (dateString: string) => {
+        // Invoice dates are calendar days sent as midnight UTC; local time would show the day before.
         return new Date(dateString).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
+            timeZone: 'UTC',
         });
     };
 
@@ -108,7 +115,7 @@ export default function InvoiceView({ member, invoice }: Props) {
                             {t('Back to Dashboard')}
                         </Link>
                         <div className="flex gap-3">
-                            {onlinePayments && invoice.balance > 0 && (
+                            {onlinePayments && (invoice.payable_balance ?? invoice.balance) > 0 && (
                                 <Link
                                     href={`/member/invoices/${invoice.id}/pay`}
                                     className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md flex items-center"
@@ -130,6 +137,16 @@ export default function InvoiceView({ member, invoice }: Props) {
                             </button>
                         </div>
                     </div>
+
+                    {invoice.autopay && (
+                        <div
+                            className={`mb-6 rounded border px-4 py-3 print:hidden ${invoice.autopay.status === 'scheduled' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-yellow-300 bg-yellow-50 text-yellow-900'}`}
+                        >
+                            {invoice.autopay.status === 'scheduled' && t('Autopay will charge this invoice on :date.', { date: formatDay(invoice.autopay.date) })}
+                            {invoice.autopay.status === 'retrying' && t('Autopay could not collect this payment. It will try again on :date, or you can pay now.', { date: formatDay(invoice.autopay.date) })}
+                            {invoice.autopay.status === 'failed' && t('Autopay could not collect this payment and will not try again. Please pay it here or contact the office.')}
+                        </div>
+                    )}
 
                     {/* Invoice Container */}
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg p-8">
@@ -222,6 +239,12 @@ export default function InvoiceView({ member, invoice }: Props) {
                                         <span className="text-green-600 font-semibold">{formatCurrency(invoice.amount_paid)}</span>
                                     </div>
                                 )}
+                                {(invoice.pending_amount ?? 0) > 0 && (
+                                    <div className="flex justify-between py-2 border-b border-gray-200">
+                                        <span className="text-gray-600">{t('Bank payment clearing:')}</span>
+                                        <span className="text-amber-700 font-semibold">{formatCurrency(invoice.pending_amount ?? 0)}</span>
+                                    </div>
+                                )}
                                 {invoice.balance > 0 && (
                                     <div className="flex justify-between py-3 border-t-2 border-gray-900">
                                         <span className="text-gray-900 font-bold text-lg">{t('Balance Due:')}</span>
@@ -247,9 +270,10 @@ export default function InvoiceView({ member, invoice }: Props) {
                                     {invoice.payments.map((payment) => (
                                         <div key={payment.id} className="flex justify-between items-center p-3 bg-gray-50 rounded">
                                             <div>
+                                                {Number(payment.amount) < 0 && <span className="me-1 font-medium">{t('Refund')}</span>}
                                                 <span className="font-medium">{formatCurrency(payment.amount)}</span>
                                                 <span className="text-gray-600 text-sm ms-2">
-                                                    via {payment.payment_method.replace('_', ' ')}
+                                                    via {payment.payment_method === 'ach' ? t('bank account') : payment.payment_method.replace('_', ' ')}
                                                 </span>
                                                 {payment.transaction_id && (
                                                     <span className="text-gray-500 text-xs ms-2">
@@ -266,12 +290,21 @@ export default function InvoiceView({ member, invoice }: Props) {
                                                     })}
                                                 </div>
                                                 <span className={`text-xs px-2 py-1 rounded ${
-                                                    payment.status === 'completed' 
-                                                        ? 'bg-green-100 text-green-800' 
-                                                        : 'bg-red-100 text-red-800'
+                                                    payment.status === 'completed'
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : payment.status === 'pending'
+                                                          ? 'bg-amber-100 text-amber-800'
+                                                          : 'bg-red-100 text-red-800'
                                                 }`}>
-                                                    {payment.status}
+                                                    {payment.status === 'pending' ? t('clearing') : payment.status}
                                                 </span>
+                                                {payment.verification_url && (
+                                                    <div className="mt-1">
+                                                        <a href={payment.verification_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
+                                                            {t('Confirm the two small deposits')}
+                                                        </a>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

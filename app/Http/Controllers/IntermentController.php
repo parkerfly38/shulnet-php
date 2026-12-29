@@ -160,7 +160,8 @@ class IntermentController extends Controller
      */
     public function show(Interment $interment)
     {
-        $interment->load(['deed.member', 'member']);
+        $interment->load(['deed.member', 'gravesite', 'member']);
+        $interment->gravesite?->append('full_location');
 
         return Inertia::render('interments/show', [
             'interment' => $interment,
@@ -172,14 +173,14 @@ class IntermentController extends Controller
      */
     public function edit(Interment $interment)
     {
-        $deeds = Deed::select('id', 'deed_number', 'capacity', 'occupied')
-            ->where('is_active', true)
-            ->where(function ($q) use ($interment) {
-                $q->whereColumn('occupied', '<', 'capacity')
-                    ->orWhere('id', $interment->deed_id);
-            })
+        // Active deeds with room, and the one this interment is on. Room comes from the deed's gravesites.
+        $deeds = Deed::with('gravesites')
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $interment->deed_id))
             ->orderBy('deed_number')
-            ->get();
+            ->get()
+            ->filter(fn (Deed $deed) => $deed->id === $interment->deed_id || $deed->hasAvailableSpace())
+            ->map(fn (Deed $deed) => $deed->only(['id', 'deed_number', 'occupied', 'available_space']))
+            ->values();
 
         $members = Member::select('id', 'first_name', 'last_name', 'email')
             ->where('member_type', 'member')
@@ -216,7 +217,7 @@ class IntermentController extends Controller
         ]);
 
         // If deed is being changed, check space and update counts
-        if ($interment->deed_id !== $validated['deed_id']) {
+        if ($interment->deed_id !== (int) $validated['deed_id']) {
             $newDeed = Deed::findOrFail($validated['deed_id']);
             if (! $newDeed->hasAvailableSpace()) {
                 return back()

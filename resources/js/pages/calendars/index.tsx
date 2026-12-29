@@ -24,6 +24,8 @@ interface Calendar {
     name: string;
     members_only: boolean;
     public: boolean;
+    board_id: number | null;
+    board?: { id: number; name: string } | null;
     created_at: string;
     updated_at: string;
 }
@@ -168,9 +170,13 @@ export default function CalendarsIndex({ calendars, filters }: Props) {
                               {t('Members Only')}
                             </Badge>
                           ) : null}
-                          {(!calendar.public && !calendar.members_only) ? (
+                          {calendar.board_id ? (
+                            <Badge variant="secondary">
+                              {calendar.board?.name ?? t('Board')}
+                            </Badge>
+                          ) : (!calendar.public && !calendar.members_only) ? (
                             <Badge variant="outline">
-                              {t('Private')}
+                              {t('Administrators only')}
                             </Badge>
                           ) : null}
                         </div>

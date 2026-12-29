@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { type BreadcrumbItem } from '@/types';
-import { Edit, Eye, Globe, Calendar, FileText, Layout } from 'lucide-react';
+import { Edit, Eye, ExternalLink, Globe, Calendar, FileText, Layout } from 'lucide-react';
 
 interface HtmlTemplate {
   id: number;
@@ -26,6 +26,7 @@ interface HtmlPage {
   template: HtmlTemplate | null;
   status: 'draft' | 'published' | 'archived';
   published_at: string | null;
+  public_url: string | null;
   show_in_nav: boolean;
   sort_order: number;
   created_at: string;
@@ -69,6 +70,14 @@ export default function HtmlPageShow({ page }: Readonly<Props>) {
                 {t('Preview')}
               </a>
             </Button>
+            {page.public_url && (
+              <Button variant="outline" asChild>
+                <a href={page.public_url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="me-2 h-4 w-4" />
+                  {t('View on website')}
+                </a>
+              </Button>
+            )}
             <Link href={`/admin/html-pages/${page.id}/edit`}>
               <Button>
                 <Edit className="me-2 h-4 w-4" />

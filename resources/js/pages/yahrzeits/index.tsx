@@ -76,6 +76,8 @@ interface PaginationData {
 
 interface Props {
   yahrzeits: PaginationData;
+  /** Yahrzeits members added, waiting for the office. */
+  awaitingReview: number;
   filters: {
     search?: string;
     startDate?: string;
@@ -120,7 +122,7 @@ const OBSERVANCE_LABELS = {
     other: 'Other Observance'
 } as const;
 
-export default function YahrzeitIndex({ yahrzeits, filters }: Readonly<Props>) {
+export default function YahrzeitIndex({ yahrzeits, awaitingReview, filters }: Readonly<Props>) {
     const { t } = useTranslation();
   const [search, setSearch] = useState(filters.search || '');
   const [startDate, setStartDate] = useState(filters.startDate || '');
@@ -342,6 +344,12 @@ export default function YahrzeitIndex({ yahrzeits, filters }: Readonly<Props>) {
           </div>
         )}
         
+        {awaitingReview > 0 && (
+          <Link href="/admin/yahrzeits/review" className="rounded border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-950 hover:underline dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-100">
+            {t('Yahrzeits added by members, waiting for review: :count', { count: awaitingReview })}
+          </Link>
+        )}
+
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">

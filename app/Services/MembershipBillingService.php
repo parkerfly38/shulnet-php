@@ -7,6 +7,7 @@ use App\Models\InvoiceItem;
 use App\Models\Member;
 use App\Models\MembershipPeriod;
 use App\Models\Setting;
+use App\Services\Autopay\Autopay;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -228,9 +229,13 @@ class MembershipBillingService
             $invoice = Invoice::create([
                 'invoice_number' => Invoice::generateInvoiceNumber(),
                 'member_id' => $member->id,
+                // Marks the invoice as dues, for the year-end tax statement.
+                'invoiceable_type' => Member::class,
+                'invoiceable_id' => $member->id,
                 'invoice_date' => $invoiceDate,
                 'due_date' => $invoiceDate->copy()->addDays($dueDays),
-                'status' => 'draft',
+                // Autopay charges only invoices that have been issued, so its members' dues skip the draft step.
+                'status' => app(Autopay::class)->enrollment($member) ? 'open' : 'draft',
                 'subtotal' => $tier->price,
                 'tax_amount' => 0,
                 'total' => $tier->price,

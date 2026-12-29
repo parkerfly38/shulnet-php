@@ -5,6 +5,10 @@ import AppLayout from '@/layouts/app-layout';
 import { RecordHistory } from '@/components/audit/record-history';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { AutopayBadge } from '@/components/payments/autopay-badge';
+import { RefundButton, RefundDetails, type RefundInfo } from '@/components/payments/refund';
+import { ReminderHistory } from '@/components/invoices/reminder-history';
+import FlashMessages from '@/components/seating/flash-messages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -25,6 +29,8 @@ import { formatCurrency } from '@/lib/utils';
 
 interface Props {
   invoice: Invoice;
+  /** By payment ID. */
+  refunds: Record<number, RefundInfo>;
 }
 
 const statusColors: Record<string, string> = {
@@ -45,7 +51,7 @@ const statusLabels: Record<string, string> = {
   cancelled: 'Cancelled',
 };
 
-export default function InvoicesShow({ invoice }: Readonly<Props>) {
+export default function InvoicesShow({ invoice, refunds }: Readonly<Props>) {
     const { t } = useTranslation();
   const { currency } = usePage().props as any;
   const [markPaidOpen, setMarkPaidOpen] = useState(false);
@@ -88,11 +94,13 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
     return formatCurrency(parseFloat(amount), currency);
   };
 
-  const formatDate = (dateString: string) => {
+  // Calendar days arrive as midnight UTC, so they need timeZone 'UTC' to avoid showing the day before.
+  const formatDate = (dateString: string, timeZone?: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone,
     });
   };
 
@@ -100,14 +108,18 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
     if (status === 'completed') {
       return 'bg-green-50 text-green-700 border-green-300 dark:bg-green-900/20 dark:text-green-400';
     }
-    if (status === 'pending') {
+    if (status === 'pending' || status === 'processing') {
       return 'bg-yellow-50 text-yellow-700 border-yellow-300 dark:bg-yellow-900/20 dark:text-yellow-400';
+    }
+    if (status === 'failed' || status === 'reversed') {
+      return 'bg-red-50 text-red-700 border-red-300 dark:bg-red-900/20 dark:text-red-400';
     }
     return 'bg-gray-50 text-gray-700 border-gray-300 dark:bg-gray-900/20 dark:text-gray-400';
   };
 
   const formatPaymentMethod = (method: string) => {
     if (method === 'credit_card') return 'Credit Card';
+    if (method === 'ach') return t('Bank account (ACH)');
     if (method === 'wire_transfer') return 'Wire Transfer';
     return method.charAt(0).toUpperCase() + method.slice(1);
   };
@@ -117,6 +129,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
       <Head title={`Invoice ${invoice.invoice_number}`} />
 
       <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+        <FlashMessages />
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -246,9 +259,17 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                       {invoice.invoice_number}
                     </p>
                   </div>
-                  <Badge className={statusColors[invoice.status]}>
-                    {statusLabels[invoice.status]}
-                  </Badge>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge className={statusColors[invoice.status]}>
+                      {statusLabels[invoice.status]}
+                    </Badge>
+                    {invoice.payments?.some((p) => p.status === 'pending') && (
+                      <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
+                        {t('Bank payment pending')}
+                      </Badge>
+                    )}
+                    <AutopayBadge invoice={invoice} showReason />
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -275,13 +296,13 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div className="mb-4">
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Invoice Date')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.invoice_date)}
+                        {formatDate(invoice.invoice_date, 'UTC')}
                       </p>
                     </div>
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Due Date')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.due_date)}
+                        {formatDate(invoice.due_date, 'UTC')}
                       </p>
                     </div>
                   </div>
@@ -384,7 +405,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Next Invoice')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.next_invoice_date)}
+                        {formatDate(invoice.next_invoice_date, 'UTC')}
                       </p>
                     </div>
                   )}
@@ -392,7 +413,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Last Generated')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.last_invoice_date)}
+                        {formatDate(invoice.last_invoice_date, 'UTC')}
                       </p>
                     </div>
                   )}
@@ -400,7 +421,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{t('Ends On')}</p>
                       <p className="font-medium text-gray-900 dark:text-gray-100">
-                        {formatDate(invoice.recurring_end_date)}
+                        {formatDate(invoice.recurring_end_date, 'UTC')}
                       </p>
                     </div>
                   )}
@@ -483,6 +504,7 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                           <div className="flex justify-between items-start">
                             <div>
                               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {payment.refund_of_id && `${t('Refund')} `}
                                 {formatAmount(payment.amount)}
                               </p>
                               <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -507,7 +529,12 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                                 <span className="font-mono">{payment.transaction_id}</span>
                               </p>
                             )}
+                            {payment.failure_reason && (
+                              <p className="mt-1 text-red-600 dark:text-red-400">{payment.failure_reason}</p>
+                            )}
+                            {payment.refund_of_id && <RefundDetails refund={payment} info={refunds[payment.id]} />}
                           </div>
+                          <RefundButton payment={payment} info={refunds[payment.id]} currency={currency} />
                         </div>
                       ))}
                     </div>
@@ -515,6 +542,8 @@ export default function InvoicesShow({ invoice }: Readonly<Props>) {
                 </CardContent>
               </Card>
             )}
+
+            <ReminderHistory invoice={invoice} />
 
             <RecordHistory type="invoice" id={invoice.id} />
           </div>

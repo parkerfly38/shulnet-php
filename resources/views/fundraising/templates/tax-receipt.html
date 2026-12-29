@@ -1,0 +1,35 @@
+<style>
+    .fr-letter { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.5; color: #000; }
+    .fr-letter .letterhead { text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #333; }
+    .fr-letter .letterhead h1 { margin: 0; font-size: 22pt; color: #333; }
+    .fr-letter .date { text-align: right; margin-bottom: 16px; }
+    .fr-letter table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 10.5pt; }
+    .fr-letter th, .fr-letter td { border-bottom: 1px solid #ccc; padding: 5px 6px; text-align: left; }
+    .fr-letter td.amount, .fr-letter th.amount { text-align: right; }
+    .fr-letter tfoot td { font-weight: bold; border-top: 2px solid #333; border-bottom: none; }
+    .fr-letter .fine-print { font-size: 9.5pt; color: #333; margin-top: 18px; }
+</style>
+
+<div class="fr-letter">
+    <div class="letterhead">
+        <h1>{{organization_name}}</h1>
+        <p>{{tax_year}} Contribution Statement</p>
+    </div>
+
+    <div class="date">{{letter_date}}</div>
+
+    <div class="recipient-address">
+        <p>{{donor_full_name}}</p>
+        {{#if donor_address_line_1}}<p>{{donor_address_line_1}}</p>{{/if}}
+        {{#if donor_address_line_2}}<p>{{donor_address_line_2}}</p>{{/if}}
+        {{#if donor_city_state_zip}}<p>{{donor_city_state_zip}}</p>{{/if}}
+    </div>
+
+    <p>Dear {{donor_first_name}},</p>
+
+    <p>Thank you for your support during {{tax_year}}. Below are the contributions we received from you this year.</p>
+
+    {{gift_table}}
+
+    <p class="fine-print">{{#if total_benefit}}Goods or services valued at {{total_benefit}} were provided in exchange for some of these contributions; the tax-deductible total is {{total_deductible}}. {{/if}}{{#if no_benefit}}No goods or services were provided in exchange for these contributions, other than intangible religious benefits. {{/if}}{{organization_name}} is a tax-exempt religious organization. Please keep this statement with your tax records.</p>
+</div>

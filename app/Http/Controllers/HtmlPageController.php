@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\HtmlPage;
 use App\Models\HtmlTemplate;
 use App\Models\Setting;
+use App\Services\Website\PublicSite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use ZipArchive;
@@ -20,7 +23,8 @@ class HtmlPageController extends Controller
         $pages = HtmlPage::with('template')
             ->orderBy('sort_order')
             ->orderBy('title')
-            ->get();
+            ->get()
+            ->each(fn (HtmlPage $page) => $this->withPublicUrl($page));
 
         return Inertia::render('html-publisher/pages/index', [
             'pages' => $pages,
@@ -38,20 +42,8 @@ class HtmlPageController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:html_pages,slug',
-            'content' => 'nullable|string',
-            'header' => 'nullable|string',
-            'footer' => 'nullable|string',
-            'navigation' => 'nullable|string',
-            'meta_description' => 'nullable|string',
-            'meta_keywords' => 'nullable|string',
-            'template_id' => 'nullable|exists:html_templates,id',
-            'status' => 'required|in:draft,published,archived',
-            'sort_order' => 'nullable|integer',
-            'show_in_nav' => 'boolean',
-        ]);
+        $this->defaultSlug($request);
+        $validated = $request->validate($this->rules());
 
         $page = HtmlPage::create($validated);
 
@@ -62,7 +54,7 @@ class HtmlPageController extends Controller
     public function show(HtmlPage $htmlPage)
     {
         return Inertia::render('html-publisher/pages/show', [
-            'page' => $htmlPage->load('template'),
+            'page' => $this->withPublicUrl($htmlPage->load('template')),
         ]);
     }
 
@@ -78,20 +70,7 @@ class HtmlPageController extends Controller
 
     public function update(Request $request, HtmlPage $htmlPage)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:html_pages,slug,' . $htmlPage->id,
-            'content' => 'nullable|string',
-            'header' => 'nullable|string',
-            'footer' => 'nullable|string',
-            'navigation' => 'nullable|string',
-            'meta_description' => 'nullable|string',
-            'meta_keywords' => 'nullable|string',
-            'template_id' => 'nullable|exists:html_templates,id',
-            'status' => 'required|in:draft,published,archived',
-            'sort_order' => 'nullable|integer',
-            'show_in_nav' => 'boolean',
-        ]);
+        $validated = $request->validate($this->rules($htmlPage));
 
         $htmlPage->update($validated);
 
@@ -131,7 +110,7 @@ class HtmlPageController extends Controller
                 
                 $htmlPage->update([
                     'status' => 'published',
-                    'published_at' => now(),
+                    'published_at' => $htmlPage->published_at ?? now(),
                     'published_path' => $path,
                 ]);
                 
@@ -152,7 +131,7 @@ class HtmlPageController extends Controller
                 
                 $htmlPage->update([
                     'status' => 'published',
-                    'published_at' => now(),
+                    'published_at' => $htmlPage->published_at ?? now(),
                     'published_path' => 'published/' . $filename,
                 ]);
                 
@@ -173,7 +152,7 @@ class HtmlPageController extends Controller
                     
                     $htmlPage->update([
                         'status' => 'published',
-                        'published_at' => now(),
+                        'published_at' => $htmlPage->published_at ?? now(),
                     ]);
                     
                     return response()->download($zipPath, $htmlPage->slug . '.zip')->deleteFileAfterSend();
@@ -188,7 +167,7 @@ class HtmlPageController extends Controller
                 
                 $htmlPage->update([
                     'status' => 'published',
-                    'published_at' => now(),
+                    'published_at' => $htmlPage->published_at ?? now(),
                     'published_path' => $path,
                 ]);
                 
@@ -198,7 +177,7 @@ class HtmlPageController extends Controller
 
     public function preview(HtmlPage $htmlPage)
     {
-        return response($htmlPage->compile())
+        return response(app(PublicSite::class)->render($htmlPage))
             ->header('Content-Type', 'text/html');
     }
 
@@ -216,10 +195,13 @@ class HtmlPageController extends Controller
             mkdir(dirname($zipPath), 0755, true);
         }
         
+        $site = app(PublicSite::class);
+        $exportHref = fn (HtmlPage $page) => $page->slug . '.html';
+
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) {
             foreach ($pages as $page) {
-                $html = $page->compile();
+                $html = $page->compile($site->navigationHtml($page, $exportHref));
                 $filename = $page->slug . '.html';
                 $zip->addFromString($filename, $html);
             }
@@ -227,7 +209,7 @@ class HtmlPageController extends Controller
             // Add an index.html if there's a page with slug 'home' or 'index'
             $indexPage = $pages->firstWhere('slug', 'home') ?? $pages->firstWhere('slug', 'index');
             if ($indexPage && !$zip->locateName('index.html')) {
-                $zip->addFromString('index.html', $indexPage->compile());
+                $zip->addFromString('index.html', $indexPage->compile($site->navigationHtml($indexPage, $exportHref)));
             }
             
             $zip->close();
@@ -236,6 +218,49 @@ class HtmlPageController extends Controller
         }
         
         return back()->with('error', 'Failed to create ZIP file.');
+    }
+
+    /**
+     * Validation for a page. Slugs are one URL segment and can't take an address the app
+     * already uses (admin, login, give...), or the public website could never show the page.
+     */
+    private function rules(?HtmlPage $page = null, bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes|required' : 'required';
+
+        return [
+            'title' => "{$required}|string|max:255",
+            'slug' => [
+                'nullable', 'string', 'max:255', 'alpha_dash:ascii',
+                Rule::unique('html_pages', 'slug')->ignore($page?->id),
+                Rule::notIn(PublicSite::reservedSlugs()),
+            ],
+            'content' => 'nullable|string',
+            'header' => 'nullable|string',
+            'footer' => 'nullable|string',
+            'navigation' => 'nullable|string',
+            'meta_description' => 'nullable|string',
+            'meta_keywords' => 'nullable|string',
+            'template_id' => 'nullable|exists:html_templates,id',
+            'status' => "{$required}|in:draft,published,archived",
+            'published_at' => 'nullable|date',
+            'sort_order' => 'nullable|integer',
+            'show_in_nav' => 'boolean',
+        ];
+    }
+
+    /** Fill a blank slug from the title before validating, so the generated slug is checked too. */
+    private function defaultSlug(Request $request): void
+    {
+        if (blank($request->input('slug')) && filled($request->input('title'))) {
+            $request->merge(['slug' => Str::slug($request->input('title'))]);
+        }
+    }
+
+    /** Adds public_url (null unless the page is live on the website) for the admin screens. */
+    private function withPublicUrl(HtmlPage $page): HtmlPage
+    {
+        return $page->setAttribute('public_url', $page->isLive() ? app(PublicSite::class)->url($page) : null);
     }
 
     /**
@@ -298,20 +323,8 @@ class HtmlPageController extends Controller
      */
     public function apiStore(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:html_pages,slug',
-            'content' => 'nullable|string',
-            'header' => 'nullable|string',
-            'footer' => 'nullable|string',
-            'navigation' => 'nullable|string',
-            'meta_description' => 'nullable|string',
-            'meta_keywords' => 'nullable|string',
-            'template_id' => 'nullable|exists:html_templates,id',
-            'status' => 'required|in:draft,published,archived',
-            'sort_order' => 'nullable|integer',
-            'show_in_nav' => 'boolean',
-        ]);
+        $this->defaultSlug($request);
+        $validated = $request->validate($this->rules());
 
         $page = HtmlPage::create($validated);
         $page->load('template');
@@ -331,20 +344,7 @@ class HtmlPageController extends Controller
      */
     public function apiUpdate(Request $request, HtmlPage $htmlPage)
     {
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:html_pages,slug,' . $htmlPage->id,
-            'content' => 'nullable|string',
-            'header' => 'nullable|string',
-            'footer' => 'nullable|string',
-            'navigation' => 'nullable|string',
-            'meta_description' => 'nullable|string',
-            'meta_keywords' => 'nullable|string',
-            'template_id' => 'nullable|exists:html_templates,id',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'sort_order' => 'nullable|integer',
-            'show_in_nav' => 'boolean',
-        ]);
+        $validated = $request->validate($this->rules($htmlPage, partial: true));
 
         $htmlPage->update($validated);
         $htmlPage->load('template');

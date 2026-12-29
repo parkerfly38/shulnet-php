@@ -354,23 +354,21 @@ class HebrewCalendarService
      *
      * @param int $hebrewDay Hebrew day (1-30)
      * @param string $hebrewMonth Hebrew month (e.g., "Nisan", "Iyar", "Adar")
+     * @param string|null $from Look from this date (Y-m-d) instead of the server's today
      * @return string|null Next observance date in Y-m-d format
      */
-    public function getNextYahrzeitDate(int $hebrewDay, string $hebrewMonth): ?string
+    public function getNextYahrzeitDate(int $hebrewDay, string $hebrewMonth, ?string $from = null): ?string
     {
-        $currentHebrewYear = $this->getCurrentHebrewDate()['year'];
-        $today = new \DateTime('today');
+        $from ??= date('Y-m-d');
+        $currentHebrewYear = $this->gregorianToHebrew($from)['year'];
         
         // Try current Hebrew year
         $dateThisYear = $this->calculateYahrzeitForYear($hebrewDay, $hebrewMonth, $currentHebrewYear);
         
         
-        if ($dateThisYear) {
-            $dateObj = \DateTime::createFromFormat('Y-m-d', $dateThisYear);
-            // If the date hasn't passed yet this year, use it
-            if ($dateObj && $dateObj >= $today) {
-                return $dateThisYear;
-            }
+        // If the date hasn't passed yet this year, use it
+        if ($dateThisYear && $dateThisYear >= $from) {
+            return $dateThisYear;
         }
         
         // Otherwise, get next year's date
@@ -444,6 +442,18 @@ class HebrewCalendarService
 
         if (isset($monthNumbers[$hebrewMonth])) {
             $observanceMonth = $monthNumbers[$hebrewMonth];
+        } elseif (! is_numeric($hebrewMonth)) {
+            // "Adar I" and imported spellings, such as "Nissan" or "Adar Sheni"
+            $observanceMonth = $this->getMonthNumberFromName($hebrewMonth);
+
+            // Only the Adars depend on the year
+            if ($observanceMonth === 6) {
+                $observanceMonth = $this->getMonthNumberFromName($hebrewMonth, $targetYear);
+            }
+
+            if ($observanceMonth === null) {
+                return null;
+            }
         }
 
         return $this->hebrewToGregorianFormatted($hebrewDay, $observanceMonth, $targetYear);

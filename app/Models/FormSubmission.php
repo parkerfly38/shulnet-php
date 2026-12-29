@@ -9,6 +9,7 @@ class FormSubmission extends Model
 {
     protected $fillable = [
         'form_id',
+        'member_id',
         'data',
         'ip_address',
     ];
@@ -20,5 +21,11 @@ class FormSubmission extends Model
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class);
+    }
+
+    /** Who signed up, for sign-up sheets. Other forms are anonymous. */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
     }
 }

@@ -29,9 +29,11 @@ interface ChartOfAccount {
     id: number;
     account_code: string;
     account_name: string;
+    quickbooks_name: string | null;
     account_type: string;
     description: string | null;
     is_active: boolean;
+    tax_deductible: boolean;
     sort_order: number;
 }
 
@@ -44,9 +46,11 @@ export default function ChartOfAccountsEdit({ account }: Readonly<Props>) {
     const { data, setData, put, processing, errors } = useForm({
         account_code: account.account_code,
         account_name: account.account_name,
+        quickbooks_name: account.quickbooks_name || '',
         account_type: account.account_type,
         description: account.description || '',
         is_active: account.is_active,
+        tax_deductible: account.tax_deductible,
         sort_order: account.sort_order,
     });
 
@@ -144,6 +148,22 @@ export default function ChartOfAccountsEdit({ account }: Readonly<Props>) {
                             </div>
 
                             <div className="space-y-2">
+                                <Label htmlFor="quickbooks_name">{t('Name in QuickBooks, if different')}</Label>
+                                <Input
+                                    id="quickbooks_name"
+                                    value={data.quickbooks_name}
+                                    onChange={(e) => setData('quickbooks_name', e.target.value)}
+                                    placeholder={t('e.g., Donations:Building Fund')}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {t('For a sub-account, enter the parent, a colon, then the sub-account.')}
+                                </p>
+                                {errors.quickbooks_name && (
+                                    <p className="text-sm text-red-600">{errors.quickbooks_name}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
                                 <Label htmlFor="description">{t('Description')}</Label>
                                 <Textarea
                                     id="description"
@@ -165,6 +185,17 @@ export default function ChartOfAccountsEdit({ account }: Readonly<Props>) {
                                 />
                                 <Label htmlFor="is_active" className="cursor-pointer">
                                     Active (account can be used for transactions)
+                                </Label>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="tax_deductible"
+                                    checked={data.tax_deductible}
+                                    onCheckedChange={(checked) => setData('tax_deductible', checked === true)}
+                                />
+                                <Label htmlFor="tax_deductible" className="cursor-pointer">
+                                    {t('Payments on this account are tax-deductible contributions')}
                                 </Label>
                             </div>
 

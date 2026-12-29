@@ -205,6 +205,7 @@ class SeatingService
             $holders = $previous->assignments()
                 ->with(['seat', 'member'])
                 ->where('status', SeatAssignment::STATUS_RESERVED)
+                ->orderBy('id')
                 ->get()
                 ->filter(fn (SeatAssignment $a) => $a->seat?->is_active && $a->member && ! $taken->has($a->seat_id));
 

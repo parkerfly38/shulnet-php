@@ -3,7 +3,9 @@ import React, { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, Clock, MapPin, Users, Edit, Trash2, Globe, Ticket, Download, Pencil } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, Users, Edit, Trash2, Globe, Ticket, Download, Pencil, Repeat, ExternalLink } from 'lucide-react';
+import DeleteEventDialog from '@/components/events/delete-event-dialog';
+import { describeRule, RecurrenceRule } from '@/lib/recurrence';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BreadcrumbItem } from '@/types';
@@ -47,6 +49,8 @@ interface RSVP {
     notes: string | null;
     created_at: string;
     event_ticket_type_id: number | null;
+    is_guest: boolean;
+    payment_reference: string | null;
     member: {
         id: number;
         first_name: string;
@@ -73,6 +77,10 @@ interface Event {
     updated_at: string;
     rsvps: RSVP[];
     ticket_types: TicketType[];
+    series_id?: number | null;
+    public_url: string | null;
+    registration_required: boolean;
+    series: { rule: RecurrenceRule; occurrences: number; is_exception: boolean } | null;
 }
 
 interface EventShowProps {
@@ -99,11 +107,8 @@ export default function EventShow({ event }: EventShowProps) {
         }
     ], [event.title, event.id]);
 
-    const handleDelete = () => {
-        if (confirm(`Are you sure you want to delete the event "${event.title}"?`)) {
-            router.delete(`/admin/events/${event.id}`);
-        }
-    };
+    const [deleting, setDeleting] = useState(false);
+    const handleDelete = () => setDeleting(true);
 
     const handleExportRsvps = () => {
         window.location.href = `/admin/events/${event.id}/export-rsvps`;
@@ -240,6 +245,18 @@ export default function EventShow({ event }: EventShowProps) {
                                     <Badge variant="outline">
                                         {t('All Day')}
                                     </Badge>
+                                )}
+                                {event.series && (
+                                    <Badge variant="outline" title={event.series.is_exception ? t('This event was edited on its own, so series changes skip it.') : undefined}>
+                                        <Repeat className="h-3 w-3 me-1" />
+                                        {describeRule(event.series.rule, event.start_date.slice(0, 10), t)}
+                                    </Badge>
+                                )}
+                                {event.public_url && (
+                                    <a href={event.public_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400">
+                                        <ExternalLink className="h-3 w-3" />
+                                        {event.registration_required ? t('Public page and guest registration') : t('Public page')}
+                                    </a>
                                 )}
                             </div>
                         </div>
@@ -449,6 +466,9 @@ export default function EventShow({ event }: EventShowProps) {
                                                                 Member: {rsvp.member.first_name} {rsvp.member.last_name}
                                                             </p>
                                                         )}
+                                                        {rsvp.is_guest && (
+                                                            <p className="text-xs text-gray-500">{t('Guest (registered online)')}</p>
+                                                        )}
                                                         {rsvp.ticketType && (
                                                             <p className="text-xs text-gray-500">
                                                                 {rsvp.ticketType.name}
@@ -520,6 +540,8 @@ export default function EventShow({ event }: EventShowProps) {
                 )}
             </div>
             
+            <DeleteEventDialog event={deleting ? { id: event.id, title: event.title, series_id: event.series_id } : null} onClose={() => setDeleting(false)} />
+
             {/* Edit RSVP Dialog */}
             <EditRsvpDialog
                 rsvp={editingRsvp}

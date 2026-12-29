@@ -15,6 +15,7 @@ class EventRSVP extends Model
 
     protected $fillable = [
         'member_id',
+        'donor_id',
         'event_id',
         'event_ticket_type_id',
         'invoice_id',
@@ -25,6 +26,7 @@ class EventRSVP extends Model
         'quantity',
         'ticket_price',
         'total_amount',
+        'payment_reference',
         'status',
         'notes',
     ];
@@ -32,6 +34,12 @@ class EventRSVP extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    /** The contact record of a guest who registered without a member login. */
+    public function donor(): BelongsTo
+    {
+        return $this->belongsTo(Donor::class);
     }
 
     public function event(): BelongsTo

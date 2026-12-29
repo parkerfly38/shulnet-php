@@ -14,6 +14,7 @@ import { BreadcrumbItem } from '@/types';
 interface Event {
   id: number;
   name: string;
+  series_id?: number | null;
 }
 
 interface Props {
@@ -30,6 +31,7 @@ interface FormData {
   sale_ends: string;
   active: boolean;
   sort_order: string;
+  apply_to_series: boolean;
 }
 
 export default function TicketTypeCreate({ event }: Readonly<Props>) {
@@ -52,6 +54,7 @@ export default function TicketTypeCreate({ event }: Readonly<Props>) {
     sale_ends: '',
     active: true,
     sort_order: '0',
+    apply_to_series: !!event.series_id,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -200,6 +203,17 @@ export default function TicketTypeCreate({ event }: Readonly<Props>) {
                 />
                 <Label htmlFor="active">{t('Active (Tickets can be purchased)')}</Label>
               </div>
+
+              {event.series_id ? (
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="apply_to_series"
+                    checked={data.apply_to_series}
+                    onCheckedChange={(checked) => setData('apply_to_series', checked as boolean)}
+                  />
+                  <Label htmlFor="apply_to_series">{t('Also add to every upcoming event in this series')}</Label>
+                </div>
+              ) : null}
 
               <div>
                 <Label htmlFor="sort_order">

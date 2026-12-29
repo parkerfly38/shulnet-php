@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ParentModel;
 use App\Models\Student;
 use Illuminate\Database\Seeder;
 
@@ -24,7 +25,6 @@ class StudentSeeder extends Seeder
                     'email' => 'rachel.abramson@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [1, 2], // Jonathan & Rachel Abramson
             ],
             [
                 'data' => [
@@ -37,7 +37,6 @@ class StudentSeeder extends Seeder
                     'email' => 'rachel.abramson@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [1, 2], // Jonathan & Rachel Abramson
             ],
             [
                 'data' => [
@@ -50,7 +49,6 @@ class StudentSeeder extends Seeder
                     'email' => 'david.silverman@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [3, 4], // David & Miriam Silverman
             ],
             [
                 'data' => [
@@ -63,7 +61,6 @@ class StudentSeeder extends Seeder
                     'email' => 'miriam.silverman@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [3, 4], // David & Miriam Silverman
             ],
             [
                 'data' => [
@@ -76,7 +73,6 @@ class StudentSeeder extends Seeder
                     'email' => 'benjamin.katz@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [5, 6], // Benjamin & Esther Katz
             ],
             [
                 'data' => [
@@ -89,16 +85,14 @@ class StudentSeeder extends Seeder
                     'email' => 'esther.katz@email.com',
                     'is_parent_email' => true,
                 ],
-                'parent_ids' => [5, 6], // Benjamin & Esther Katz
             ],
         ];
 
         foreach ($students as $studentData) {
             $student = Student::create($studentData['data']);
-            
-            if (!empty($studentData['parent_ids'])) {
-                $student->parents()->attach($studentData['parent_ids']);
-            }
+
+            // Both parents from ParentSeeder, who share the student's family name
+            $student->parents()->attach(ParentModel::where('last_name', $student->last_name)->pluck('id'));
         }
     }
 }

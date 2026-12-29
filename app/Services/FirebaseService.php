@@ -23,6 +23,14 @@ class FirebaseService
         $this->messaging = $factory->createMessaging();
     }
 
+    /** Whether there are credentials to send with. Without them this class can't be created. */
+    public static function configured(): bool
+    {
+        $credentials = config('firebase.credentials');
+
+        return is_array($credentials) || (is_string($credentials) && is_file($credentials));
+    }
+
     /**
      * Send push notification for a banner to specific users
      */
@@ -157,6 +165,9 @@ class FirebaseService
                 ->withData($data);
 
             $result = $this->messaging->sendMulticast($message, $tokens);
+
+            // Devices that uninstalled the app or were reset
+            DeviceToken::whereIn('token', [...$result->unknownTokens(), ...$result->invalidTokens()])->update(['is_active' => false]);
 
             return [
                 'success' => $result->successes()->count(),

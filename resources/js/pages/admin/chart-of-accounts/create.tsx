@@ -30,9 +30,11 @@ export default function ChartOfAccountsCreate() {
     const { data, setData, post, processing, errors } = useForm({
         account_code: '',
         account_name: '',
+        quickbooks_name: '',
         account_type: 'revenue',
         description: '',
         is_active: true,
+        tax_deductible: false,
         sort_order: 0,
     });
 
@@ -128,6 +130,22 @@ export default function ChartOfAccountsCreate() {
                             </div>
 
                             <div className="space-y-2">
+                                <Label htmlFor="quickbooks_name">{t('Name in QuickBooks, if different')}</Label>
+                                <Input
+                                    id="quickbooks_name"
+                                    value={data.quickbooks_name}
+                                    onChange={(e) => setData('quickbooks_name', e.target.value)}
+                                    placeholder={t('e.g., Donations:Building Fund')}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {t('For a sub-account, enter the parent, a colon, then the sub-account.')}
+                                </p>
+                                {errors.quickbooks_name && (
+                                    <p className="text-sm text-red-600">{errors.quickbooks_name}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
                                 <Label htmlFor="description">{t('Description')}</Label>
                                 <Textarea
                                     id="description"
@@ -149,6 +167,17 @@ export default function ChartOfAccountsCreate() {
                                 />
                                 <Label htmlFor="is_active" className="cursor-pointer">
                                     Active (account can be used for transactions)
+                                </Label>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="tax_deductible"
+                                    checked={data.tax_deductible}
+                                    onCheckedChange={(checked) => setData('tax_deductible', checked === true)}
+                                />
+                                <Label htmlFor="tax_deductible" className="cursor-pointer">
+                                    {t('Payments on this account are tax-deductible contributions')}
                                 </Label>
                             </div>
 

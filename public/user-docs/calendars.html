@@ -80,9 +80,11 @@
           <ul>
             <li><a href="invoices.html">Managing Invoices</a></li>
             <li><a href="payments.html">Processing Payments</a></li>
+            <li><a href="fundraising.html">Fundraising Campaigns</a></li>
             <li><a href="membership-billing.html">Membership Billing</a></li>
             <li><a href="reports.html">Financial Reports</a></li>
             <li><a href="gl-export.html">Chart of Accounts &amp; GL Export</a></li>
+            <li><a href="data-migration.html">Data Migration</a></li>
           </ul>
         </div>
 
@@ -90,6 +92,7 @@
           <div class="sidebar-section-title">Communication</div>
           <ul>
             <li><a href="email-campaigns.html">Email Campaigns</a></li>
+            <li><a href="text-messages.html">Text Messages</a></li>
             <li><a href="banners.html">Banner Messages</a></li>
             <li><a href="content-management.html">Content Management</a></li>
             <li><a href="custom-forms.html">Custom Forms</a></li>
@@ -128,7 +131,7 @@
         <li><strong>Name:</strong> Descriptive title (e.g., "Services", "Social Events")</li>
         <li><strong>Description:</strong> Purpose and scope of the calendar</li>
         <li><strong>Color:</strong> Visual identifier in calendar views</li>
-        <li><strong>Visibility:</strong> Public or private access</li>
+        <li><strong>Visibility:</strong> Public, members only, administrators only, or one board</li>
         <li><strong>Status:</strong> Active or archived</li>
       </ul>
 
@@ -212,7 +215,8 @@
           <ul>
             <li><strong>Public:</strong> Visible to everyone, including non-members</li>
             <li><strong>Members Only:</strong> Requires login to view</li>
-            <li><strong>Private:</strong> Admin and specific users only</li>
+            <li><strong>Administrators only:</strong> Visible to staff who manage calendars</li>
+            <li><strong>Board:</strong> Visible to current members of one board after they sign in. Choose the board on the form. A board calendar cannot also be public or members only.</li>
           </ul>
         </li>
 
@@ -243,7 +247,7 @@
       </ol>
 
       <div class="alert alert-info">
-        <strong>Note:</strong> Changing calendar visibility affects all events within it. Events in a private calendar are automatically hidden from public view.
+        <strong>Note:</strong> Changing calendar visibility affects all events within it. Events on an administrators-only or board calendar stay hidden from the public calendar.
       </div>
 
       <h3>Archiving Calendars</h3>
@@ -416,6 +420,50 @@
         </tbody>
       </table>
 
+      <h3>Board Calendars</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>User Type</th>
+            <th>View Events</th>
+            <th>RSVP</th>
+            <th>Create Events</th>
+            <th>Edit Calendar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Public/Guest</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Member not on the board</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Current board member</td>
+            <td>✅ Yes</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+            <td>❌ No</td>
+          </tr>
+          <tr>
+            <td>Admin</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+            <td>✅ Yes</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>A current board member can open the calendar from their board page or from <code>/calendar</code>. When a board term ends, that person loses access on the next visit. If the board is deleted, the calendar becomes administrators only.</p>
+
       <h3>Members-Only Calendars</h3>
       <table>
         <thead>
@@ -452,6 +500,54 @@
         </tbody>
       </table>
 
+      <h2 id="zmanim">Zmanim, Holidays and Parsha</h2>
+      <p>The admin and member dashboards show today's zmanim, candle lighting and havdalah for this Shabbat, the weekly parsha and the next holidays.</p>
+
+      <h3>Setting Your Location</h3>
+      <ol>
+        <li>Go to Settings → Jewish Calendar Settings.</li>
+        <li>Enter the synagogue's <strong>Latitude</strong> and <strong>Longitude</strong>. In Google Maps, right-click your building to see them. Longitudes in the Americas are negative.</li>
+        <li>Check <strong>Calendar Location</strong> (Diaspora or Israel), the candle lighting and havdalah minutes, and the <strong>Time Zone</strong> under General Settings.</li>
+        <li>Save, then compare the times on the dashboard with a source your congregation trusts.</li>
+      </ol>
+      <p>Holidays and the parsha appear without a location. Times do not. Times are for sea level and are rounded to the minute on the safe side: latest times down, earliest times up.</p>
+
+      <h3>Showing Zmanim on Your Website</h3>
+      <p>Paste this into an HTML Publisher page or any website, with your own ShulNET address:</p>
+      <pre><code>&lt;iframe src="https://your-shulnet-address/calendar/zmanim" title="Zmanim" style="width:100%;max-width:420px;height:680px;border:0"&gt;&lt;/iframe&gt;</code></pre>
+
+      <h2 id="service-schedule">Service Schedule</h2>
+      <p>Service Schedule (in the sidebar, under Events) works out service times from your rules and puts them on a calendar about three months ahead.</p>
+
+      <h3>Setting It Up</h3>
+      <ol>
+        <li>Create a calendar just for services. Every listed event on it appears in the weekly email and printed sheet, so you can add one-off services there too.</li>
+        <li>Open Service Schedule, choose that calendar and save.</li>
+        <li>Click <strong>Add service</strong>. Give it a name, then one time for each kind of day. For example, Shacharit at 7:00 on weekdays and 6:45 on Rosh Chodesh, or Mincha 15 minutes before sunset, rounded to 5 minutes.</li>
+      </ol>
+      <p>When a day fits several times, the most particular one is used. Shabbat and Yom Tov never use the weekday or Rosh Chodesh times. For Friday afternoons, use <strong>Eve of Shabbat or Yom Tov</strong>. Times based on zmanim need your <a href="#zmanim">location</a>.</p>
+
+      <h3>Changing One Date</h3>
+      <p>In the week shown at the top, click <strong>Edit</strong> to change a date or <strong>Cancel service</strong> to drop it. The schedule keeps your change even if the rules change later. <strong>Use the rules</strong> or <strong>Restore</strong> puts it back.</p>
+
+      <h3>Weekly Email and Printed Sheet</h3>
+      <p>Turn on the weekly email and choose the day and hour. It covers the first week to start on that day or later: sent on Thursday with a week starting Friday, it covers Friday to Thursday. Members can unsubscribe with the link in the email. <strong>Printable sheet</strong> opens the week shown, ready to print and post.</p>
+
+      <h2 id="bookings">Room and Item Bookings</h2>
+      <p>Members can ask to use rooms and borrow items, such as a Torah scroll. You need the <strong>Calendars &amp; Events</strong> permission.</p>
+      <ol>
+        <li>Open <strong>Bookings</strong>, then <strong>Rooms and Items</strong>, and add each one. Set the hours for each weekday, how much notice you need, the longest booking, and any time to keep free between bookings.</li>
+        <li>To charge for it, enter a fee and its GL account.</li>
+        <li>Requests appear at the top of the <strong>Bookings</strong> page. Change the fee if you need to, add a message, and approve or decline. The member is emailed, and any fee is invoiced on approval.</li>
+        <li>Approved bookings appear on the calendar there, which only staff see. Click one for its details or to cancel it.</li>
+        <li>Use <strong>New booking</strong> to book for a member who called, or for the synagogue. Hours and limits don't apply to the office.</li>
+      </ol>
+      <ul>
+        <li>Two bookings can't be approved for the same time. A request doesn't hold the time, so several members can ask and you choose.</li>
+        <li>Events on your other calendars don't block a room. If an event needs one, make a booking for it too.</li>
+        <li>Cancelling takes an unpaid fee off its invoice. A paid fee stays, for you to refund.</li>
+      </ul>
+
       <h2>Best Practices</h2>
 
       <div class="card">
@@ -470,7 +566,8 @@
         <ul>
           <li>Default to public for community events</li>
           <li>Use members-only for member perks and exclusive events</li>
-          <li>Use private for internal planning calendars</li>
+          <li>Use administrators only for internal planning calendars</li>
+          <li>Assign a calendar to one board when only current board members should see it</li>
           <li>Consider privacy when posting personal events (Bar/Bat Mitzvahs)</li>
         </ul>
       </div>

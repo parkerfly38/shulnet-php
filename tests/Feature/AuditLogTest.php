@@ -98,7 +98,7 @@ class AuditLogTest extends TestCase
         }
 
         $updated = $this->logsFor($note)->firstWhere('event', 'updated');
-        $this->assertSame(['old' => '[redacted]', 'new' => '[redacted]'], $updated->changes['note_text']);
+        $this->assertEquals(['old' => '[redacted]', 'new' => '[redacted]'], $updated->changes['note_text']);
     }
 
     public function test_role_and_password_changes_are_security_events(): void

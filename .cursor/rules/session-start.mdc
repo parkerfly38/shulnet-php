@@ -1,0 +1,14 @@
+---
+description: The first reply states whether the monthly audit is running and why.
+alwaysApply: true
+---
+
+# Session start
+
+The first sentence of your first reply must say whether the monthly vulnerability audit is running or not, and why.
+
+Use the session-start hook status when it is present. If it is absent, read `progress.ai` and apply the 30-day gate in `AGENTS.md` before that sentence.
+
+If the audit is running, say so and name the reason, then run the scan in `AGENTS.md` before other work.
+
+If the audit is not running, say so and name the last completed scan date. Do not run `composer audit` or `npm audit`.

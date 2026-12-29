@@ -23,12 +23,7 @@ class HtmlContentSeeder extends Seeder
 <header style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 1rem;">
     <div style="max-width: 1200px; margin: 0 auto;">
         <h1 style="margin: 0; font-size: 2rem;">Congregation Beth Shalom</h1>
-        <nav style="margin-top: 1rem;">
-            <a href="/" style="color: white; margin-right: 1.5rem; text-decoration: none;">Home</a>
-            <a href="/about" style="color: white; margin-right: 1.5rem; text-decoration: none;">About</a>
-            <a href="/events" style="color: white; margin-right: 1.5rem; text-decoration: none;">Events</a>
-            <a href="/contact" style="color: white; text-decoration: none;">Contact</a>
-        </nav>
+        <div style="margin-top: 1rem;">{{site_navigation}}</div>
     </div>
 </header>
 HTML,
@@ -55,6 +50,10 @@ body {
     max-width: 1200px;
     margin: 0 auto;
     padding: 2rem 1rem;
+}
+header .site-nav a {
+    color: white;
+    text-decoration: none;
 }
 h2 {
     color: #2d3748;

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Board extends Model
@@ -34,6 +35,12 @@ class Board extends Model
                 $query->whereNull('board_member.term_end_date')
                     ->orWhere('board_member.term_end_date', '>=', now()->toDateString());
             });
+    }
+
+    /** Calendars assigned to this board through Calendar.board_id. */
+    public function calendars(): HasMany
+    {
+        return $this->hasMany(Calendar::class);
     }
 
     /**

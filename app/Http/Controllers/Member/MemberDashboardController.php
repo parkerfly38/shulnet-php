@@ -10,10 +10,16 @@ use App\Models\GabbaiAssignment;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Note;
-use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
 use App\Models\Yahrzeit;
+use App\Services\Autopay\Autopay;
+use App\Services\Calendar\CalendarVisibility;
+use App\Services\JewishCalendar\JewishCalendar;
+use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\PersonalDates\Occurrences;
+use App\Services\Sms\Consents;
+use App\Services\Sms\SmsSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -22,6 +28,8 @@ use Dedoc\Scramble\Attributes\Group;
 #[Group(name: 'Member Dashboard API')]
 class MemberDashboardController extends Controller
 {
+    public function __construct(private readonly CalendarVisibility $visibility, private readonly Occurrences $occurrences) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -42,7 +50,7 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'description' => $invoice->notes ?? 'Invoice',
                     'total_amount' => $invoice->total,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'due_date' => $invoice->due_date,
                     'created_at' => $invoice->created_at,
                 ];
@@ -78,38 +86,17 @@ class MemberDashboardController extends Controller
 
         $yahrzeits = $member->yahrzeits()
             ->get()
-            ->filter(function ($yahrzeit) use ($startDate, $endDate) {
-                if (! $yahrzeit->date_of_death) {
-                    return false;
-                }
-
-                // Calculate occurrence in current year based on date_of_death
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate($startDate->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt($startDate)) {
-                    $currentYearOccurrence->addYear();
-                }
-
-                return $currentYearOccurrence->between($startDate, $endDate);
-            })
             ->map(function ($yahrzeit) {
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate(Carbon::today()->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt(Carbon::today())) {
-                    $currentYearOccurrence->addYear();
-                }
-
                 return [
                     'id' => $yahrzeit->id,
                     'name' => $yahrzeit->name,
                     'hebrew_name' => $yahrzeit->hebrew_name,
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
-                    'occurrence_date' => $currentYearOccurrence->toDateString(),
+                    'occurrence_date' => $this->occurrences->next($yahrzeit)?->toDateString(),
                 ];
             })
+            ->filter(fn ($yahrzeit) => $yahrzeit['occurrence_date'] && $yahrzeit['occurrence_date'] <= $endDate->toDateString())
             ->sortBy('occurrence_date')
             ->values();
 
@@ -129,7 +116,8 @@ class MemberDashboardController extends Controller
 
         // Get upcoming events (next 90 days)
         $eventsEndDate = Carbon::today()->addDays(90);
-        $events = Event::where('event_start', '>=', $startDate->toDateString())
+        $events = $this->visibility->eventsVisibleTo($user)
+            ->where('event_start', '>=', $startDate->toDateString())
             ->where('event_start', '<=', $eventsEndDate->toDateString())
             ->orderBy('event_start', 'asc')
             ->limit(10)
@@ -159,6 +147,7 @@ class MemberDashboardController extends Controller
         }
 
         return Inertia::render('member/dashboard', [
+            'jewishCalendar' => app(JewishCalendar::class)->summary(),
             'member' => [
                 'id' => $member->id,
                 'first_name' => $member->first_name,
@@ -194,10 +183,11 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'invoice_date' => $invoice->invoice_date,
                     'due_date' => $invoice->due_date,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'total' => $invoice->total,
                     'amount_paid' => $invoice->amount_paid,
                     'balance' => $invoice->balance,
+                    'payable_balance' => $invoice->payableBalance(),
                     'notes' => $invoice->notes,
                 ];
             });
@@ -246,12 +236,15 @@ class MemberDashboardController extends Controller
                 'invoice_number' => $invoice->invoice_number,
                 'invoice_date' => $invoice->invoice_date,
                 'due_date' => $invoice->due_date,
-                'status' => $invoice->status,
+                'status' => $invoice->displayStatus(),
                 'subtotal' => $invoice->subtotal,
                 'tax_amount' => $invoice->tax_amount,
                 'total' => $invoice->total,
                 'amount_paid' => $invoice->amount_paid,
                 'balance' => $invoice->balance,
+                'payable_balance' => $invoice->payableBalance(),
+                'pending_amount' => $invoice->pendingAmount(),
+                'autopay' => app(Autopay::class)->noticeFor($invoice),
                 'notes' => $invoice->notes,
                 'created_at' => $invoice->created_at,
                 'items' => $invoice->items->map(function ($item) {
@@ -263,7 +256,7 @@ class MemberDashboardController extends Controller
                         'total' => $item->total,
                     ];
                 }),
-                'payments' => $invoice->payments->map(function ($payment) {
+                'payments' => $invoice->payments->reject->isUnfinishedRefund()->values()->map(function ($payment) {
                     return [
                         'id' => $payment->id,
                         'amount' => $payment->amount,
@@ -271,13 +264,15 @@ class MemberDashboardController extends Controller
                         'status' => $payment->status,
                         'paid_at' => $payment->paid_at,
                         'transaction_id' => $payment->transaction_id,
+                        // Stripe micro-deposit verification, while a bank payment waits on it.
+                        'verification_url' => $payment->status === 'pending' ? ($payment->payment_details['verification_url'] ?? null) : null,
                     ];
                 }),
             ],
         ]);
     }
 
-    public function profile(Request $request)
+    public function profile(Request $request, Consents $consents)
     {
         $user = $request->user();
         $member = $user->member;
@@ -305,6 +300,11 @@ class MemberDashboardController extends Controller
                 'date_of_birth' => $member->dob,
                 'anniversary_date' => $member->anniversary_date,
             ],
+            'directory' => DirectoryPolicy::canView($user) && DirectoryPolicy::isEligible($member) ? [
+                'choices' => DirectoryPolicy::choicesFor($member),
+                'chosen' => $member->directory_choices !== null,
+            ] : null,
+            'textConsent' => SmsSettings::ready() && ! $member->deceased ? $consents->describe($member) : null,
         ]);
     }
 
@@ -494,33 +494,7 @@ class MemberDashboardController extends Controller
         $yahrzeits = $member->yahrzeits()
             ->get()
             ->map(function ($yahrzeit) {
-                // Calculate next occurrence
-                $occurrence = null;
-                $currentYearOccurrence = null;
-                $nextYearOccurrence = null;
-                $daysUntil = null;
-
-                if ($yahrzeit->date_of_death) {
-                    $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                    $currentYearOccurrence = Carbon::createFromDate(
-                        Carbon::today()->year,
-                        $occurrence->month,
-                        $occurrence->day
-                    );
-
-                    if ($currentYearOccurrence->lt(Carbon::today())) {
-                        $nextYearOccurrence = Carbon::createFromDate(
-                            Carbon::today()->year + 1,
-                            $occurrence->month,
-                            $occurrence->day
-                        );
-                        $nextOccurrence = $nextYearOccurrence;
-                    } else {
-                        $nextOccurrence = $currentYearOccurrence;
-                    }
-
-                    $daysUntil = (int) round(Carbon::today()->diffInDays($nextOccurrence, false));
-                }
+                $next = $this->occurrences->next($yahrzeit);
 
                 return [
                     'id' => $yahrzeit->id,
@@ -533,11 +507,11 @@ class MemberDashboardController extends Controller
                     'hebrew_year_of_death' => $yahrzeit->hebrew_year_of_death,
                     'observance_type' => $yahrzeit->observance_type,
                     'notes' => $yahrzeit->notes,
-                    'next_occurrence' => $nextOccurrence?->toDateString(),
-                    'days_until' => $daysUntil,
+                    'next_occurrence' => $next?->toDateString(),
+                    'days_until' => $next ? (int) Occurrences::today()->diffInDays($next) : null,
                 ];
             })
-            ->sortBy('days_until')
+            ->sortBy(fn ($yahrzeit) => $yahrzeit['days_until'] ?? PHP_INT_MAX)
             ->values();
 
         return Inertia::render('member/yahrzeits', [
@@ -616,10 +590,10 @@ class MemberDashboardController extends Controller
         // Get upcoming events that member can register for (where they haven't RSVP'd)
         $rsvpedEventIds = $member->rsvps()->pluck('event_id')->toArray();
 
-        $availableEvents = Event::with('ticketTypes')
+        $availableEvents = $this->visibility->eventsVisibleTo($user)
+            ->with('ticketTypes')
             ->where('event_start', '>=', $now)
             ->where('registration_required', true)
-            ->where('public', true)
             ->whereNotIn('id', $rsvpedEventIds)
             ->where(function ($query) use ($now) {
                 $query->whereNull('registration_ends')
@@ -662,7 +636,23 @@ class MemberDashboardController extends Controller
             'upcomingRsvps' => $upcomingRsvps,
             'pastRsvps' => $pastRsvps,
             'availableEvents' => $availableEvents,
+            'calendarFeed' => route('public-calendar.member-feed', $member->calendarFeedToken()),
+            'publicCalendar' => route('public-calendar.index'),
         ]);
+    }
+
+    /** Replace the member's private calendar feed address; the old one stops working. */
+    public function resetCalendarFeed(Request $request)
+    {
+        $member = $request->user()->member;
+
+        if (! $member) {
+            return redirect()->route('dashboard')->with('error', 'No member profile found.');
+        }
+
+        $member->resetCalendarFeedToken();
+
+        return back()->with('success', 'Your calendar feed has a new address. Subscribe again with the new link.');
     }
 
     public function registerForEvent(Request $request, Event $event)
@@ -675,17 +665,16 @@ class MemberDashboardController extends Controller
         }
 
         // Validate registration is allowed
-        if (! $event->registration_required || ! $event->public) {
+        if (! $event->public) {
             return back()->with('error', 'Registration is not available for this event.');
         }
 
-        $now = now();
-        if ($event->registration_ends && $event->registration_ends < $now) {
-            return back()->with('error', 'Registration for this event has closed.');
+        if (! $this->visibility->eventsVisibleTo($user)->whereKey($event->id)->exists()) {
+            abort(404);
         }
 
-        if ($event->registration_starts && $event->registration_starts > $now) {
-            return back()->with('error', 'Registration for this event has not yet opened.');
+        if ($reason = $event->registrationClosedReason()) {
+            return back()->with('error', $reason);
         }
 
         // Check if already registered
@@ -895,7 +884,7 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'description' => $invoice->notes ?? 'Invoice',
                     'total_amount' => $invoice->total,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'due_date' => $invoice->due_date,
                     'created_at' => $invoice->created_at,
                 ];
@@ -931,38 +920,17 @@ class MemberDashboardController extends Controller
 
         $yahrzeits = $member->yahrzeits()
             ->get()
-            ->filter(function ($yahrzeit) use ($startDate, $endDate) {
-                if (! $yahrzeit->date_of_death) {
-                    return false;
-                }
-
-                // Calculate occurrence in current year based on date_of_death
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate($startDate->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt($startDate)) {
-                    $currentYearOccurrence->addYear();
-                }
-
-                return $currentYearOccurrence->between($startDate, $endDate);
-            })
             ->map(function ($yahrzeit) {
-                $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                $currentYearOccurrence = Carbon::createFromDate(Carbon::today()->year, $occurrence->month, $occurrence->day);
-
-                if ($currentYearOccurrence->lt(Carbon::today())) {
-                    $currentYearOccurrence->addYear();
-                }
-
                 return [
                     'id' => $yahrzeit->id,
                     'name' => $yahrzeit->name,
                     'hebrew_name' => $yahrzeit->hebrew_name,
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
-                    'occurrence_date' => $currentYearOccurrence->toDateString(),
+                    'occurrence_date' => $this->occurrences->next($yahrzeit)?->toDateString(),
                 ];
             })
+            ->filter(fn ($yahrzeit) => $yahrzeit['occurrence_date'] && $yahrzeit['occurrence_date'] <= $endDate->toDateString())
             ->sortBy('occurrence_date')
             ->values();
 
@@ -981,7 +949,8 @@ class MemberDashboardController extends Controller
             });
 
         // Get upcoming events (next 60 days)
-        $events = Event::where('event_start', '>=', $startDate->toDateString())
+        $events = $this->visibility->eventsVisibleTo($user)
+            ->where('event_start', '>=', $startDate->toDateString())
             ->where('event_start', '<=', $endDate->toDateString())
             ->orderBy('event_start', 'asc')
             ->limit(10)
@@ -1144,10 +1113,11 @@ class MemberDashboardController extends Controller
                     'invoice_number' => $invoice->invoice_number,
                     'invoice_date' => $invoice->invoice_date,
                     'due_date' => $invoice->due_date,
-                    'status' => $invoice->status,
+                    'status' => $invoice->displayStatus(),
                     'total' => $invoice->total,
                     'amount_paid' => $invoice->amount_paid,
                     'balance' => $invoice->balance,
+                    'payable_balance' => $invoice->payableBalance(),
                     'notes' => $invoice->notes,
                 ];
             });
@@ -1199,12 +1169,14 @@ class MemberDashboardController extends Controller
                 'invoice_number' => $invoice->invoice_number,
                 'invoice_date' => $invoice->invoice_date,
                 'due_date' => $invoice->due_date,
-                'status' => $invoice->status,
+                'status' => $invoice->displayStatus(),
                 'subtotal' => $invoice->subtotal,
                 'tax_amount' => $invoice->tax_amount,
                 'total' => $invoice->total,
                 'amount_paid' => $invoice->amount_paid,
                 'balance' => $invoice->balance,
+                'payable_balance' => $invoice->payableBalance(),
+                'pending_amount' => $invoice->pendingAmount(),
                 'notes' => $invoice->notes,
                 'created_at' => $invoice->created_at,
                 'items' => $invoice->items->map(function ($item) {
@@ -1216,7 +1188,7 @@ class MemberDashboardController extends Controller
                         'total' => $item->total,
                     ];
                 }),
-                'payments' => $invoice->payments->map(function ($payment) {
+                'payments' => $invoice->payments->reject->isUnfinishedRefund()->values()->map(function ($payment) {
                     return [
                         'id' => $payment->id,
                         'amount' => $payment->amount,
@@ -1224,6 +1196,8 @@ class MemberDashboardController extends Controller
                         'status' => $payment->status,
                         'paid_at' => $payment->paid_at,
                         'transaction_id' => $payment->transaction_id,
+                        // Stripe micro-deposit verification, while a bank payment waits on it.
+                        'verification_url' => $payment->status === 'pending' ? ($payment->payment_details['verification_url'] ?? null) : null,
                     ];
                 }),
             ],
@@ -1354,28 +1328,7 @@ class MemberDashboardController extends Controller
         $yahrzeits = $member->yahrzeits()
             ->get()
             ->map(function ($yahrzeit) {
-                // Calculate next occurrence
-                $occurrence = null;
-                $currentYearOccurrence = null;
-                $nextYearOccurrence = null;
-                $daysUntil = null;
-
-                if ($yahrzeit->date_of_death) {
-                    $occurrence = Carbon::parse($yahrzeit->date_of_death);
-                    $currentYearOccurrence = Carbon::createFromDate(
-                        Carbon::today()->year,
-                        $occurrence->month,
-                        $occurrence->day
-                    );
-
-                    if ($currentYearOccurrence->lt(Carbon::today())) {
-                        $nextOccurrence = $currentYearOccurrence->copy()->addYear();
-                    } else {
-                        $nextOccurrence = $currentYearOccurrence;
-                    }
-
-                    $daysUntil = Carbon::today()->diffInDays($nextOccurrence, false);
-                }
+                $next = $this->occurrences->next($yahrzeit);
 
                 return [
                     'id' => $yahrzeit->id,
@@ -1384,11 +1337,11 @@ class MemberDashboardController extends Controller
                     'relationship' => $yahrzeit->pivot->relationship ?? 'Unknown',
                     'date_of_death' => $yahrzeit->date_of_death,
                     'hebrew_date_of_death' => $yahrzeit->hebrew_date_of_death,
-                    'next_occurrence' => $nextOccurrence ? $nextOccurrence->toDateString() : null,
-                    'days_until' => $daysUntil,
+                    'next_occurrence' => $next?->toDateString(),
+                    'days_until' => $next ? (int) Occurrences::today()->diffInDays($next) : null,
                 ];
             })
-            ->sortBy('days_until')
+            ->sortBy(fn ($yahrzeit) => $yahrzeit['days_until'] ?? PHP_INT_MAX)
             ->values();
 
         return response()->json([
@@ -1400,103 +1353,4 @@ class MemberDashboardController extends Controller
             'yahrzeits' => $yahrzeits,
         ]);
     }
-
-    /**
-     * API: Pay an invoice (from external payment system)
-     */
-    public function apiPayInvoice(Request $request, $id)
-    {
-        $user = $request->user();
-        $member = $user->member;
-
-        if (! $member) {
-            return response()->json(['error' => 'No member profile found.'], 404);
-        }
-
-        $invoice = Invoice::find($id);
-
-        if (! $invoice) {
-            return response()->json(['error' => 'Invoice not found.'], 404);
-        }
-
-        // Verify the invoice belongs to this member
-        if ($invoice->member_id !== $member->id) {
-            return response()->json(['error' => 'You do not have permission to pay this invoice.'], 403);
-        }
-
-        // Check if invoice is already paid
-        if ($invoice->status === 'paid') {
-            return response()->json(['error' => 'This invoice has already been paid.'], 400);
-        }
-
-        // Validate payment data
-        $validated = $request->validate([
-            'amount' => 'required|numeric|min:0.01|max:'.$invoice->balance,
-            'payment_method' => 'required|string|in:stripe,authorize_net,paypal,credit_card,external',
-            'transaction_id' => 'nullable|string',
-            'payment_details' => 'nullable|array',
-        ]);
-
-        $paymentAmount = (float) $validated['amount'];
-
-        // Create payment record
-        $payment = Payment::create([
-            'invoice_id' => $invoice->id,
-            'member_id' => $member->id,
-            'amount' => $paymentAmount,
-            'payment_method' => $validated['payment_method'],
-            'transaction_id' => $validated['transaction_id'] ?? null,
-            'status' => 'completed',
-            'payment_details' => $validated['payment_details'] ?? null,
-            'paid_at' => now(),
-        ]);
-
-        // Update invoice amount_paid and status
-        $newAmountPaid = $invoice->amount_paid + $paymentAmount;
-        $newStatus = $newAmountPaid >= $invoice->total ? 'paid' : 'partial';
-
-        $invoice->update([
-            'amount_paid' => $newAmountPaid,
-            'status' => $newStatus,
-        ]);
-
-        // Reload invoice with items
-        $invoice = Invoice::with('items')->find($id);
-
-        return response()->json([
-            'success' => true,
-            'message' => $newStatus === 'paid'
-                ? 'Payment processed successfully! Invoice is now fully paid.'
-                : 'Partial payment processed successfully!',
-            'payment' => [
-                'id' => $payment->id,
-                'amount' => $payment->amount,
-                'payment_method' => $payment->payment_method,
-                'transaction_id' => $payment->transaction_id,
-                'status' => $payment->status,
-                'paid_at' => $payment->paid_at->toISOString(),
-            ],
-            'invoice' => [
-                'id' => $invoice->id,
-                'invoice_number' => $invoice->invoice_number,
-                'description' => $invoice->notes ?? 'Invoice',
-                'total' => $invoice->total,
-                'amount_paid' => $invoice->amount_paid,
-                'balance' => $invoice->balance,
-                'status' => $invoice->status,
-                'due_date' => $invoice->due_date,
-                'items' => $invoice->items->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'description' => $item->description,
-                        'quantity' => $item->quantity,
-                        'unit_price' => $item->unit_price,
-                        'amount' => $item->amount,
-                        'amount_paid' => $item->amount_paid,
-                    ];
-                }),
-            ],
-        ]);
-    }
-
 }

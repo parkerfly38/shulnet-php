@@ -15,5 +15,9 @@ yarn-error.log
 .git
 .gitignore
 .gitattributes
+/.venv
+/.cursor
+/.github/modernize/.runtime
+/.claude
 README.md
 docker-compose.yml

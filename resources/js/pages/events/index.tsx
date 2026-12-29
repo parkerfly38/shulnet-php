@@ -4,7 +4,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trash2, Edit, Plus, Search, Eye, Calendar, Clock, MapPin, Users } from 'lucide-react';
+import { Trash2, Edit, Plus, Search, Eye, Calendar, Clock, MapPin, Users, Repeat } from 'lucide-react';
+import DeleteEventDialog from '@/components/events/delete-event-dialog';
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BreadcrumbItem } from '@/types';
@@ -37,6 +38,8 @@ interface Event {
     location?: string;
     members_only: boolean;
     calendar: Calendar;
+    series_id: number | null;
+    is_exception: boolean;
     created_at: string;
     updated_at: string;
 }
@@ -97,11 +100,8 @@ export default function EventsIndex({ events, calendars, filters }: Props) {
     router.get('/admin/events', {}, { preserveState: true });
   };
 
-  const handleDelete = (event: Event) => {
-    if (confirm(`Are you sure you want to delete the event "${event.title}"?`)) {
-      router.delete(`/admin/events/${event.id}`);
-    }
-  };
+  const [deleting, setDeleting] = useState<Event | null>(null);
+  const handleDelete = (event: Event) => setDeleting(event);
 
   const formatDateTime = (dateString: string, allDay: boolean) => {
     const date = new Date(dateString);
@@ -232,6 +232,12 @@ export default function EventsIndex({ events, calendars, filters }: Props) {
                             {event.all_day ? (
                               <div className="text-xs text-gray-500">{t('All day')}</div>
                             ) : null}
+                            {event.series_id ? (
+                              <div className="flex items-center gap-1 text-xs text-gray-500">
+                                <Repeat className="h-3 w-3" />
+                                {t('Repeats')}
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       </td>
@@ -354,6 +360,7 @@ export default function EventsIndex({ events, calendars, filters }: Props) {
           )}
         </div>
       </div>
+      <DeleteEventDialog event={deleting} onClose={() => setDeleting(null)} />
     </AppLayout>
   );
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Member extends Model
 {
@@ -18,6 +19,9 @@ class Member extends Model
 
     /** @use HasFactory<\Database\Factories\MemberFactory> */
     use HasFactory;
+
+    /** The private calendar feed secret never goes to pages or the API. */
+    protected $hidden = ['calendar_token'];
 
     protected $fillable = [
         'member_type',
@@ -53,6 +57,7 @@ class Member extends Model
         'anniversary_date',
         'parent_id',
         'user_id',
+        'no_invoice_reminders',
     ];
 
     protected $casts = [
@@ -68,10 +73,31 @@ class Member extends Model
         'deceased' => 'boolean',
         'briabatorah' => 'boolean',
         'maftir' => 'boolean',
+        'no_invoice_reminders' => 'boolean',
+        // What the member shows in the directory; read and written through DirectoryPolicy
+        'directory_choices' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        // Yahrzeits the office hasn't accepted belong to this member alone, so they go too.
+        static::deleting(fn (Member $member) => $member->unofficialYahrzeits()->get()->each->delete());
+    }
+
+    /** Yahrzeits this member added that are not in the office's list. */
+    public function unofficialYahrzeits(): BelongsToMany
+    {
+        return $this->yahrzeits()->unofficial();
+    }
+
+    /** Birthdays and anniversaries this member added. For this member's eyes only. */
+    public function personalEvents(): HasMany
+    {
+        return $this->hasMany(PersonalEvent::class);
+    }
+
     /**
-     * Get the yahrzeits associated with this member.
+     * Get the official yahrzeits associated with this member.
      */
     public function yahrzeits(): BelongsToMany
     {
@@ -83,6 +109,16 @@ class Member extends Model
     /**
      * Get all membership periods for this member.
      */
+    public function pledges(): HasMany
+    {
+        return $this->hasMany(Pledge::class);
+    }
+
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
+    }
+
     public function membershipPeriods(): HasMany
     {
         return $this->hasMany(MembershipPeriod::class);
@@ -194,6 +230,26 @@ class Member extends Model
     }
 
     /**
+     * The secret in this member's private calendar feed URL, created on first use.
+     */
+    public function calendarFeedToken(): string
+    {
+        if (! $this->calendar_token) {
+            $this->forceFill(['calendar_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+        }
+
+        return $this->calendar_token;
+    }
+
+    /** A new feed URL; the old one stops working. */
+    public function resetCalendarFeedToken(): string
+    {
+        $this->forceFill(['calendar_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+
+        return $this->calendar_token;
+    }
+
+    /**
      * Get all event RSVPs for this member.
      */
     public function rsvps(): HasMany
@@ -222,6 +278,12 @@ class Member extends Model
     public function emailRecords(): HasMany
     {
         return $this->hasMany(EmailRecord::class);
+    }
+
+    /** What the member said about text messages. To decide whether to text them, ask App\Services\Sms\Consents. */
+    public function smsConsent(): HasOne
+    {
+        return $this->hasOne(SmsConsent::class);
     }
 
     /**

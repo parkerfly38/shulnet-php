@@ -160,12 +160,9 @@ export default function IntermentsShow({ interment }: Readonly<Props>) {
                     >
                       {interment.deed.deed_number}
                     </Link>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                      {interment.deed.plot_location}
-                      {interment.deed.section && ` - ${interment.deed.section}`}
-                      {interment.deed.row && `-${interment.deed.row}`}
-                      {` #${interment.deed.plot_number}`}
-                    </p>
+                    {interment.gravesite?.full_location && (
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{interment.gravesite.full_location}</p>
+                    )}
                     {interment.deed.member && (
                       <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
                         {t('Owned by')}{' '}

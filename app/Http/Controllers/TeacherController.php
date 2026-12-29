@@ -54,8 +54,11 @@ class TeacherController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->validate(['first_name' => 'nullable|string', 'last_name' => 'nullable|string', 'email' => 'nullable|email', 'phone' => 'nullable|string']);
-        $model = Teacher::create($data);
+        $model = Teacher::create($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.teachers.index')->with('success', 'Teacher created successfully.');
+        }
 
         return response()->json($model, 201);
     }
@@ -70,8 +73,11 @@ class TeacherController extends Controller
     public function update(Request $request, $id)
     {
         $model = Teacher::findOrFail($id);
-        $data = $request->validate(['first_name' => 'nullable|string', 'last_name' => 'nullable|string', 'email' => 'nullable|email', 'phone' => 'nullable|string']);
-        $model->update($data);
+        $model->update($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.teachers.show', $model->id)->with('success', 'Teacher updated successfully.');
+        }
 
         return response()->json($model);
     }
@@ -89,5 +95,25 @@ class TeacherController extends Controller
         $model->delete();
 
         return response()->json(null, 204);
+    }
+
+    /** The fields the teacher forms send. */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'title' => 'nullable|string|max:255',
+            'first_name' => 'nullable|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'position_title' => 'nullable|string|max:255',
+            'emploee_code' => 'nullable|string|max:255',
+            'qualifications' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'picture_url' => 'nullable|string|max:255',
+        ]);
     }
 }

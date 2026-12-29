@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Services\Fundraising\PledgeService;
 use App\Traits\Auditable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\DB;
 
 class Invoice extends Model
 {
@@ -59,6 +62,25 @@ class Invoice extends Model
         return (float) ($this->total - $this->amount_paid);
     }
 
+    /** Bank payments submitted but not yet settled. They don't count in amount_paid until they clear. */
+    public function pendingAmount(): float
+    {
+        return round((float) ($this->attributes['pending_amount']
+            ?? $this->payments()->where('status', Payment::STATUS_PENDING)->sum('amount')), 2);
+    }
+
+    /** What can still be paid now: the balance less any bank payment that is on its way. */
+    public function payableBalance(): float
+    {
+        return max(0, round($this->balance - $this->pendingAmount(), 2));
+    }
+
+    /** The status to show people: "pending" while a bank payment is clearing and the invoice isn't paid. */
+    public function displayStatus(): string
+    {
+        return ! in_array($this->status, ['paid', 'cancelled'], true) && $this->pendingAmount() > 0 ? 'pending' : $this->status;
+    }
+
     /**
      * Check if invoice is fully paid
      */
@@ -95,6 +117,23 @@ class Invoice extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function eventRsvps(): HasMany
+    {
+        return $this->hasMany(EventRSVP::class);
+    }
+
+    /** Reminder emails about this invoice, newest first. */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(InvoiceReminder::class)->latest('id');
+    }
+
+    /** Where autopay stands on this invoice; null until autopay tries it. */
+    public function autopayCharge(): HasOne
+    {
+        return $this->hasOne(AutopayCharge::class);
+    }
+
     public function parentInvoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'parent_invoice_id');
@@ -111,6 +150,85 @@ class Invoice extends Model
     }
 
     /**
+     * Record a completed payment against this invoice: spread it over the lines in sort order, update
+     * the invoice's paid amount and status, and record a campaign gift for any pledge lines it pays.
+     *
+     * @param  float|null  $amount  only this much of the payment, when a refund of it fell through
+     */
+    public function applyPayment(Payment $payment, ?float $amount = null): void
+    {
+        DB::transaction(function () use ($payment, $amount) {
+            $amount = round($amount ?? (float) $payment->amount, 2);
+            $remaining = $amount;
+
+            foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $itemBalance = round((float) $item->total - (float) $item->amount_paid, 2);
+
+                if ($itemBalance <= 0) {
+                    continue;
+                }
+
+                $applied = min($remaining, $itemBalance);
+                $item->amount_paid = (float) $item->amount_paid + $applied;
+                $item->save();
+                $remaining = round($remaining - $applied, 2);
+
+                if ($item->pledge_id) {
+                    app(PledgeService::class)->recordInvoiceItemPayment($item, $applied, $payment);
+                }
+            }
+
+            $amountPaid = (float) $this->amount_paid + $amount;
+
+            $this->update([
+                'amount_paid' => $amountPaid,
+                'status' => $amountPaid >= (float) $this->total ? 'paid' : 'partial',
+            ]);
+        });
+    }
+
+    /**
+     * Take back a payment that had been applied, e.g. a bank debit returned after it settled. The lines are
+     * re-spread over what is still paid, gifts the payment recorded for pledge lines are removed (so the
+     * pledge reopens), and the invoice goes back to partial, overdue or open.
+     */
+    public function reversePayment(Payment $payment, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($payment, $reason) {
+            Gift::withoutGlobalScope('settled')->where('payment_id', $payment->id)->get()->each->delete();
+
+            $payment->update(['status' => Payment::STATUS_REVERSED, 'failure_reason' => $reason]);
+
+            // Any part already refunded came off the invoice then.
+            $paid = max(0, round((float) $this->amount_paid - $payment->netAmount(), 2));
+            $remaining = $paid;
+
+            foreach ($this->items()->orderBy('sort_order')->orderBy('id')->get() as $item) {
+                $applied = min($remaining, (float) $item->total);
+                $item->update(['amount_paid' => $applied]);
+                $remaining = round($remaining - $applied, 2);
+            }
+
+            $this->update(['amount_paid' => $paid, 'status' => $this->statusWhenPaid($paid)]);
+        });
+    }
+
+    /** The status that fits once money has come back off the invoice. */
+    public function statusWhenPaid(float $paid): string
+    {
+        return match (true) {
+            $paid >= (float) $this->total => 'paid',
+            $paid > 0 => 'partial',
+            $this->due_date && $this->due_date->isPast() => 'overdue',
+            default => 'open',
+        };
+    }
+
+    /**
      * Calculate totals from items
      */
     public function calculateTotals(): void
@@ -124,10 +242,17 @@ class Invoice extends Model
      */
     public static function generateInvoiceNumber(): string
     {
-        $lastInvoice = self::orderBy('id', 'desc')->first();
-        $number = $lastInvoice ? intval(substr($lastInvoice->invoice_number, 4)) + 1 : 1;
+        // Older screens also wrote numbers like INV-2026-000085, so read only plain INV-nnnnnn numbers
+        // and skip any number already taken; the newest invoice's number alone could repeat one.
+        $highest = self::where('invoice_number', 'like', 'INV-%')->pluck('invoice_number')
+            ->map(fn (string $n) => preg_match('/^INV-(\d+)$/', $n, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
 
-        return 'INV-'.str_pad($number, 6, '0', STR_PAD_LEFT);
+        do {
+            $candidate = 'INV-'.str_pad((string) ++$highest, 6, '0', STR_PAD_LEFT);
+        } while (self::where('invoice_number', $candidate)->exists());
+
+        return $candidate;
     }
 
     /**
@@ -158,6 +283,8 @@ class Invoice extends Model
         $newInvoice->invoice_date = $this->next_invoice_date;
         $newInvoice->due_date = $this->next_invoice_date->copy()->addDays(30);
         $newInvoice->status = 'draft';
+        // What was paid on this invoice doesn't carry over to the next one.
+        $newInvoice->amount_paid = 0;
         $newInvoice->parent_invoice_id = $this->id;
         $newInvoice->last_invoice_date = null;
 
@@ -170,6 +297,7 @@ class Invoice extends Model
         foreach ($this->items as $item) {
             $newItem = $item->replicate();
             $newItem->invoice_id = $newInvoice->id;
+            $newItem->amount_paid = 0;
             $newItem->save();
         }
 

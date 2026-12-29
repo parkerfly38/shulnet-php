@@ -43,26 +43,19 @@ Ensure your Zoom app has the following scopes:
 - `meeting:write:meeting` - Update meetings
 - `user:read:admin` - Read user information
 
-### Step 3: Environment Configuration
+### Step 3: Enter Credentials in Settings
 
-Add the following to your `.env` file:
+Zoom is configured in the database, not in `.env`. Sign in as an admin, open **Settings** (`/admin/settings`), and fill in the **Integrations** section:
 
-```env
-ZOOM_ACCOUNT_ID=your-account-id
-ZOOM_CLIENT_ID=your-client-id
-ZOOM_CLIENT_SECRET=your-client-secret
-ZOOM_USER_ID=me
-```
+- **Enable Zoom**: on
+- **Zoom Account ID**: your Zoom Account ID
+- **Zoom Client ID**: your Zoom Client ID
+- **Zoom Client Secret**: your Zoom Client Secret
+- **Zoom User**: `me` to host as the account owner, or a specific Zoom user ID or email
 
-### Step 4: Enable Zoom Integration in Settings
+Changes apply to the next meeting created or updated. No restart or config cache clear is needed.
 
-The Zoom settings are now available in your application's settings table. You can enable/disable Zoom integration through the admin interface by setting:
-
-- `zoom_enabled` = `true`
-- `zoom_account_id` = Your Zoom Account ID
-- `zoom_client_id` = Your Zoom Client ID  
-- `zoom_client_secret` = Your Zoom Client Secret
-- `zoom_user_id` = `me` (or specific Zoom user ID)
+**Upgrading from an older release:** older versions read `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` and `ZOOM_USER_ID` from `.env`. The migration `2026_12_13_000001_move_zoom_credentials_from_env_to_settings` copies those values into any Zoom setting that is still blank. After `php artisan migrate`, check the Integrations section, then remove the `ZOOM_*` lines from `.env`.
 
 ## Database Changes
 

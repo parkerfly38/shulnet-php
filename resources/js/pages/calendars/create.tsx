@@ -27,18 +27,29 @@ const breadcrumbs: BreadcrumbItem[] = [
   },
 ];
 
-interface CalendarFormData {
+interface BoardOption {
+    id: number;
     name: string;
-    members_only: boolean;
-    public: boolean;
 }
 
-export default function CalendarCreate() {
+interface CalendarFormData {
+    name: string;
+    slug: string;
+    description: string;
+    members_only: boolean;
+    public: boolean;
+    board_id: number | null;
+}
+
+export default function CalendarCreate({ boards }: { boards: BoardOption[] }) {
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CalendarFormData>({
         name: '',
+        slug: '',
+        description: '',
         members_only: false,
         public: false,
+        board_id: null,
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -83,6 +94,29 @@ export default function CalendarCreate() {
                                 />
                                 {errors.name && <p className="text-sm text-red-600 mt-1">{errors.name}</p>}
                             </div>
+                            <div>
+                                <Label htmlFor="slug">{t('Web address name')}</Label>
+                                <Input
+                                    id="slug"
+                                    value={data.slug}
+                                    onChange={(e) => setData('slug', e.target.value)}
+                                    className={errors.slug ? 'border-red-500' : ''}
+                                    placeholder={t('Made from the name if left blank')}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">{t('Used in the public calendar and feed addresses. Letters, numbers and dashes only.')}</p>
+                                {errors.slug && <p className="text-sm text-red-600 mt-1">{errors.slug}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="description">{t('Description')}</Label>
+                                <Textarea
+                                    id="description"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    rows={2}
+                                    placeholder={t('Shown on the public calendar page')}
+                                />
+                                {errors.description && <p className="text-sm text-red-600 mt-1">{errors.description}</p>}
+                            </div>
                         </CardContent>
                     </Card>
 
@@ -94,7 +128,7 @@ export default function CalendarCreate() {
                                 {t('Visibility Settings')}
                             </CardTitle>
                             <CardDescription>
-                                {t('Control who can view events in this calendar')}
+                                {t('Choose one audience: public, members only, a board, or administrators only')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -102,7 +136,10 @@ export default function CalendarCreate() {
                                 <Checkbox
                                     id="public"
                                     checked={data.public}
-                                    onCheckedChange={(checked) => setData('public', checked as boolean)}
+                                    onCheckedChange={(checked) => setData({
+                                        ...data,
+                                        public: checked as boolean,
+                                    })}
                                 />
                                 <Label htmlFor="public" className="flex items-center gap-2">
                                     <Globe className="h-4 w-4" />
@@ -117,7 +154,10 @@ export default function CalendarCreate() {
                                 <Checkbox
                                     id="members_only"
                                     checked={data.members_only}
-                                    onCheckedChange={(checked) => setData('members_only', checked as boolean)}
+                                    onCheckedChange={(checked) => setData({
+                                        ...data,
+                                        members_only: checked as boolean,
+                                    })}
                                 />
                                 <Label htmlFor="members_only" className="flex items-center gap-2">
                                     <Users className="h-4 w-4" />
@@ -128,7 +168,32 @@ export default function CalendarCreate() {
                                 {t('Members only calendars require authentication to view')}
                             </p>
 
-                            {!data.public && !data.members_only && (
+                            <div>
+                                <Label htmlFor="board_id">{t('Board')}</Label>
+                                <select
+                                    id="board_id"
+                                    value={data.board_id ?? ''}
+                                    onChange={(e) => {
+                                        const boardId = e.target.value ? Number(e.target.value) : null;
+                                        setData({
+                                            ...data,
+                                            board_id: boardId,
+                                        });
+                                    }}
+                                    className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                >
+                                    <option value="">{t('No board')}</option>
+                                    {boards.map((board) => (
+                                        <option key={board.id} value={board.id}>{board.name}</option>
+                                    ))}
+                                </select>
+                                <p className="text-sm text-gray-600 mt-1">
+                                    {t('A board calendar is visible to current members of that board after they sign in.')}
+                                </p>
+                                {errors.board_id && <p className="text-sm text-red-600 mt-1">{errors.board_id}</p>}
+                            </div>
+
+                            {!data.public && !data.members_only && !data.board_id && (
                                 <Alert>
                                     <AlertDescription>
                                         {t('This calendar will be private and only accessible to administrators.')}
@@ -140,6 +205,14 @@ export default function CalendarCreate() {
                                 <Alert>
                                     <AlertDescription>
                                         <strong>{t('Note:')}</strong> This calendar will be visible to members only (members_only takes precedence over public).
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            {data.board_id && (data.public || data.members_only) && (
+                                <Alert>
+                                    <AlertDescription>
+                                        {t('A board calendar cannot also be public or members only.')}
                                     </AlertDescription>
                                 </Alert>
                             )}

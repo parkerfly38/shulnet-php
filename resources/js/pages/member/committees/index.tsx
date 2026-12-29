@@ -7,27 +7,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Users, CalendarDays, FileText, ChevronRight } from 'lucide-react';
 
-interface CommitteeMember {
-  id: number;
-  first_name: string;
-  last_name: string;
-  pivot?: {
-    title?: string;
-    term_start_date?: string;
-    term_end_date?: string;
-  };
-}
-
 interface Committee {
   id: number;
   name: string;
   description?: string;
-  members: CommitteeMember[];
+  members_count: number;
   meetings_count: number;
   upcoming_meetings_count: number;
   pivot?: {
     title?: string;
-    term_start_date?: string;
     term_end_date?: string;
   };
 }
@@ -86,7 +74,7 @@ export default function MyCommittees({ committees }: Readonly<Props>) {
                         <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
                           <Users className="h-4 w-4" />
                         </div>
-                        <div className="text-2xl font-bold">{committee.members.length}</div>
+                        <div className="text-2xl font-bold">{committee.members_count}</div>
                         <div className="text-xs text-muted-foreground">{t('Members')}</div>
                       </div>
                       <div className="text-center">
