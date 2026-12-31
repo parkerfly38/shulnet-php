@@ -5,6 +5,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import SecretInput from '@/components/secret-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -296,12 +297,11 @@ export default function SettingsIndex({ settings: initialSettings, websitePages 
             
             case 'password':
                 return (
-                    <Input
+                    <SecretInput
                         id={setting.key}
-                        type="password"
                         value={value}
-                        onChange={(e) => updateSetting(setting.key, e.target.value)}
-                        placeholder="••••••••"
+                        onChange={(val) => updateSetting(setting.key, val)}
+                        allowRemove
                     />
                 );
             
