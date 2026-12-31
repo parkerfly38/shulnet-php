@@ -106,6 +106,46 @@ class HebrewCalendarService
     }
 
     /**
+     * The name ShulNET stores for a month: what the yahrzeit screens save and the monthly list looks up.
+     * PHP's month number, read for the given year; with no year, a regular year's names (6 and 7 are "Adar").
+     */
+    public function monthName(int $monthNumber, ?int $hebrewYear = null): ?string
+    {
+        $names = $hebrewYear !== null && $this->isHebrewLeapYear($hebrewYear)
+            ? self::HEBREW_MONTHS_LEAP
+            : self::HEBREW_MONTHS + [6 => 'Adar'];
+
+        return $names[$monthNumber] ?? null;
+    }
+
+    /**
+     * The stored name for a month as written in an import ("Nissan", "Adar Sheni", "8"), or null.
+     * Adar I and Adar II keep their names even without a year, so they're observed in the right
+     * Adar in leap years. A number is read for the given year (with no year, 6 and 7 are "Adar").
+     */
+    public function canonicalMonthName(string|int $month, ?int $hebrewYear = null): ?string
+    {
+        if (is_int($month) || is_numeric(trim($month))) {
+            return $this->monthName((int) $month, $hebrewYear);
+        }
+
+        $normalized = strtolower(trim($month));
+        if (in_array($normalized, ['adar 2', 'adar ii', 'adar sheni', 'adar bet', 'adar beth', 'adar b', 've-adar', 'veadar'], true)) {
+            return 'Adar II';
+        }
+        if (in_array($normalized, ['adar 1', 'adar i', 'adar rishon', 'adar aleph', 'adar a'], true)) {
+            return 'Adar I';
+        }
+        if ($normalized === 'adar') {
+            return 'Adar';
+        }
+
+        $number = $this->getMonthNumberFromName($month);
+
+        return $number === null ? null : $this->monthName($number);
+    }
+
+    /**
      * Get Hebrew month name by number
      * Takes Hebrew year into account to determine if it's a leap year
      */
@@ -199,7 +239,6 @@ class HebrewCalendarService
         }
 
         // Check common spelling variations
-        // Use regular year numbering (1-12) as baseline
         $variations = [
             // Tishrei variations (month 1)
             'tishrei' => 1,
@@ -239,29 +278,32 @@ class HebrewCalendarService
             'adar aleph' => 6,
             'adar a' => 6,
             
-            // Nisan variations (month 7 in regular year, 8 in leap year)
+            // Months 7 onward use PHP's fixed numbering, the same in every year:
+            // 7 is Adar II (Adar in a regular year), so Nisan is always 8.
+
+            // Nisan variations (month 8)
             'nisan' => 8,
             'nissan' => 8,
             
-            // Iyar variations (month 9 in regular year, 10 in leap year)
+            // Iyar variations (month 9)
             'iyar' => 9,
             'iyyar' => 9,
             
-            // Sivan variations (month 10 in regular year, 11 in leap year)
+            // Sivan variations (month 10)
             'sivan' => 10,
             'siwan' => 10,
             
-            // Tammuz variations (month 11 in regular year, 12 in leap year)
+            // Tammuz variations (month 11)
             'tammuz' => 11,
             'tamuz' => 11,
             'thammuz' => 11,
             
-            // Av variations (month 12 in regular year, 13 in leap year)
+            // Av variations (month 12)
             'av' => 12,
             'ab' => 12,
             'ov' => 12,
             
-            // Elul variations (month 13 in regular year, 14 in leap year)
+            // Elul variations (month 13)
             'elul' => 13,
             'ellul' => 13,
         ];
@@ -272,14 +314,8 @@ class HebrewCalendarService
             return null;
         }
 
-        // If Hebrew year is provided and it's a leap year, adjust month numbers
-        // Months from Nisan through Elul (7-12) need to be incremented by 1 to become 8-13
-        if ($hebrewYear !== null && $this->isHebrewLeapYear($hebrewYear)) {
-            if ($monthNumber >= 7 && $monthNumber <= 12) {
-                $monthNumber++;
-            }
-        }
-
+        // PHP's calendar numbers the months the same way every year (Nisan is always 8), so only
+        // Adar II, handled above, depends on the year. Shifting Nisan-Av in leap years gave the next month.
         return $monthNumber;
     }
 

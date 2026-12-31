@@ -186,4 +186,54 @@ class HebrewCalendarServiceTest extends TestCase
         $this->assertStringContainsString('Tishrei', $result['formatted']);
         $this->assertStringContainsString('5784', $result['formatted']);
     }
+
+    /**
+     * Every month name, in a regular year (5786) and a leap year (5787), lands on the month PHP's
+     * calendar itself calls by that name. Nisan through Av used to come out one month late in leap years.
+     */
+    public function test_month_names_land_on_the_right_month_in_regular_and_leap_years(): void
+    {
+        $expected = [
+            'Tishrei' => 'Tishri', 'Cheshvan' => 'Heshvan', 'Kislev' => 'Kislev', 'Tevet' => 'Tevet',
+            'Shevat' => 'Shevat', 'Nisan' => 'Nisan', 'Nissan' => 'Nisan', 'Iyar' => 'Iyyar',
+            'Sivan' => 'Sivan', 'Tammuz' => 'Tammuz', 'Av' => 'Av', 'Elul' => 'Elul',
+        ];
+
+        foreach ([5786, 5787] as $year) {
+            foreach ($expected as $name => $phpName) {
+                $month = $this->service->getMonthNumberFromName($name, $year);
+                $this->assertNotNull($month, "$name $year");
+                $this->assertSame($phpName, jdmonthname(jewishtojd($month, 10, $year), CAL_MONTH_JEWISH), "$name $year");
+            }
+        }
+
+        $this->assertSame('Adar I', jdmonthname(jewishtojd($this->service->getMonthNumberFromName('Adar I', 5787), 10, 5787), CAL_MONTH_JEWISH));
+        $this->assertSame('Adar II', jdmonthname(jewishtojd($this->service->getMonthNumberFromName('Adar II', 5787), 10, 5787), CAL_MONTH_JEWISH));
+    }
+
+    public function test_nisan_gives_the_same_number_with_or_without_a_leap_year(): void
+    {
+        foreach (['Nisan' => 8, 'Iyar' => 9, 'Sivan' => 10, 'Tammuz' => 11, 'Av' => 12, 'Elul' => 13] as $name => $number) {
+            $this->assertSame($number, $this->service->getMonthNumberFromName($name));
+            $this->assertSame($number, $this->service->getMonthNumberFromName($name, 5784));
+            $this->assertSame($number, $this->service->getMonthNumberFromName($name, 5787));
+        }
+    }
+
+    // A death in Adar II must stay Adar II, so it's observed in Adar II in leap years and in Adar otherwise.
+    public function test_imported_month_names_keep_adar_i_and_adar_ii_apart(): void
+    {
+        foreach ([null, 5784, 5786] as $year) {
+            $this->assertSame('Adar II', $this->service->canonicalMonthName('Adar Sheni', $year));
+            $this->assertSame('Adar II', $this->service->canonicalMonthName('adar ii', $year));
+            $this->assertSame('Adar I', $this->service->canonicalMonthName('Adar Rishon', $year));
+            $this->assertSame('Adar', $this->service->canonicalMonthName('Adar', $year));
+            $this->assertSame('Nisan', $this->service->canonicalMonthName('Nissan', $year));
+        }
+
+        $this->assertSame('Adar II', $this->service->canonicalMonthName('7', 5784));
+        $this->assertSame('Adar', $this->service->canonicalMonthName('7', 5786));
+        $this->assertSame('Nisan', $this->service->canonicalMonthName(8, 5784));
+        $this->assertNull($this->service->canonicalMonthName('Smarch'));
+    }
 }

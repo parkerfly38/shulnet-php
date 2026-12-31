@@ -101,6 +101,12 @@ class YahrzeitsImport implements SkipsOnError, SkipsOnFailure, ToModel, WithHead
             // If no year provided or conversion failed, we'll store with null Gregorian date
         }
 
+        // Store the month by name, as the yahrzeit screens do ("Nisan", "Adar II"), so the monthly
+        // list finds it: as written in the file in its standard spelling, or from the date of death.
+        $monthName = ! empty($row['hebrew_month_of_death'])
+            ? $this->hebrewCalendar->canonicalMonthName((string) $row['hebrew_month_of_death'], $hebrewYear ? (int) $hebrewYear : null)
+            : (is_string($hebrewMonth) ? $hebrewMonth : null);
+
         // Check if yahrzeit exists by name and either date
         $query = Yahrzeit::where('name', $row['name']);
         if ($gregorianDate) {
@@ -108,7 +114,7 @@ class YahrzeitsImport implements SkipsOnError, SkipsOnFailure, ToModel, WithHead
         } else {
             // Match by Hebrew date if no Gregorian date
             $query->where('hebrew_day_of_death', $hebrewDay)
-                  ->where('hebrew_month_of_death', $hebrewMonth);
+                  ->where('hebrew_month_of_death', $monthName);
         }
         $yahrzeit = $query->first();
 
@@ -118,7 +124,7 @@ class YahrzeitsImport implements SkipsOnError, SkipsOnFailure, ToModel, WithHead
                 'hebrew_name' => $row['hebrew_name'] ?? $yahrzeit->hebrew_name,
                 'date_of_death' => $gregorianDate ?? $yahrzeit->date_of_death,
                 'hebrew_day_of_death' => $hebrewDay ?? $yahrzeit->hebrew_day_of_death,
-                'hebrew_month_of_death' => $row['hebrew_month_of_death'] ?? $yahrzeit->hebrew_month_of_death,
+                'hebrew_month_of_death' => $monthName ?? $yahrzeit->hebrew_month_of_death,
                 'hebrew_year_of_death' => $hebrewYear ?? $yahrzeit->hebrew_year_of_death,
                 'observance_type' => $row['observance_type'] ?? $yahrzeit->observance_type,
                 'notes' => $row['notes'] ?? $yahrzeit->notes,
@@ -136,7 +142,7 @@ class YahrzeitsImport implements SkipsOnError, SkipsOnFailure, ToModel, WithHead
             'hebrew_name' => $row['hebrew_name'] ?? null,
             'date_of_death' => $gregorianDate,
             'hebrew_day_of_death' => $hebrewDay,
-            'hebrew_month_of_death' => $row['hebrew_month_of_death'] ?? null,
+            'hebrew_month_of_death' => $monthName,
             'hebrew_year_of_death' => $hebrewYear,
             'observance_type' => $row['observance_type'] ?? 'standard',
             'notes' => $row['notes'] ?? null,

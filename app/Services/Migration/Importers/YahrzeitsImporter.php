@@ -111,10 +111,17 @@ class YahrzeitsImporter implements EntityImporter
             throw new RowException('A date of death, or a Hebrew day and month of death, is required.');
         }
 
+        // Store the month by name, as the yahrzeit screens do ("Nisan", "Adar II"); the monthly list
+        // looks yahrzeits up by name. A known date of death gives the exact name for its year;
+        // otherwise the name as written, keeping Adar I and Adar II apart even with no year.
+        $monthName = $gregorian !== null
+            ? $this->calendar->gregorianToHebrew($gregorian)['month']
+            : ($monthRaw !== null ? $this->calendar->canonicalMonthName($monthRaw, $year) : null);
+
         return [
             'date_of_death' => $gregorian,
             'hebrew_day_of_death' => $day !== null ? (int) $day : null,
-            'hebrew_month_of_death' => $month !== null ? (string) $month : null,
+            'hebrew_month_of_death' => $monthName,
             'hebrew_year_of_death' => $year,
         ];
     }
