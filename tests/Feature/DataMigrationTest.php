@@ -305,6 +305,9 @@ class DataMigrationTest extends TestCase
         $this->assertCount(2, $abraham->members);
         $this->assertNotNull($abraham->hebrew_day_of_death);
         $this->assertSame('15', (string) Yahrzeit::where('name', 'Miriam Cohen')->value('hebrew_day_of_death'));
+        $this->assertSame('Shevat', Yahrzeit::where('name', 'Miriam Cohen')->value('hebrew_month_of_death'));
+        // From a date of death: 10 April 2001 was 17 Nisan 5761.
+        $this->assertSame('Nisan', $abraham->hebrew_month_of_death);
 
         $chart = SeatingChart::create(['name' => 'Sanctuary']);
         foreach (['A1', 'A2'] as $i => $label) {
@@ -330,6 +333,26 @@ class DataMigrationTest extends TestCase
         $past = GabbaiAssignment::where('honor', 'Shlishi')->sole();
         $this->assertNotNull($past->notified_at);
         $this->assertNull(GabbaiAssignment::where('honor', 'Maftir')->value('notified_at'));
+    }
+
+    // A death in a leap year keeps its month: 15 Nisan 5784 is Pesach, April 23, 2024, not a day in Iyar.
+    public function test_a_yahrzeit_in_a_leap_year_imports_with_the_right_month(): void
+    {
+        $this->importPeople();
+
+        $this->commit($this->upload('yahrzeits', <<<'CSV'
+            Yahrzeit ID,Mourner ID,Relationship,Deceased Name,Date of Death,Hebrew Day,Hebrew Month,Hebrew Year
+            Y1,P1,Father,Abraham Levi,,15,Nisan,5784
+            Y2,P2,Mother,Sarah Levi,,10,Adar Sheni,
+            CSV));
+
+        // No year or date of death: Adar II is kept, so leap years observe it in Adar II.
+        $this->assertSame('Adar II', Yahrzeit::where('name', 'Sarah Levi')->value('hebrew_month_of_death'));
+
+        $yahrzeit = Yahrzeit::where('name', 'Abraham Levi')->sole();
+        // Stored by name, as the yahrzeit screens store it, so the monthly list finds it.
+        $this->assertSame('Nisan', $yahrzeit->hebrew_month_of_death);
+        $this->assertSame('2024-04-23', \Illuminate\Support\Carbon::parse($yahrzeit->date_of_death)->toDateString());
     }
 
     public function test_values_parse_common_export_formats(): void

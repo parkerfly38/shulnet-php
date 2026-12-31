@@ -267,6 +267,8 @@ This is a replacement for the previous open source solution based on Zenbership.
    php artisan key:generate
    ```
 
+   Back up the generated `APP_KEY` somewhere safe. Payment, email, SMS and Zoom secrets entered in Settings are encrypted with it, and can't be read without it (see [SECURITY.md](SECURITY.md)).
+
 5. **Configure database**
    
    Edit `.env` and set your database connection. For SQLite (default):
@@ -891,6 +893,10 @@ docker buildx build --provenance=true --sbom=true -t shulnet-php:local --load .
 ```
 
 The image runs PHP-FPM, nginx, the queue worker and the scheduler under supervisor.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't open a public issue. It also covers how ShulNET stores credentials, rotating `APP_KEY`, and a hardening checklist for production installs.
 
 ## Contributing
 

@@ -8,19 +8,21 @@ use App\Models\PushNotificationLog;
 use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Kreait\Firebase\Contract\Messaging;
+use Kreait\Firebase\Exception\Messaging\NotFound;
+use Kreait\Firebase\Exception\MessagingException;
 use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Messaging\Notification;
-use Kreait\Firebase\Exception\MessagingException;
 
 class FirebaseService
 {
-    protected $messaging;
+    protected Messaging $messaging;
 
-    public function __construct()
+    /** Tests pass a fake; otherwise the client is built from the configured credentials. */
+    public function __construct(?Messaging $messaging = null)
     {
-        $factory = (new Factory)->withServiceAccount(config('firebase.credentials'));
-        $this->messaging = $factory->createMessaging();
+        $this->messaging = $messaging ?? (new Factory)->withServiceAccount(config('firebase.credentials'))->createMessaging();
     }
 
     /** Whether there are credentials to send with. Without them this class can't be created. */
@@ -83,7 +85,9 @@ class FirebaseService
                 $banner->push_notification_data ?? []
             );
 
-            $message = CloudMessage::withTarget('token', $deviceToken->token)
+            // SDK 8 removed CloudMessage::withTarget(); calling it threw an Error the catch below never saw.
+            $message = CloudMessage::new()
+                ->withToken($deviceToken->token)
                 ->withNotification($notification)
                 ->withData($data);
 
@@ -119,11 +123,8 @@ class FirebaseService
             return ['success' => true];
 
         } catch (MessagingException $e) {
-            // Handle specific Firebase errors
-            $errorCode = $e->errors()[0]['errorCode'] ?? 'unknown';
-            
-            // Deactivate token if it's invalid
-            if (in_array($errorCode, ['INVALID_ARGUMENT', 'NOT_FOUND', 'UNREGISTERED'])) {
+            // Stop sending to a device that uninstalled the app or whose token is malformed
+            if ($this->isDeadToken($e)) {
                 $deviceToken->deactivate();
             }
 
@@ -150,6 +151,22 @@ class FirebaseService
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * FCM answers 404 (UNREGISTERED) for an uninstalled app, and 400 INVALID_ARGUMENT naming the
+     * registration token for a malformed one. Other 400s are about the message, not the device.
+     */
+    protected function isDeadToken(MessagingException $e): bool
+    {
+        if ($e instanceof NotFound) {
+            return true;
+        }
+
+        $codes = collect($e->errors()['error']['details'] ?? [])->pluck('errorCode')->filter();
+
+        return $codes->contains('UNREGISTERED')
+            || ($codes->contains('INVALID_ARGUMENT') && str_contains(strtolower($e->getMessage()), 'registration token'));
     }
 
     /**
@@ -188,9 +205,9 @@ class FirebaseService
      */
     public function validateToken(string $token): bool
     {
+        // The SDK reports bad tokens in its result rather than throwing, so check the valid list.
         try {
-            $this->messaging->validateRegistrationTokens([$token]);
-            return true;
+            return in_array($token, $this->messaging->validateRegistrationTokens([$token])['valid'], true);
         } catch (MessagingException $e) {
             return false;
         }

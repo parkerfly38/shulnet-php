@@ -12,8 +12,18 @@ class SendBannerPushNotifications extends Command
     protected $signature = 'banners:send-push-notifications';
     protected $description = 'Send push notifications for pending banners';
 
-    public function handle(FirebaseService $firebaseService)
+    public function handle()
     {
+        // Runs every 15 minutes. Without credentials FirebaseService can't be built, so skip
+        // quietly rather than fail each run; pending banners go out once Firebase is set up.
+        if (! FirebaseService::configured()) {
+            $this->info('Firebase is not configured; no push notifications sent.');
+
+            return 0;
+        }
+
+        $firebaseService = app(FirebaseService::class);
+
         $this->info('Checking for pending banner push notifications...');
 
         // Get banners that need to be sent as push notifications

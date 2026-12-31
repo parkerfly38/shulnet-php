@@ -1,3 +1,4 @@
+import SecretInput from '@/components/secret-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
@@ -39,7 +40,11 @@ export default function WebhookFields({ provider, webhookUrl, value, onChange, e
             <div className="space-y-2">
                 <Label htmlFor={id}>{t(TEXT[provider].label)}</Label>
                 {/* SendGrid's key is a public one, so there is nothing to hide. */}
-                <Input id={id} dir="ltr" type={provider === 'mailgun' ? 'password' : 'text'} value={value} onChange={(e) => onChange(e.target.value)} />
+                {provider === 'mailgun' ? (
+                    <SecretInput id={id} value={value} onChange={onChange} />
+                ) : (
+                    <Input id={id} dir="ltr" value={value} onChange={(e) => onChange(e.target.value)} />
+                )}
                 {error && <p className="text-sm text-red-600">{error}</p>}
             </div>
         </div>

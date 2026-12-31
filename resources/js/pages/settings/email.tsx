@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import SecretInput from '@/components/secret-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -242,13 +243,7 @@ export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Pr
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="smtp_password">{t('SMTP Password')}</Label>
-                                                    <Input
-                                                        id="smtp_password"
-                                                        type="password"
-                                                        value={data.smtp_password || ''}
-                                                        onChange={(e) => setData('smtp_password', e.target.value)}
-                                                        placeholder={data.smtp_password === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="smtp_password" value={data.smtp_password || ''} onChange={(value) => setData('smtp_password', value)} />
                                                     {errors.smtp_password && (
                                                         <p className="text-sm text-red-600">{errors.smtp_password}</p>
                                                     )}
@@ -300,13 +295,7 @@ export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Pr
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="mailgun_secret">{t('Mailgun API Key')}</Label>
-                                                    <Input
-                                                        id="mailgun_secret"
-                                                        type="password"
-                                                        value={data.mailgun_secret || ''}
-                                                        onChange={(e) => setData('mailgun_secret', e.target.value)}
-                                                        placeholder={data.mailgun_secret === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="mailgun_secret" value={data.mailgun_secret || ''} onChange={(value) => setData('mailgun_secret', value)} />
                                                     {errors.mailgun_secret && (
                                                         <p className="text-sm text-red-600">{errors.mailgun_secret}</p>
                                                     )}
@@ -344,13 +333,7 @@ export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Pr
                                             <h3 className="text-lg font-medium">{t('SendGrid Configuration')}</h3>
                                             <div className="space-y-2">
                                                 <Label htmlFor="sendgrid_api_key">{t('SendGrid API Key')}</Label>
-                                                <Input
-                                                    id="sendgrid_api_key"
-                                                    type="password"
-                                                    value={data.sendgrid_api_key || ''}
-                                                    onChange={(e) => setData('sendgrid_api_key', e.target.value)}
-                                                    placeholder={data.sendgrid_api_key === '••••••••' ? '••••••••' : ''}
-                                                />
+                                                <SecretInput id="sendgrid_api_key" value={data.sendgrid_api_key || ''} onChange={(value) => setData('sendgrid_api_key', value)} />
                                                 {errors.sendgrid_api_key && (
                                                     <p className="text-sm text-red-600">{errors.sendgrid_api_key}</p>
                                                 )}
@@ -391,12 +374,7 @@ export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Pr
                                             <div className="grid gap-4 md:grid-cols-2">
                                                 <div className="space-y-2">
                                                     <Label htmlFor="ses_key">{t('AWS Access Key ID')}</Label>
-                                                    <Input
-                                                        id="ses_key"
-                                                        type="text"
-                                                        value={data.ses_key || ''}
-                                                        onChange={(e) => setData('ses_key', e.target.value)}
-                                                    />
+                                                    <SecretInput id="ses_key" type="text" value={data.ses_key || ''} onChange={(value) => setData('ses_key', value)} />
                                                     {errors.ses_key && (
                                                         <p className="text-sm text-red-600">{errors.ses_key}</p>
                                                     )}
@@ -404,13 +382,7 @@ export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Pr
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="ses_secret">{t('AWS Secret Access Key')}</Label>
-                                                    <Input
-                                                        id="ses_secret"
-                                                        type="password"
-                                                        value={data.ses_secret || ''}
-                                                        onChange={(e) => setData('ses_secret', e.target.value)}
-                                                        placeholder={data.ses_secret === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="ses_secret" value={data.ses_secret || ''} onChange={(value) => setData('ses_secret', value)} />
                                                     {errors.ses_secret && (
                                                         <p className="text-sm text-red-600">{errors.ses_secret}</p>
                                                     )}

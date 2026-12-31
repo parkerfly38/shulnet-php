@@ -71,6 +71,12 @@ class SettingController extends Controller
         $position = array_flip(self::DISPLAY_ORDER);
         $settings = Setting::whereNotIn('group', ['membership', 'email', ReminderPolicy::GROUP, YahrzeitReminderPolicy::GROUP, SchedulePolicy::GROUP, DirectoryPolicy::GROUP, BatchAccounts::GROUP, DisplayPolicy::GROUP, ModulePolicy::GROUP])->get()
             ->sortBy(fn (Setting $s) => [$s->group, $position[$s->key] ?? PHP_INT_MAX, $s->key])
+            // Secrets never go to the browser: a stored one shows as the mask, which saving leaves alone.
+            ->each(function (Setting $s) {
+                if ($s->isSecret() && filled($s->value)) {
+                    $s->setRawAttributes(['value' => Setting::MASK] + $s->getAttributes());
+                }
+            })
             ->values()
             ->groupBy('group');
 
@@ -134,7 +140,14 @@ class SettingController extends Controller
             'settings.'.SmsSettings::QUIET_END.'.*' => 'Enter both times, or leave both blank for no quiet hours.',
         ])->validate();
 
+        $types = Setting::whereIn('key', array_keys($validated['settings']))->pluck('type', 'key');
+
         foreach ($validated['settings'] as $key => $value) {
+            // The mask stands for the stored secret, unchanged.
+            if (Setting::isSecretKey($key, $types[$key] ?? null) && Setting::isMasked($value)) {
+                continue;
+            }
+
             Setting::set($key, $value);
         }
 
