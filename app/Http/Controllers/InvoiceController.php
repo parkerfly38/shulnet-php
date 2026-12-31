@@ -9,7 +9,9 @@ use App\Models\ChartOfAccount;
 use App\Models\Invoice;
 use App\Models\Member;
 use App\Models\MembershipTier;
+use App\Models\Payment;
 use App\Models\SchoolTuitionTier;
+use App\Services\Payments\Refunds\Refunds;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -107,6 +109,8 @@ class InvoiceController extends Controller
             'items.*.quantity' => 'required|numeric|min:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.amount_paid' => 'nullable|numeric|min:0',
+            'items.*.gl_account_id' => 'nullable|exists:chart_of_accounts,id',
+            'items.*.benefit_value' => 'nullable|numeric|min:0',
         ]);
 
         // Generate invoice number
@@ -135,6 +139,7 @@ class InvoiceController extends Controller
                 'total' => $total,
                 'amount_paid' => $itemData['amount_paid'] ?? 0,
                 'gl_account_id' => $itemData['gl_account_id'] ?? null,
+                'benefit_value' => $itemData['benefit_value'] ?? 0,
                 'sort_order' => $index,
             ]);
             $subtotal += $total;
@@ -155,12 +160,10 @@ class InvoiceController extends Controller
         $invoice->save();
 
         // Generate and email PDF if requested
-        if ($request->boolean('send_email')) {
-            $this->generateAndEmailInvoice($invoice);
-        }
+        $emailNote = $request->boolean('send_email') ? $this->generateAndEmailInvoice($invoice) : '';
 
         return redirect()->route('invoices.index')
-            ->with('success', 'Invoice created successfully.'.($request->boolean('send_email') ? ' PDF emailed to member.' : ''));
+            ->with('success', 'Invoice created successfully.'.$emailNote);
     }
 
     /**
@@ -168,12 +171,17 @@ class InvoiceController extends Controller
      */
     public function show(Invoice $invoice)
     {
-        $invoice->load(['member', 'items', 'payments' => function ($query) {
-            $query->orderBy('paid_at', 'desc');
+        $invoice->load(['member', 'items', 'autopayCharge', 'reminders', 'payments' => function ($query) {
+            $query->with(['refunds', 'refundedBy:id,name'])->orderBy('paid_at', 'desc')->orderBy('id', 'desc');
         }]);
 
         return Inertia::render('invoices/show', [
             'invoice' => $invoice,
+            'refunds' => $invoice->payments->mapWithKeys(fn (Payment $payment) => [$payment->id => [
+                'refundable' => $payment->refundableAmount(),
+                'processor' => $payment->refundProcessor(),
+                'needs_answer' => Refunds::needsAnswer($payment),
+            ]]),
         ]);
     }
 
@@ -237,6 +245,7 @@ class InvoiceController extends Controller
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.amount_paid' => 'nullable|numeric|min:0',
             'items.*.gl_account_id' => 'nullable|exists:chart_of_accounts,id',
+            'items.*.benefit_value' => 'nullable|numeric|min:0',
         ]);
 
         // Calculate next invoice date if recurring changed
@@ -268,6 +277,7 @@ class InvoiceController extends Controller
                 'total' => $total,
                 'amount_paid' => $itemData['amount_paid'] ?? 0,
                 'gl_account_id' => $itemData['gl_account_id'] ?? null,
+                'benefit_value' => $itemData['benefit_value'] ?? 0,
                 'sort_order' => $index,
             ]);
             $subtotal += $total;
@@ -290,12 +300,10 @@ class InvoiceController extends Controller
         $invoice->save();
 
         // Generate and email PDF if requested
-        if ($request->boolean('send_email')) {
-            $this->generateAndEmailInvoice($invoice);
-        }
+        $emailNote = $request->boolean('send_email') ? $this->generateAndEmailInvoice($invoice) : '';
 
         return redirect()->route('invoices.index')
-            ->with('success', 'Invoice updated successfully.'.($request->boolean('send_email') ? ' PDF emailed to member.' : ''));
+            ->with('success', 'Invoice updated successfully.'.$emailNote);
     }
 
     /**
@@ -345,45 +353,20 @@ class InvoiceController extends Controller
 
         $paymentAmount = $validated['amount'] ?? ($invoice->total - $invoice->amount_paid);
 
-        // Create payment record
-        \App\Models\Payment::create([
+        $payment = \App\Models\Payment::create([
             'invoice_id' => $invoice->id,
             'member_id' => $invoice->member_id,
             'amount' => $paymentAmount,
             'payment_method' => $validated['payment_method'],
             'transaction_id' => null,
             'status' => 'completed',
-            'payment_details' => $validated['note'] ? ['note' => $validated['note']] : null,
+            'payment_details' => filled($validated['note'] ?? null) ? ['note' => $validated['note']] : null,
             'paid_at' => now(),
         ]);
 
-        // Distribute payment across invoice items in ascending sort_order
-        $remainingPayment = $paymentAmount;
-        $items = $invoice->items()->orderBy('sort_order')->get();
-        
-        foreach ($items as $item) {
-            if ($remainingPayment <= 0) {
-                break;
-            }
-            
-            $itemBalance = $item->total - $item->amount_paid;
-            
-            if ($itemBalance > 0) {
-                $amountToApply = min($remainingPayment, $itemBalance);
-                $item->amount_paid = $item->amount_paid + $amountToApply;
-                $item->save();
-                $remainingPayment -= $amountToApply;
-            }
-        }
-
-        // Update invoice amount_paid and status
-        $newAmountPaid = $invoice->amount_paid + $paymentAmount;
-        $newStatus = $newAmountPaid >= $invoice->total ? 'paid' : 'partial';
-
-        $invoice->update([
-            'amount_paid' => $newAmountPaid,
-            'status' => $newStatus,
-        ]);
+        // Spreads the payment over the lines and records gifts for any pledge lines.
+        $invoice->applyPayment($payment);
+        $newStatus = $invoice->status;
 
         $message = $newStatus === 'paid'
             ? 'Invoice marked as paid successfully!'
@@ -414,9 +397,10 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Generate invoice PDF and email it to the member
+     * Generate invoice PDF and email it to the member. The invoice is already saved, so a mail
+     * failure is reported in the returned note instead of thrown.
      */
-    protected function generateAndEmailInvoice(Invoice $invoice)
+    protected function generateAndEmailInvoice(Invoice $invoice): string
     {
         $invoice->load(['member', 'items']);
 
@@ -440,6 +424,12 @@ class InvoiceController extends Controller
         try {
             Mail::to($invoice->member->email)
                 ->send(new InvoiceMail($invoice, $tempPath));
+
+            return ' PDF emailed to member.';
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ' The PDF could not be emailed: '.$e->getMessage();
         } finally {
             // Clean up temporary file
             if (file_exists($tempPath)) {

@@ -1,3 +1,4 @@
+import { useModules } from '@/hooks/use-modules';
 import { useTranslation } from '@/hooks/use-translation';
 import React from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
@@ -14,12 +15,16 @@ import {
 
 export function NotificationIcon() {
     const { t } = useTranslation();
+    const { isModuleOn } = useModules();
     const { auth } = usePage().props as any;
     const unseenCount = auth.unseenNotifications || 0;
 
     const handleMarkAllSeen = () => {
         router.post('/admin/notifications/mark-seen');
     };
+
+    // Every notification is a note.
+    if (!isModuleOn('notes')) return null;
 
     return (
         <DropdownMenu>

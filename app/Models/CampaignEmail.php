@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CampaignEmail extends Model
 {
@@ -25,6 +26,12 @@ class CampaignEmail extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(EmailCampaign::class, 'campaign_id');
+    }
+
+    /** One for each member it was sent to. Written by App\Services\EmailDelivery\CampaignSender. */
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(EmailDelivery::class);
     }
 
     /**

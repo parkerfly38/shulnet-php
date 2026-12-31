@@ -15,12 +15,20 @@ class ZoomService
     private ?string $clientSecret;
     private ?string $accessToken = null;
 
-    public function __construct()
+    private string $userId;
+
+    /**
+     * Credentials come from the integrations settings an admin edits on the Settings page, not .env.
+     */
+    public function __construct(?Client $client = null)
     {
-        $this->client = new Client();
-        $this->accountId = config('services.zoom.account_id');
-        $this->clientId = config('services.zoom.client_id');
-        $this->clientSecret = config('services.zoom.client_secret');
+        $settings = app(SettingsService::class);
+
+        $this->client = $client ?? new Client();
+        $this->accountId = trim((string) $settings->get('zoom_account_id', '')) ?: null;
+        $this->clientId = trim((string) $settings->get('zoom_client_id', '')) ?: null;
+        $this->clientSecret = trim((string) $settings->get('zoom_client_secret', '')) ?: null;
+        $this->userId = trim((string) $settings->get('zoom_user_id', '')) ?: 'me';
     }
 
     /**
@@ -83,8 +91,8 @@ class ZoomService
         }
 
         try {
-            $userId = config('services.zoom.user_id', 'me');
-            
+            $userId = rawurlencode($this->userId);
+
             $meetingData = [
                 'topic' => $data['topic'] ?? 'Meeting',
                 'type' => 2, // Scheduled meeting

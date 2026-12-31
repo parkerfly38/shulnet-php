@@ -31,10 +31,10 @@ interface Student {
     first_name: string;
     last_name: string;
     email: string;
-    parent?: {
+    parents?: {
         first_name: string;
         last_name: string;
-    };
+    }[];
     created_at: string;
 }
 
@@ -254,7 +254,7 @@ export default function SchoolIndexPage({ stats, recentStudents, upcomingExams, 
                                                 </p>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                                     {student.parents && student.parents.length > 0 
-                                                        ? `Parent${student.parents.length > 1 ? 's' : ''}: ${student.parents.map((p: any) => `${p.first_name} ${p.last_name}`).join(', ')}` 
+                                                        ? `Parent${student.parents.length > 1 ? 's' : ''}: ${student.parents.map((p) => `${p.first_name} ${p.last_name}`).join(', ')}` 
                                                         : student.email}
                                                 </p>
                                             </div>

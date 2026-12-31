@@ -426,8 +426,16 @@ class FinancialReportService
         ];
     }
 
+    /** Names for payment methods that don't read well as words. */
+    private const PAYMENT_METHOD_LABELS = [
+        'ach' => 'Bank Account (ACH)',
+        'authorize_net' => 'Authorize.Net (Card)',
+        'stripe' => 'Stripe (Card)',
+        'paypal' => 'PayPal',
+    ];
+
     /**
-     * Get payment method analysis
+     * Get payment method analysis. Totals are net of refunds; counts are payments only.
      */
     public function getPaymentMethodAnalysis(string $startDate, string $endDate): array
     {
@@ -436,7 +444,7 @@ class FinancialReportService
 
         $payments = Payment::where('status', 'completed')
             ->whereBetween('paid_at', [$start, $end])
-            ->select('payment_method', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
+            ->select('payment_method', DB::raw('sum(case when refund_of_id is null then 1 else 0 end) as count'), DB::raw('sum(amount) as total'))
             ->groupBy('payment_method')
             ->get();
 
@@ -445,8 +453,8 @@ class FinancialReportService
 
         $breakdown = $payments->map(function ($payment) use ($totalAmount, $totalCount) {
             return [
-                'method' => ucwords(str_replace('_', ' ', $payment->payment_method)),
-                'count' => $payment->count,
+                'method' => self::PAYMENT_METHOD_LABELS[$payment->payment_method] ?? ucwords(str_replace('_', ' ', $payment->payment_method)),
+                'count' => (int) $payment->count, // MySQL returns sums as text
                 'total' => round($payment->total, 2),
                 'percentage_of_revenue' => $totalAmount > 0 
                     ? round(($payment->total / $totalAmount) * 100, 2) 
@@ -454,7 +462,7 @@ class FinancialReportService
                 'percentage_of_transactions' => $totalCount > 0 
                     ? round(($payment->count / $totalCount) * 100, 2) 
                     : 0,
-                'average_transaction' => round($payment->total / $payment->count, 2),
+                'average_transaction' => $payment->count > 0 ? round($payment->total / $payment->count, 2) : 0,
             ];
         })->toArray();
 

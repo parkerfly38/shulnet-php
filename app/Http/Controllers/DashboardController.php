@@ -20,6 +20,7 @@ use App\Models\SchoolTuitionTier;
 use App\Models\Student;
 use App\Models\Yahrzeit;
 use App\Services\HebrewCalendarService;
+use App\Services\JewishCalendar\JewishCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -88,7 +89,7 @@ class DashboardController extends Controller
         if ($driver === 'sqlite') {
             $monthExpression = "CAST(strftime('%m', created_at) AS INTEGER)";
         } else {
-            // MySQL/PostgreSQL
+            // MySQL/MariaDB/SQL Server
             $monthExpression = 'MONTH(created_at)';
         }
 
@@ -98,7 +99,7 @@ class DashboardController extends Controller
         )
             ->whereYear('created_at', $currentYear)
             ->where('member_type', 'member')
-            ->groupBy('month')
+            ->groupBy(DB::raw($monthExpression)) // SQL Server can't group by the alias
             ->orderBy('month')
             ->get()
             ->pluck('count', 'month')
@@ -390,6 +391,7 @@ class DashboardController extends Controller
             'membersJoinedData' => $chartData,
             'currentYear' => $currentYear,
             'currentHebrewDate' => $currentHebrewDate,
+            'jewishCalendar' => app(JewishCalendar::class)->summary(),
             'currentMonthYahrzeits' => $currentMonthYahrzeits,
             'upcomingEvents' => $upcomingEvents,
             'openInvoices' => $openInvoices->take(10), // Limit to 10 most recent
@@ -717,7 +719,7 @@ class DashboardController extends Controller
             DB::raw('COUNT(*) as count')
         )
             ->whereYear('created_at', $currentYear)
-            ->groupBy('month')
+            ->groupBy(DB::raw($monthExpression)) // SQL Server can't group by the alias
             ->orderBy('month')
             ->get()
             ->pluck('count', 'month')

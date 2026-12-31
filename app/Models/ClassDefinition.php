@@ -11,6 +11,7 @@ class ClassDefinition extends Model
     protected $fillable = [
         'name',
         'class_number',
+        'description',
         'capacity',
         'teacher_id',
         'start_date',

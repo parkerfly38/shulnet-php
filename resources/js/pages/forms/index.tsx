@@ -1,5 +1,6 @@
 import { useTranslation } from '@/hooks/use-translation';
 import { Head, Link, router } from '@inertiajs/react';
+import FlashMessages from '@/components/seating/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,10 @@ interface Form {
     name: string;
     description: string | null;
     is_active: boolean;
+    is_sign_up: boolean;
     submissions_count: number;
+    slots_count: number;
+    claims_count: number;
     created_at: string;
 }
 
@@ -37,6 +41,7 @@ export default function FormsIndex({ forms }: Readonly<Props>) {
             <Head title={t('Forms')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+                <FlashMessages />
                 <div className="flex justify-between items-center">
                     <h1 className="text-3xl font-bold">{t('Forms')}</h1>
                     <Link href="/admin/forms/create">
@@ -81,7 +86,12 @@ export default function FormsIndex({ forms }: Readonly<Props>) {
                                 )}
                                 <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
                                     <FileText className="w-4 h-4" />
-                                    <span>{form.submissions_count} submission{form.submissions_count !== 1 ? 's' : ''}</span>
+                                    <span>
+                                        {form.is_sign_up
+                                            ? t(':taken of :total slots taken', { taken: form.claims_count, total: form.slots_count })
+                                            : <>{form.submissions_count} submission{form.submissions_count !== 1 ? 's' : ''}</>}
+                                    </span>
+                                    {form.is_sign_up && <Badge variant="outline">{t('Sign-up sheet')}</Badge>}
                                 </div>
                                 <div className="flex gap-2">
                                     <Link href={`/admin/forms/${form.id}`} className="flex-1">

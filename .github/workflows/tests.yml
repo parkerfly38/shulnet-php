@@ -40,6 +40,10 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      # After the build, which generates the route files the types depend on
+      - name: Check Types
+        run: npm run types
+
       - name: Copy Environment File
         run: cp .env.example .env
 

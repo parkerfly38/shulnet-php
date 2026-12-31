@@ -1,0 +1,49 @@
+<style>
+    .statement { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #000; }
+    .statement .letterhead { text-align: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #333; }
+    .statement .letterhead h1 { margin: 0; font-size: 22pt; color: #333; }
+    .statement .letterhead p { margin: 4px 0 0; }
+    .statement .date { text-align: right; margin-bottom: 12px; }
+    .statement .recipient-address { margin-bottom: 18px; }
+    .statement .recipient-address p { margin: 0; }
+    .statement h2 { font-size: 13pt; margin: 20px 0 6px; }
+    .statement table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; }
+    .statement th, .statement td { border-bottom: 1px solid #ccc; padding: 5px 6px; text-align: left; vertical-align: top; }
+    .statement td.amount, .statement th.amount { text-align: right; white-space: nowrap; }
+    .statement td:first-child { white-space: nowrap; }
+    .statement tfoot td { font-weight: bold; border-top: 2px solid #333; border-bottom: none; }
+    .statement tfoot { display: table-row-group; }
+    .statement .fine-print { font-size: 9.5pt; color: #333; margin-top: 16px; }
+</style>
+
+<div class="statement">
+    <div class="letterhead">
+        <h1>{{organization_name}}</h1>
+        <p>{{tax_year}} Tax Statement</p>
+    </div>
+
+    <div class="date">{{statement_date}}</div>
+
+    <div class="recipient-address">
+        <p>{{full_name}}</p>
+        {{#if address_line_1}}<p>{{address_line_1}}</p>{{/if}}
+        {{#if address_line_2}}<p>{{address_line_2}}</p>{{/if}}
+        {{#if city_state_zip}}<p>{{city_state_zip}}</p>{{/if}}
+    </div>
+
+    <p>Dear {{first_name}},</p>
+
+    <p>Thank you for your support during {{tax_year}}. These are the contributions we received from you.</p>
+
+    {{contribution_table}}
+
+    <p><strong>Total tax-deductible contributions for {{tax_year}}: {{total_deductible}}</strong></p>
+
+    <p class="fine-print">{{#if total_benefit}}You received goods or services in return for some of these contributions. We estimate their value at {{total_benefit}}, and the deductible total leaves it out. {{/if}}{{#if no_benefit}}No goods or services were provided in exchange for these contributions, other than intangible religious benefits. {{/if}}{{organization_name}} is a tax-exempt religious organization. This statement covers all of your {{tax_year}} contributions and replaces any earlier statement for the year. Please keep it with your tax records.</p>
+
+    {{#if total_other_payments}}<h2>Other payments, not included above</h2>
+
+    <p>These paid for things such as seats, tuition or fees, so they are not counted as contributions.</p>
+
+    {{other_payments_table}}{{/if}}
+</div>

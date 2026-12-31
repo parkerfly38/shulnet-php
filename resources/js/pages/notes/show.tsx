@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
-import { FileText, Calendar, CalendarPlus, Clock, Edit, Trash2, User, Tag, AlertTriangle, CheckCircle, Heart } from 'lucide-react';
+import { FileText, Calendar, CalendarPlus, Clock, Edit, Trash2, User, Tag, AlertTriangle, CheckCircle, ClipboardList, Heart } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { DepartmentBadge } from '@/components/notes/department';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,9 +11,11 @@ import { BreadcrumbItem, Note } from '@/types';
 
 interface NoteShowProps {
     note: Note;
+    /** Sheets for this care alert. Null if it isn't one, or the user can't manage forms. */
+    signUpSheets: { id: number; name: string; is_active: boolean; slots_count: number; claims_count: number }[] | null;
 }
 
-export default function NoteShow({ note }: NoteShowProps) {
+export default function NoteShow({ note, signUpSheets }: NoteShowProps) {
     const { t } = useTranslation();
     const breadcrumbs: BreadcrumbItem[] = useMemo(() => [
         {
@@ -271,6 +273,34 @@ export default function NoteShow({ note }: NoteShowProps) {
                                 )}
                             </CardContent>
                         </Card>
+
+                        {signUpSheets && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center">
+                                        <ClipboardList className="h-5 w-5 me-2" />
+                                        {t('Meal trains and sign-ups')}
+                                    </CardTitle>
+                                    <CardDescription>
+                                        {t('Members who sign up see the name and description of the sheet, not this note.')}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-3">
+                                    {signUpSheets.map((sheet) => (
+                                        <div key={sheet.id} className="flex flex-wrap items-center gap-2 text-sm">
+                                            <Link href={`/admin/forms/${sheet.id}`} className="font-medium text-primary hover:underline">{sheet.name}</Link>
+                                            <span className="text-muted-foreground">
+                                                {t(':taken of :total slots taken', { taken: sheet.claims_count, total: sheet.slots_count })}
+                                            </span>
+                                            {!sheet.is_active && <Badge variant="secondary">{t('Closed')}</Badge>}
+                                        </div>
+                                    ))}
+                                    <Button asChild variant="outline" size="sm">
+                                        <Link href={`/admin/forms/create?care_alert=${note.id}`}>{t('Start a meal train')}</Link>
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        )}
 
                         {/* Actions */}
                         {!note.completed_date && (

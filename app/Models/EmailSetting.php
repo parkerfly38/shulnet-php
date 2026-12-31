@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\EncryptsSecretValues;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +12,17 @@ use Illuminate\Support\Facades\Log;
 class EmailSetting extends Model
 {
     use Auditable;
+    use EncryptsSecretValues;
+
+    /** Mail provider credentials, stored encrypted (see EncryptsSecretValues). */
+    public const SECRET_KEYS = [
+        'smtp_password',
+        'mailgun_secret',
+        'mailgun_webhook_signing_key',
+        'sendgrid_api_key',
+        'ses_key',
+        'ses_secret',
+    ];
 
     /** Sensitive fields: the audit log notes the change but not the values. */
     protected array $auditRedact = ['value'];
@@ -25,6 +37,11 @@ class EmailSetting extends Model
      */
     public static function get(string $key, $default = null)
     {
+        // Secrets are never cached: the cache store (the database by default) would hold them in plaintext.
+        if (static::isSecretKey($key)) {
+            return self::where('key', $key)->first()?->value ?? $default;
+        }
+
         return Cache::remember("email_setting_{$key}", 3600, function () use ($key, $default) {
             $setting = self::where('key', $key)->first();
 
@@ -49,9 +66,8 @@ class EmailSetting extends Model
      */
     public static function getAll(): array
     {
-        return Cache::remember('email_settings_all', 3600, function () {
-            return self::pluck('value', 'key')->toArray();
-        });
+        // Not cached, because it includes the decrypted secrets.
+        return self::pluck('value', 'key')->toArray();
     }
 
     /**
@@ -178,6 +194,11 @@ class EmailSetting extends Model
             default:
                 throw new \Exception('Invalid email provider: ' . $provider);
         }
+    }
+
+    public static function isSecretKey(string $key, ?string $type = null): bool
+    {
+        return in_array($key, self::SECRET_KEYS, true);
     }
 
     public function auditLabel(): string

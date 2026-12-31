@@ -92,6 +92,9 @@ export default function HtmlTemplateCreate() {
                 <p className="text-sm text-gray-500">
                   {t('This will appear at the top of all pages using this template')}
                 </p>
+                <p className="text-sm text-gray-500">
+                  {t('Type {{site_navigation}} where the site menu should go. Without it, ShulNET adds the menu under the header, unless the header has its own <nav> menu.')}
+                </p>
               </div>
 
               <div className="space-y-2">

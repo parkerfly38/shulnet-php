@@ -14,7 +14,7 @@ class ListInvoices
         int $perPage = 15,
     ): LengthAwarePaginator {
         $query = Invoice::query()
-            ->with(['member'])
+            ->with(['member', 'autopayCharge'])
             ->orderBy('invoice_date', 'desc');
 
         if ($search) {

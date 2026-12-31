@@ -6,22 +6,38 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, User, CalendarDays, FileText, Mail, MapPin } from 'lucide-react';
-import type { BoardMembership, Meeting, Report } from '@/types';
+import type { BoardMember, Meeting, Report } from '@/types';
+
+// Only the fields the controller sends; fellow members' other details stay on the server.
+type FellowMember = Pick<BoardMember, 'id' | 'first_name' | 'last_name' | 'email'> & {
+  pivot: Pick<BoardMember['pivot'], 'title' | 'term_end_date'>;
+};
+type UpcomingMeeting = Pick<Meeting, 'id' | 'title' | 'agenda' | 'meeting_date' | 'meeting_link'>;
+type RecentReport = Pick<Report, 'id' | 'title' | 'report_date' | 'content'>;
 
 interface Board {
   id: number;
   name: string;
   description?: string;
-  members: BoardMembership[];
+  members: FellowMember[];
+}
+
+interface BoardCalendar {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  url: string;
 }
 
 interface Props {
   board: Board;
-  upcomingMeetings: Meeting[];
-  reports: Report[];
+  upcomingMeetings: UpcomingMeeting[];
+  reports: RecentReport[];
+  calendars: BoardCalendar[];
 }
 
-export default function BoardShow({ board, upcomingMeetings, reports }: Readonly<Props>) {
+export default function BoardShow({ board, upcomingMeetings, reports, calendars = [] }: Readonly<Props>) {
     const { t } = useTranslation();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -58,6 +74,37 @@ export default function BoardShow({ board, upcomingMeetings, reports }: Readonly
             </div>
           </div>
         </div>
+
+        {calendars.length > 0 && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-5 w-5" />
+                <CardTitle>{t('Board calendars')}</CardTitle>
+              </div>
+              <CardDescription>
+                {t('Calendars assigned to this board')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {calendars.map((calendar) => (
+                  <div key={calendar.id} className="flex items-center justify-between rounded-lg border p-3">
+                    <div>
+                      <p className="font-medium">{calendar.name}</p>
+                      {calendar.description && (
+                        <p className="text-sm text-muted-foreground">{calendar.description}</p>
+                      )}
+                    </div>
+                    <a href={calendar.url}>
+                      <Button variant="outline" size="sm">{t('Open calendar')}</Button>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Upcoming Meetings */}

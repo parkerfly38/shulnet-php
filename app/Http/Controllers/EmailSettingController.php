@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\EmailSetting;
+use App\Services\EmailDelivery\DeliverySettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
@@ -35,17 +36,24 @@ class EmailSettingController extends Controller
             'mailgun_secret' => EmailSetting::get('mailgun_secret') ? '••••••••' : '',
             'mailgun_endpoint' => EmailSetting::get('mailgun_endpoint', 'api.mailgun.net'),
 
+            'mailgun_webhook_signing_key' => EmailSetting::get('mailgun_webhook_signing_key') ? '••••••••' : '',
+
             // SendGrid
             'sendgrid_api_key' => EmailSetting::get('sendgrid_api_key') ? '••••••••' : '',
+
+            'sendgrid_webhook_public_key' => EmailSetting::get('sendgrid_webhook_public_key', ''),
 
             // AWS SES
             'ses_key' => EmailSetting::get('ses_key') ? '••••••••' : '',
             'ses_secret' => EmailSetting::get('ses_secret') ? '••••••••' : '',
             'ses_region' => EmailSetting::get('ses_region', 'us-east-1'),
+
+            DeliverySettings::TRACKING => DeliverySettings::tracking(),
         ];
 
         return Inertia::render('settings/email', [
             'settings' => $settings,
+            'webhookUrls' => DeliverySettings::webhookUrls(),
         ]);
     }
 
@@ -68,13 +76,21 @@ class EmailSettingController extends Controller
             'mailgun_domain' => 'nullable|string',
             'mailgun_secret' => 'nullable|string',
             'mailgun_endpoint' => 'nullable|string',
+            'mailgun_webhook_signing_key' => 'nullable|string',
 
             'sendgrid_api_key' => 'nullable|string',
+            'sendgrid_webhook_public_key' => 'nullable|string',
 
             'ses_key' => 'nullable|string',
             'ses_secret' => 'nullable|string',
             'ses_region' => 'nullable|string',
+
+            DeliverySettings::TRACKING => 'boolean',
         ]);
+
+        if (isset($validated[DeliverySettings::TRACKING])) {
+            $validated[DeliverySettings::TRACKING] = $validated[DeliverySettings::TRACKING] ? '1' : '0';
+        }
 
         foreach ($validated as $key => $value) {
             // Skip password fields if they're masked

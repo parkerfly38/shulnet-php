@@ -21,11 +21,11 @@ export default function RichTextEditor({
     <div className={cn('border rounded-lg overflow-hidden', className)}>
       <Editor
         tinymceScriptSrc="/tinymce/tinymce.min.js"
+        licenseKey="gpl"
         onInit={(_evt, editor) => editorRef.current = editor}
         value={value}
         onEditorChange={(newValue) => onChange(newValue)}
         init={{
-          license_key: 'gpl',
           height: 600,
           menubar: 'edit view insert format tools table',
           plugins: [

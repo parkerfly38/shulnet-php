@@ -80,9 +80,11 @@
           <ul>
             <li><a href="invoices.html">Managing Invoices</a></li>
             <li><a href="payments.html">Processing Payments</a></li>
+            <li><a href="fundraising.html">Fundraising Campaigns</a></li>
             <li><a href="membership-billing.html">Membership Billing</a></li>
             <li><a href="reports.html">Financial Reports</a></li>
             <li><a href="gl-export.html">Chart of Accounts &amp; GL Export</a></li>
+            <li><a href="data-migration.html">Data Migration</a></li>
           </ul>
         </div>
 
@@ -90,6 +92,7 @@
           <div class="sidebar-section-title">Communication</div>
           <ul>
             <li><a href="email-campaigns.html">Email Campaigns</a></li>
+            <li><a href="text-messages.html">Text Messages</a></li>
             <li><a href="banners.html">Banner Messages</a></li>
             <li><a href="content-management.html">Content Management</a></li>
             <li><a href="custom-forms.html">Custom Forms</a></li>
@@ -213,6 +216,14 @@
         <li>Save the record</li>
       </ol>
 
+      <h3 id="member-submissions">Method 3: Added by Members</h3>
+      <p>Members can add yahrzeits on their "My Dates" page. These wait for you, and stay out of the yahrzeit list, reports, letters and reminders until you accept them. A notice at the top of the Yahrzeits page shows how many are waiting.</p>
+      <ul>
+        <li><strong>Add to the list:</strong> makes it an official yahrzeit linked to the member. You can edit it afterwards like any other.</li>
+        <li><strong>Link to this one:</strong> shown when the list already has a yahrzeit with the same name or Hebrew date, such as one a sibling observes. It links the member to that record instead of making a duplicate.</li>
+        <li><strong>Decline:</strong> keeps it out of the list. It stays on the member's own calendar, and comes back for review if they change it.</li>
+      </ul>
+
       <h2>Hebrew Calendar Integration</h2>
 
       <h3>Automatic Date Conversion</h3>
@@ -301,7 +312,7 @@
       <h3>Requesting Changes</h3>
       <p>If enabled by administrators, members can:</p>
       <ul>
-        <li>Request to add new yahrzeit records</li>
+        <li>Add yahrzeits for <a href="#member-submissions">you to review</a></li>
         <li>Request corrections to existing records</li>
         <li>Submit requests for admin review and approval</li>
       </ul>
@@ -311,23 +322,24 @@
       <h3>Printing Envelopes</h3>
       <p>On the individual or monthly letter print screen, choose #10, DL, or C5 and enter the synagogue's return address, then select <strong>Print Envelopes</strong>. One envelope is produced per letter. Check any missing recipient addresses before printing; select the matching paper size and actual-size scaling in the printer dialog, and check your printer's envelope orientation. The return address is entered for the current print job and is not saved.</p>
 
-      <h3>Email Notifications</h3>
-      <p>If email reminders are configured, the system can:</p>
+      <h3>Automatic Reminders</h3>
+      <p>ShulNET can remind mourners before each yahrzeit by email, push notification to the mobile app, <a href="text-messages.html">text message</a>, or any mix of them. This is off until you turn it on.</p>
+      <ol>
+        <li>Open <strong>Yahrzeit Reminders</strong> from the main menu.</li>
+        <li>Enter how many days before the yahrzeit to send the first reminder, and a second one if you want it.</li>
+        <li>Choose how to send them. Texts go only to mourners who agreed to them. Push notifications need Firebase set up on the server, and reach members who are signed in to the mobile app.</li>
+        <li>Save, and check <strong>Upcoming reminders</strong> to see who will be reminded in the next 30 days, and when.</li>
+        <li>Check <strong>Send yahrzeit reminders</strong> and save again when you are ready.</li>
+      </ol>
       <ul>
-        <li>Send automatic reminders before yahrzeits</li>
-        <li>Email weekly/monthly yahrzeit lists</li>
-        <li>Notify members of upcoming observances</li>
-        <li>Include candle lighting times and prayers</li>
+        <li>Each mourner gets each reminder once a year. Members marked deceased get none.</li>
+        <li>If a reminder can't be sent on its day, it is tried again for up to 3 days, but never on the yahrzeit itself.</li>
+        <li>The email uses the "Yahrzeit Reminder Letter" template under PDF Templates, the same as printed letters.</li>
+        <li>Reminders go by the Hebrew date on the yahrzeit record. If the death was after sunset, make sure that date is the following Hebrew day.</li>
       </ul>
 
-      <h3>Configuring Reminders</h3>
-      <p>Administrators can set:</p>
-      <ul>
-        <li>How many days before to send reminders</li>
-        <li>Which members receive reminders</li>
-        <li>Email template content</li>
-        <li>Frequency of batch reminder emails</li>
-      </ul>
+      <h3>Reminders Sent by Hand</h3>
+      <p>You can still send a reminder for one yahrzeit, or for a whole Hebrew month, from the Yahrzeits page. These are separate from the automatic ones, so a mourner can get both.</p>
 
       <h2>Importing Yahrzeit Data</h2>
 

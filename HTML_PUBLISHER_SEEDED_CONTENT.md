@@ -126,8 +126,8 @@ The seeded content demonstrates a complete publishing workflow:
 
 By default, assets use local storage. To use cloud storage:
 
-1. Configure your preferred provider in `.env` (S3, CloudFlare R2, Azure)
-2. Update the setting in `/admin/settings` under "Asset Storage Provider"
+1. Configure your preferred provider in `.env` (S3 or CloudFlare R2; see Asset Storage in `README.md`)
+2. Update the setting in `/admin/settings` under "Image & File Storage"
 3. New uploads will automatically use the selected provider
 
 ## Next Steps

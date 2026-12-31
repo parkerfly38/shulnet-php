@@ -20,11 +20,13 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Family Relationships** - Link related members (spouses, children, etc.)
 - **Notes and Member Care Alerts** - Notes on member records, with care alerts (Hospitalized, Mourning, Immediate Follow-Up, Other Emergency) surfaced on the dashboard
 - **Excel Import** - Bulk import members from a downloadable template
+- **Data Migration** - Move from another synagogue management system: map an export's columns and values, dry-run it, then import people and households, charges, payments, pledges, yahrzeits, seats and honors. Re-importing never duplicates records
 
 ### Member Portal
 - Personal dashboard, profile editing and linked students
 - View and pay invoices online
 - View yahrzeits and request changes
+- **My dates** - Add yahrzeits, and birthdays and anniversaries of family and friends, by Hebrew or civil date. They appear only on that member's calendar and in their private iCal feed, at `/member/my-dates`
 - Register for events
 - Request or volunteer for rides to services
 - View their committees, boards, meetings and reports
@@ -44,10 +46,26 @@ This is a replacement for the previous open source solution based on Zenbership.
 
 ### Event Management
 - Multiple calendars (public or members-only) and event creation
+- **Public calendar** at `/calendar` (month view, upcoming list, event pages) and an embeddable website widget, showing only public calendars and events to visitors
+- **iCal feeds** - A subscribable feed per public calendar (`/calendar/feeds/{slug}.ics`) and a private, resettable feed per member
+- **Recurring events** - Daily, weekly or monthly repeats ending on a date or after a count; edit or delete one event or the whole series
+- **Guest registration** - Non-members register (and pay by card through Stripe or Authorize.Net) on a public event's page; RSVPs link to a contact record
 - Event RSVP tracking with Excel export
 - Ticket type management
 - Event policies and permissions
 - **Zoom Integration** - Automatic Zoom meeting creation and registration for events and meetings (see [ZOOM_INTEGRATION.md](ZOOM_INTEGRATION.md))
+
+### Room and Item Bookings
+- **Bookings** - Members ask at `/member/bookings` for rooms and items, such as a Torah scroll, within the hours and limits the office sets. The office approves requests at `/admin/bookings`, on a calendar only staff see, and can book directly
+- Two bookings can't be approved for the same time. An optional fee is invoiced on approval
+
+### Fundraising
+- Campaigns with goals, gift levels and a fund (GL account)
+- Pledges billed to members' invoices in installments, plus gifts from members and non-member donors
+- Thank-you letters, pledge reminders and appeals by email or print
+- Public giving page with online card and bank account payments, a donor wall and an embeddable progress thermometer
+- Purim baskets at `/admin/purim-baskets`: members send shalach manot to chosen members or everyone, returned baskets are matched, each sender gets one invoice, and labels and cards list every sender
+- Year-end tax receipts across all campaigns, lapsed-donor lists, year-over-year comparison and pledge aging (see [FUNDRAISING_README.md](FUNDRAISING_README.md))
 
 ### Committee and Board Management
 - **Committee Management** - Create and manage synagogue committees
@@ -59,15 +77,39 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Member Portal** - Members can view their committees/boards, upcoming meetings, and reports
 - **Leadership Dashboard** - Executive overview with metrics, upcoming meetings, term expirations, and monthly reports
 
+### Member Directory
+- Members search for each other by name in the member portal and through `GET /api/member/directory`. Only current members with a login can open it
+- Each member chooses whether to be listed and whether to show their household, phones, email and address. Hidden details never leave the server
+- Off by default. The office opens it, sets the defaults and prints a copy at `/admin/member-directory` (see [app/Services/MemberDirectory/README.md](app/Services/MemberDirectory/README.md))
+
+### Zmanim, Holidays and Parsha
+- Daily zmanim, candle lighting and havdalah for the synagogue's location, calculated on the server with no outside service
+- Holidays, fasts, Rosh Chodesh, special Shabbatot and the weekly parsha, for Israel or the diaspora
+- Shown on the admin and member dashboards, in an embeddable website widget at `/calendar/zmanim`, and at `GET /api/public/jewish-calendar` for the mobile app
+- Enter the latitude and longitude under Settings → Jewish Calendar Settings (see [app/Services/JewishCalendar/README.md](app/Services/JewishCalendar/README.md))
+
+### Service Schedule
+- Service times from rules at `/admin/service-schedule`: a fixed time or minutes before or after a zman, with rounding, by kind of day (weekday, Shabbat, eve, Yom Tov, Chol HaMoed, Rosh Chodesh, fast day, Chanukah and Purim)
+- Put on a calendar three months ahead, so they also appear on the public calendar and in iCal feeds. Dates changed or cancelled by hand are kept
+- Weekly schedule by email, on the day and hour you choose, and as a printable sheet. The email is off by default (see [app/Services/WorshipSchedule/README.md](app/Services/WorshipSchedule/README.md))
+
+### Lobby Display
+- A full-screen page for a TV in the lobby, at a secret address: zmanim, service times, this week's yahrzeits, announcements from banners, upcoming events and campaign progress take turns
+- Choose the panels, their order, the layout, the timing and the language at `/admin/lobby-display`. Off by default
+- Updates itself, runs for weeks, and is written for the old browsers in smart TVs (see [app/Services/LobbyDisplay/README.md](app/Services/LobbyDisplay/README.md))
+
 ### Yahrzeit Tracking
 - Hebrew calendar integration
 - Yahrzeit date management
 - Hebrew month filtering and monthly yahrzeit lists
+- **Automatic reminders** - Email, push notifications and texts to mourners a set number of days before each yahrzeit, with an optional second reminder and a preview of what is coming up, at `/admin/yahrzeit-reminders`. Off by default; `php artisan yahrzeits:send-reminders --dry-run` lists what would go out
+- **Yahrzeits from members** - Yahrzeits members add wait at `/admin/yahrzeits/review`, out of every list, report and reminder, until the office accepts them, links them to one already in the list, or declines them (see [app/Services/PersonalDates/README.md](app/Services/PersonalDates/README.md))
 - Automatic date conversions
 - Excel import and export
 
 ### Ritual Life (Gabbai)
 - **Honors Scheduling** - Assign members to aliyot and other honors by service date, with annual or triennial Torah reading cycle support
+- **Honor History** - Honors each member received over a date range, and members not honored in a chosen number of months (never honored first), by kind of honor, with Excel export, at `/admin/gabbai/history`
 - **Anniversaries and B'nai Mitzvah** - Upcoming wedding anniversaries and B'nai Mitzvah anniversaries for a date range
 - **Aliyah Pledges** - Unpaid aliyah pledges from invoice line items
 
@@ -96,9 +138,14 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Automated dues billing** - Nightly generation of membership dues invoices on anniversary or fixed-date schedules (see [MEMBERSHIP_BILLING_README.md](MEMBERSHIP_BILLING_README.md))
 - **Automated invoice generation** from onboarding workflows
 - **Online payments** - Members pay invoices through Stripe, PayPal or Authorize.Net (selected in Settings)
+- **Bank account (ACH) payments** - Members and donors pay from a bank account through Stripe ACH Direct Debit or Authorize.Net eCheck. Payments show as pending until the bank settles them; failed or returned debits reopen the invoice and email the finance staff
 - **Print functionality** for invoices (index and edit pages)
 - **Email invoices** with PDF attachments
-- **Chart of Accounts and GL Batch Export** - Map revenue to GL accounts and export batches for your accounting system (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
+- **Chart of Accounts and GL Batches** - Map revenue to GL accounts and hand payments to QuickBooks Online or other accounting software in balanced batches, each payment once (see [GL_BATCH_EXPORT_README.md](GL_BATCH_EXPORT_README.md))
+- **Saved payment methods and autopay** - Members save cards and bank accounts (kept by Stripe or Authorize.Net, never here) and can have invoices charged on their due date. Failed charges are retried on a schedule you set, then the member is emailed and the invoice flagged. The office sees who is on autopay at `/admin/autopay`
+- **Invoice reminders** - Email members before and after the due date on a schedule you set at `/admin/invoice-reminders`, by invoice type, with an editable message and pay-now link. Off by default; `php artisan invoices:send-reminders --dry-run` lists what would go out
+- **Refunds** - Refund all or part of a payment from the invoice page, through Stripe, PayPal or Authorize.Net, or record one made by check. The invoice reopens, linked campaign gifts and tax receipts are reduced, and the audit log records who, how much and why
+- **Statements** - Account statements (opening balance, charges, payments, closing balance, aging) and year-end tax statements that separate deductible contributions from seats, tuition and benefit value. Print or email them for everyone or a filtered list, with a send log. Members download their own at `/member/statements`
 - **Financial Reports** - Income summary, outstanding balances, aging, revenue by source, member growth, tuition revenue, payment methods, event revenue and budget vs. actual
 - **Exports** - Members, invoices, students, financial summaries and yahrzeits
 
@@ -113,19 +160,28 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **HTML Page Management** - Create and publish web pages with rich text editor
 - **Template System** - Reusable templates with headers, footers, and custom CSS
 - **Asset Library** - Upload and manage images and files with metadata
-- **Multi-Storage Support** - Local, S3, CloudFlare R2, or Azure Blob storage
+- **Photo Albums** - Public or members-only albums at `/photo-albums`, with bulk upload, thumbnails and code to put an album on a page (see `app/Services/PhotoAlbums/README.md`)
+- **Multi-Storage Support** - Local, Amazon S3 or CloudFlare R2
 - **SEO Optimization** - Meta descriptions, keywords, and custom slugs
 - **Publishing Workflow** - Draft and published states with scheduling
 - **Navigation Management** - Control which pages appear in site navigation
+- **Public Website** - Published pages are served at `/{slug}` without login, with a generated menu and a configurable home page
 
 ### Email Campaign Management
 - **Campaign Creation** - Manage multiple email campaigns and newsletters
 - **Subscriber Management** - Member subscription tracking with opt-in/opt-out
 - **Double Opt-in Support** - Confirmation emails for verified subscriptions
 - **Campaign Emails** - Send newsletters and announcements to subscribers
+- **Delivery statistics** - Sent, delivered, bounced, opened and clicked for each campaign email, reported by Mailgun or SendGrid. Addresses that bounce are flagged on the member's page and skipped from then on. Open and click tracking is off by default (see [app/Services/EmailDelivery/README.md](app/Services/EmailDelivery/README.md))
 - **Bulk Operations** - Subscribe multiple members at once
 - **Email Templates** - Reusable templates with variable substitution
 - **Compliance** - CAN-SPAM and GDPR-ready features
+
+### Text Messages
+- **Texts through Twilio** - Short-notice news to all members, a committee, an event's registrants or chosen members, at `/admin/text-messages`. Off by default (see [app/Services/Sms/README.md](app/Services/Sms/README.md))
+- **Consent** - Only members who agreed are texted. STOP and START replies update their choice
+- **Quiet hours and delivery log** - Texts wait until quiet hours end, and each recipient's delivery status is kept
+- **Reminders by text** - Optional for yahrzeits, honors and invoices
 
 ### Banners and Push Notifications
 - Site and app banners targeted by audience, with start and end dates
@@ -134,6 +190,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 
 ### Forms and PDF Templates
 - **Forms** - Build forms, preview them, accept public submissions and review responses
+- **Sign-up sheets** - Forms with dated slots that members take in the member portal, for meal trains, kiddush sponsorships and learning, with optional prices, reminder emails and a link to member care alerts
 - **PDF Templates** - HTML templates with merge fields for generating letters and documents as PDFs
 
 ### Integrations and APIs
@@ -146,6 +203,10 @@ This is a replacement for the previous open source solution based on Zenbership.
 - **Two-factor authentication** for user accounts
 - **Role switching** - Users with several roles switch between them without signing out
 - **Global search** across the admin area
+
+### Modules
+- Admins choose which modules appear in the menus and on the dashboards, for the office and for members, at `/admin/modules`. All are on at first
+- Presentation only: pages, APIs, scheduled jobs and data of a hidden module keep working (see [app/Services/Modules/README.md](app/Services/Modules/README.md))
 
 ### Dashboard
 - Members joined trend analysis (line chart)
@@ -160,7 +221,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 ### Backend
 - **Laravel 13.x** - PHP framework, version 12.x prior to October 2026
 - **Inertia.js** - Server-side rendering for React
-- **SQLite** - Database (configurable for MySQL/PostgreSQL)
+- **SQLite** - Database (configurable for MySQL/PostgreSQL/SQL Server)
 - **Fortify** - Authentication, including two-factor
 - **Sanctum** - API tokens for mobile apps and integrations
 - **Laravel AI SDK** - AI assistant agent and tools
@@ -180,7 +241,7 @@ This is a replacement for the previous open source solution based on Zenbership.
 - PHP 8.4.1 or higher (required by Laravel 13)
 - Composer
 - Node.js 18+ and npm
-- SQLite (or MySQL/PostgreSQL)
+- SQLite (or MySQL/PostgreSQL/SQL Server)
 
 ### Setup
 
@@ -205,6 +266,8 @@ This is a replacement for the previous open source solution based on Zenbership.
    cp .env.example .env
    php artisan key:generate
    ```
+
+   Back up the generated `APP_KEY` somewhere safe. Payment, email, SMS and Zoom secrets entered in Settings are encrypted with it, and can't be read without it (see [SECURITY.md](SECURITY.md)).
 
 5. **Configure database**
    
@@ -375,6 +438,18 @@ app/
 │   ├── FinancialReportService.php
 │   ├── MembershipBillingService.php
 │   ├── PaymentService.php        # Stripe, PayPal and Authorize.Net gateways
+│   ├── Payments/                 # Bank account (ACH) payments, settlement, and saved payment methods
+│   ├── Autopay/                  # Charging invoices on their due date, retries
+│   ├── InvoiceReminders/         # Reminder emails for unpaid invoices
+│   ├── Bookings/                 # Booking rooms and items: availability, approval, conflicts and fees
+│   ├── PersonalDates/            # Dates members add for themselves, and office review of their yahrzeits
+│   ├── YahrzeitReminders/        # Automatic reminders to mourners
+│   ├── AssetLibrary/             # Where asset library files are stored: this server, S3 or R2
+│   ├── PhotoAlbums/              # Photo albums, thumbnails and who can see them
+│   ├── PurimBaskets/             # Purim basket orders, matching, invoices, labels and cards
+│   ├── SignUps/                  # Sign-up sheets: slots, invoices and reminders
+│   ├── EmailDelivery/            # Campaign statistics, delivery reports and bounced addresses
+│   ├── Sms/                      # Text messages through Twilio, consent and quiet hours
 │   ├── FirebaseService.php
 │   ├── ZoomService.php
 │   └── SettingsService.php
@@ -414,9 +489,8 @@ resources/
 database/
 ├── factories/        # Model factories
 ├── migrations/       # Database migrations
-└── seeders/          # Database seeders
-    ├── MembershipTierSeeder.php
-    └── SchoolTuitionTierSeeder.php
+└── seeders/          # Demo data, one seeder per feature; DatabaseSeeder runs them all
+    └── Concerns/     # What the feature seeders share
 ```
 
 ## Key Features Explained
@@ -464,6 +538,8 @@ The system includes a `HebrewCalendarService` that converts Gregorian dates to H
 - Hebrew date display throughout the application
 - Accurate Hebrew calendar calculations
 
+Zmanim, holidays and the weekly parsha are in `app/Services/JewishCalendar`.
+
 ### Role-Based Access Control
 
 Users are assigned roles that determine their permissions:
@@ -506,6 +582,13 @@ The HTML Publisher provides a complete content management system for creating an
 - Sort order control for menu placement
 - Per-page header/footer overrides
 
+**Public Website:**
+- Live pages (published, and not scheduled for later) are served at `/{slug}` with no login; drafts, archived and future pages return 404
+- Settings → Website Content: **Website Home Page** serves a page at `/` in place of the welcome screen; **Website Folder** moves pages under a prefix such as `/site/about`
+- A menu is generated from live pages marked "Show in navigation", in sort order; put `{{site_navigation}}` in a header, navigation or footer to place it
+- Served by a fallback route (`PublicSiteController`), so application routes always win and page slugs that clash with them are rejected
+- Custom domains: point DNS at the server, set `APP_URL`, and give your web server or reverse proxy the domain (see `public/user-docs/content-management.html`)
+
 **Template System:**
 - Create reusable templates with headers and footers
 - Custom CSS per template
@@ -521,7 +604,6 @@ The HTML Publisher provides a complete content management system for creating an
   - Local storage (default)
   - Amazon S3
   - CloudFlare R2
-  - Azure Blob Storage
 - Asset metadata tracking (file size, MIME type, dimensions)
 - Copy-to-clipboard for easy insertion into pages
 
@@ -600,7 +682,8 @@ Access committee management at `/admin/committees` and board management at `/adm
 - **[Roles and Permissions](ROLES_README.md)** - Developer guide to the role system
 - **[Committees and Boards](COMMITTEES_BOARDS_README.md)** - Committees, boards, meetings, minutes and reports
 - **[Membership Billing](MEMBERSHIP_BILLING_README.md)** and **[Quickstart](MEMBERSHIP_BILLING_QUICKSTART.md)** - Automated dues generation
-- **[GL Batch Export](GL_BATCH_EXPORT_README.md)** - Chart of accounts and accounting exports
+- **[GL Batches](GL_BATCH_EXPORT_README.md)** - Chart of accounts and batches for accounting software
+- **[Fundraising Campaigns](FUNDRAISING_README.md)** - Pledges, gifts, donor letters, appeals, online giving and tax receipts
 - **[High Holy Day Seating](SEATING_README.md)** - Seat maps, seat assignment, member seat sales and renewals
 - **[Banner System](BANNER_SYSTEM_README.md)** - Banners and push notifications
 - **[Firebase](FIREBASE_IMPLEMENTATION.md)** - Push notification setup
@@ -608,6 +691,7 @@ Access committee management at `/admin/committees` and board management at `/adm
 - **[HTML Publisher Seeded Content](HTML_PUBLISHER_SEEDED_CONTENT.md)** - Demo pages, templates and assets
 - **[Mobile API](REACT_NATIVE_API.md)** - REST API for React Native and other mobile apps
 - **[Mobile School API](MOBILE_SCHOOL_API.md)** - Teacher and parent app endpoints
+- **[Microsoft SQL Server](SQLSERVER_README.md)** - Setup, and how it differs from the other databases
 - **[WordPress Plugin](wordpress-plugin/README.md)** - Showing ShulNET banners on WordPress
 
 Interactive API documentation is generated by Scramble at `/docs/api`.
@@ -632,6 +716,10 @@ DB_PASSWORD=
 
 # PostgreSQL
 DB_CONNECTION=pgsql
+
+# Microsoft SQL Server (see SQLSERVER_README.md)
+DB_CONNECTION=sqlsrv
+DB_PORT=1433
 ```
 
 ### Mail
@@ -675,19 +763,18 @@ STRIPE_PUBLIC_KEY=
 STRIPE_SECRET_KEY=
 PAYPAL_CLIENT_ID=
 PAYPAL_SECRET=
-PAYPAL_MODE=sandbox
+PAYPAL_MODE=sandbox   # or production
+PAYPAL_CURRENCY=USD
 AUTHORIZE_NET_API_LOGIN_ID=
 AUTHORIZE_NET_TRANSACTION_KEY=
 AUTHORIZE_NET_ENVIRONMENT=sandbox
 
-ZOOM_ACCOUNT_ID=
-ZOOM_CLIENT_ID=
-ZOOM_CLIENT_SECRET=
-
 FIREBASE_CREDENTIALS=/storage/firebase/firebase-credentials.json
 ```
 
-Choose the active payment processor in Settings (`/admin/settings`).
+Choose the active payment processor in Settings (`/admin/settings`). Zoom and Twilio credentials are entered there too, under Integrations, not in `.env`. In Twilio, send incoming messages to `/webhooks/twilio/incoming` on your site, so that STOP and START work.
+
+Mail is set up at `/admin/email-settings`: SMTP, Mailgun, SendGrid or AWS SES. For delivery statistics and bounce handling, use Mailgun or SendGrid and give it the webhook address shown there. SendGrid belongs to Twilio, but its account and API key are separate from the ones used for texts.
 
 ### Scheduled Jobs
 
@@ -697,6 +784,11 @@ Recurring tasks are defined in `routes/console.php` and run by Laravel's schedul
 |---------|----------|---------|
 | `banners:send-push-notifications` | Every 15 minutes | Sends push notifications for pending banners |
 | `membership:generate-dues` | Daily at 01:00 | Generates membership dues invoices based on billing settings (anniversary or fixed date) |
+| `yahrzeits:send-reminders` | Daily at 13:00 | Reminds mourners of upcoming yahrzeits, if turned on |
+| `signups:send-reminders` | Daily at 13:00 | Emails members about the sign-up sheet slots they took, on the days each sheet asks for |
+| `sms:send` | Every minute | Sends waiting text messages, outside quiet hours |
+| `services:generate` | Daily at 09:00 | Puts service times on the calendar, three months ahead |
+| `services:email-schedule` | Hourly | Emails members the weekly service schedule at the chosen day and hour, if turned on |
 | `ai:prune-conversations --days=30` | Daily at 02:00 | Deletes admin assistant conversations inactive for more than 30 days |
 
 Times use the application timezone (`APP_TIMEZONE`).
@@ -727,25 +819,24 @@ php artisan ai:prune-conversations --days=14       # Prune with a different rete
 Configure asset storage for the HTML Publisher in `.env`:
 
 ```env
-# Local Storage (default)
-FILESYSTEM_DISK=public
-
-# Amazon S3
+# Amazon S3. Local storage needs no settings here.
 AWS_ACCESS_KEY_ID=your-key-id
 AWS_SECRET_ACCESS_KEY=your-secret-key
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=your-bucket-name
+AWS_URL=https://cdn.example.org   # optional: a CDN in front of the bucket
 
-# CloudFlare R2
-# Use S3-compatible configuration with R2 endpoint
-
-# Azure Blob Storage
-AZURE_STORAGE_NAME=your-storage-account
-AZURE_STORAGE_KEY=your-storage-key
-AZURE_STORAGE_CONTAINER=your-container-name
+# CloudFlare R2 uses the same settings, with an R2 API token's keys and:
+AWS_DEFAULT_REGION=auto
+AWS_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+AWS_URL=https://photos.example.org   # the bucket's public address
 ```
 
-Set the active storage provider in Settings (`/admin/settings`) under "Asset Storage Provider".
+Choose the provider in Settings (`/admin/settings`) under "Image & File Storage". It applies to new files; existing ones stay where they are. If CloudFlare R2 is chosen with no bucket set, or Azure is chosen (not supported yet), files stay on this server.
+
+In the bucket, let the public read `html-assets/*` only. **Keep `members-only/*` private**: it holds the photos in members-only albums, which ShulNET sends to members itself. An R2 bucket's public address opens everything in it, so add a rule in CloudFlare that blocks `/members-only/`.
+
+Photo uploads need PHP's `gd` extension with JPEG and WebP support. The server's upload limit (`upload_max_filesize`, `post_max_size` and, for nginx, `client_max_body_size`) caps the size of each photo, up to 20 MB.
 
 ## Testing
 
@@ -802,6 +893,10 @@ docker buildx build --provenance=true --sbom=true -t shulnet-php:local --load .
 ```
 
 The image runs PHP-FPM, nginx, the queue worker and the scheduler under supervisor.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't open a public issue. It also covers how ShulNET stores credentials, rotating `APP_KEY`, and a hardening checklist for production installs.
 
 ## Contributing
 

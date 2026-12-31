@@ -23,6 +23,8 @@ export interface NavItem {
     isActive?: boolean;
     /** Feature area (App\\Enums\\Permission) required to see this item. */
     permission?: string;
+    /** Module (App\\Enums\\Module) this item belongs to; hidden while the module is off. */
+    module?: string;
 }
 
 export interface PaymentSetup {
@@ -48,6 +50,8 @@ export interface SharedData {
         hebrew: string;
     };
     currency: string;
+    /** Modules (App\\Enums\\Module) left out of the menus. */
+    disabledModules: string[];
     organization: { name: string; needs_setup: boolean };
     /** Admins only: whether the selected payment processor has its credentials. */
     payments: PaymentSetup | null;
@@ -64,6 +68,8 @@ export interface User {
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
+    /** Feature areas (App\\Enums\\Permission) this user can open. */
+    permissions?: string[];
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...
@@ -105,6 +111,7 @@ export interface Member {
     hebrew_name?: string;
     brianbatorah?: boolean;
     maftir?: boolean;
+    no_invoice_reminders?: boolean;
     anniversary_date?: string;
     membership_periods?: MembershipPeriod[];
     committees?: CommitteeMembership[];
@@ -337,8 +344,33 @@ export interface Invoice {
     member?: Member;
     items?: InvoiceItem[];
     payments?: Payment[];
+    /** Set once autopay has tried this invoice. */
+    autopay_charge?: AutopayCharge | null;
+    /** Newest first. */
+    reminders?: InvoiceReminder[];
     created_at: string;
     updated_at: string;
+}
+
+export interface InvoiceReminder {
+    id: number;
+    /** Negative is before the due date. */
+    days_from_due: number;
+    email: string | null;
+    /** Set when it also went by text. */
+    phone: string | null;
+    status: 'sending' | 'sent' | 'failed';
+    error: string | null;
+    sent_at: string | null;
+    updated_at: string;
+}
+
+export interface AutopayCharge {
+    id: number;
+    status: 'processing' | 'clearing' | 'paid' | 'retrying' | 'failed';
+    attempts: number;
+    next_attempt_on: string | null;
+    last_error: string | null;
 }
 
 export interface InvoiceItem {
@@ -350,6 +382,7 @@ export interface InvoiceItem {
     total: string;
     amount_paid?: string;
     gl_account_id?: number;
+    benefit_value?: string;
     sort_order: number;
     created_at: string;
     updated_at: string;
@@ -365,6 +398,12 @@ export interface Payment {
     status: string;
     payment_details?: any;
     paid_at?: string;
+    settled_at?: string | null;
+    failure_reason?: string | null;
+    /** Set on refunds, whose amount is negative: the payment they return. */
+    refund_of_id?: number | null;
+    refund_reason?: string | null;
+    refunded_by?: { id: number; name: string } | null;
     created_at: string;
     updated_at: string;
 }
@@ -469,6 +508,8 @@ export interface Deed {
     purchase_date: string;
     purchase_price?: string;
     occupied: number;
+    /** Places left, on pages that ask the server for it */
+    available_space?: number;
     notes?: string;
     is_active: boolean;
     member?: Member;
@@ -494,6 +535,7 @@ export interface Interment {
     rabbi_officiating?: string;
     notes?: string;
     deed?: Deed;
+    gravesite?: Gravesite | null;
     member?: Member;
     created_at: string;
     updated_at: string;

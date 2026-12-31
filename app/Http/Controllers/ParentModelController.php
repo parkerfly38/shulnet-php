@@ -54,8 +54,11 @@ class ParentModelController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->validate(['first_name' => 'nullable|string', 'last_name' => 'nullable|string', 'email' => 'nullable|email', 'phone' => 'nullable|string']);
-        $model = ParentModel::create($data);
+        $model = ParentModel::create($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.parents.index')->with('success', 'Parent created successfully.');
+        }
 
         return response()->json($model, 201);
     }
@@ -70,8 +73,11 @@ class ParentModelController extends Controller
     public function update(Request $request, $id)
     {
         $model = ParentModel::findOrFail($id);
-        $data = $request->validate(['first_name' => 'nullable|string', 'last_name' => 'nullable|string', 'email' => 'nullable|email', 'phone' => 'nullable|string']);
-        $model->update($data);
+        $model->update($this->validated($request));
+
+        if ($request->header('X-Inertia')) {
+            return redirect()->route('admin.school.parents.show', $model->id)->with('success', 'Parent updated successfully.');
+        }
 
         return response()->json($model);
     }
@@ -89,5 +95,19 @@ class ParentModelController extends Controller
         $model->delete();
 
         return response()->json(null, 204);
+    }
+
+    /** The fields the parent forms send. */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'first_name' => 'nullable|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:255',
+            'date_of_birth' => 'nullable|date',
+            'address' => 'nullable|string',
+            'picture_url' => 'nullable|string|max:255',
+        ]);
     }
 }

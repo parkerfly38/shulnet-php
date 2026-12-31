@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Members\GetMemberContribution;
+use App\Actions\Members\GetMemberFinancialHistory;
 use App\Actions\Members\ListMembers;
 use App\Enums\UserRole;
 use App\Imports\MembersImport;
@@ -10,6 +11,9 @@ use App\Mail\TemporaryPasswordMail;
 use App\Models\Member;
 use App\Models\ParentModel;
 use App\Models\User;
+use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\EmailDelivery\Bounces;
+use App\Services\Sms\Consents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -113,6 +117,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -125,7 +130,7 @@ class MemberController extends Controller
     /**
      * Display the specified member.
      */
-    public function show(Member $member, GetMemberContribution $getMemberContribution)
+    public function show(Member $member, GetMemberContribution $getMemberContribution, GetMemberFinancialHistory $getFinancialHistory, Consents $consents, Bounces $bounces)
     {
         $member->load([
             'parent',
@@ -156,7 +161,14 @@ class MemberController extends Controller
         return Inertia::render('members/show', [
             'member' => $member,
             'contributionData' => $contributionData,
+            'financialHistory' => $getFinancialHistory->handle($member),
             'relationshipTypes' => \App\Models\MemberRelationship::RELATIONSHIP_TYPES,
+            'directory' => DirectoryPolicy::isEligible($member) ? [
+                'choices' => DirectoryPolicy::choicesFor($member),
+                'chosen' => $member->directory_choices !== null,
+            ] : null,
+            'textConsent' => $member->deceased ? null : $consents->describe($member),
+            'emailBounce' => $bounces->find($member->email)?->only('reason', 'created_at'),
         ]);
     }
 
@@ -215,6 +227,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -262,6 +275,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
             'relationship_type' => ['required', Rule::in(array_keys(\App\Models\MemberRelationship::RELATIONSHIP_TYPES))],
         ]);
@@ -724,6 +738,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 
@@ -772,6 +787,7 @@ class MemberController extends Controller
             'hebrew_name' => 'nullable|string|max:255',
             'brianbatorah' => 'nullable|boolean',
             'maftir' => 'nullable|boolean',
+            'no_invoice_reminders' => 'sometimes|boolean',
             'anniversary_date' => 'nullable|date',
         ]);
 

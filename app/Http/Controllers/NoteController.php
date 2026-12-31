@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NoteDepartment;
+use App\Enums\Permission;
 use App\Http\Requests\StoreNoteRequest;
 use App\Http\Requests\UpdateNoteRequest;
+use App\Models\Form;
 use App\Models\Member;
 use App\Models\Note;
 use App\Models\User;
@@ -138,8 +140,14 @@ class NoteController extends Controller
             $note->update(['seen_date' => now()]);
         }
 
+        $canManageForms = auth()->user()->hasPermission(Permission::Forms);
+
         return Inertia::render('notes/show', [
             'note' => $note,
+            // Meal trains and other sign-up sheets for a care alert; null hides them from staff without the Forms area.
+            'signUpSheets' => $note->member_care_alert && $canManageForms
+                ? Form::signUpSheets()->select(['id', 'name', 'is_active'])->where('note_id', $note->id)->withCount(['slots', 'claims'])->latest()->get()
+                : null,
         ]);
     }
 

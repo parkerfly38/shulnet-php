@@ -1,0 +1,21 @@
+<h2 style="margin-top: 0;">{{organization_name}}</h2>
+
+<p>Dear {{full_name}},</p>
+
+{{#if upcoming}}<p>This is a friendly reminder that invoice {{invoice_number}} is {{due_status}}.</p>{{/if}}
+{{#if days_overdue}}<p>Our records show that invoice {{invoice_number}} is now {{due_status}}.</p>{{/if}}
+
+<div style="background-color: #f5f5f5; padding: 14px 18px; margin: 18px 0; border-left: 4px solid #1e40af;">
+    {{#if invoice_description}}<p style="margin: 6px 0;"><strong>For:</strong> {{invoice_description}}</p>{{/if}}
+    <p style="margin: 6px 0;"><strong>Due date:</strong> {{due_date}}</p>
+    <p style="margin: 6px 0;"><strong>Invoice total:</strong> {{invoice_total}}</p>
+    {{#if amount_paid}}<p style="margin: 6px 0;"><strong>Paid so far:</strong> {{amount_paid}}</p>{{/if}}
+    {{#if pending_amount}}<p style="margin: 6px 0;"><strong>Bank payment on its way:</strong> {{pending_amount}}</p>{{/if}}
+    <p style="margin: 6px 0;"><strong>Balance due:</strong> {{balance_due}}</p>
+</div>
+
+{{#if pay_url}}<p><a href="{{pay_url}}" style="display: inline-block; padding: 10px 20px; background-color: #1e40af; color: #ffffff; text-decoration: none; border-radius: 4px;">Pay now</a></p>{{/if}}
+
+<p>If you have already sent your payment, thank you, and please disregard this note. If you have a question or would like to arrange a payment plan, please contact the office.</p>
+
+<p>{{organization_name}}</p>

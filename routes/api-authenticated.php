@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\GabbaiController;
+use App\Http\Controllers\Api\MemberInvoicePaymentController;
 use App\Http\Controllers\Api\TokenController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\BoardController;
@@ -13,6 +14,8 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRSVPController;
 use App\Http\Controllers\HtmlPageController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\JewishCalendarController;
+use App\Http\Controllers\Member\DirectoryController;
 use App\Http\Controllers\Member\MemberDashboardController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MemberController;
@@ -47,10 +50,15 @@ Route::middleware(['auth:sanctum'])->prefix('member')->group(function () {
     Route::put('profile', [MemberDashboardController::class, 'apiUpdateProfile'])->name('api.member.profile.update');
     Route::get('invoices', [MemberDashboardController::class, 'apiInvoices'])->name('api.member.invoices');
     Route::get('invoices/{id}', [MemberDashboardController::class, 'apiShowInvoice'])->name('api.member.invoices.show');
-    Route::post('invoices/{id}/pay', [MemberDashboardController::class, 'apiPayInvoice'])->name('api.member.invoices.pay');
+    Route::post('invoices/{id}/pay', [MemberInvoicePaymentController::class, 'store'])->name('api.member.invoices.pay');
     Route::get('students', [MemberDashboardController::class, 'apiStudents'])->name('api.member.students');
     Route::get('yahrzeits', [MemberDashboardController::class, 'apiYahrzeits'])->name('api.member.yahrzeits');
     
+    // Member directory, and what this member shows in it
+    Route::get('directory', [DirectoryController::class, 'apiIndex'])->name('api.member.directory');
+    Route::get('directory/choices', [DirectoryController::class, 'apiChoices'])->name('api.member.directory.choices');
+    Route::put('directory/choices', [DirectoryController::class, 'apiUpdateChoices'])->name('api.member.directory.choices.update');
+
     // Banner API routes for members
     Route::get('banners', [BannerController::class, 'apiGetActiveBanners'])->name('api.member.banners');
     Route::post('banners/{banner}/viewed', [BannerController::class, 'apiMarkAsViewed'])->name('api.member.banners.viewed');
@@ -284,3 +292,4 @@ Route::middleware(['auth:sanctum', 'role:admin,school_admin,teacher'])->prefix('
 
 // Public API (no authentication required)
 Route::get('public/banners', [BannerController::class, 'apiPublicBanners'])->name('api.public.banners');
+Route::get('public/jewish-calendar', [JewishCalendarController::class, 'show'])->middleware('throttle:60,1')->name('api.public.jewish-calendar');

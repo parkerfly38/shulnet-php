@@ -1,4 +1,7 @@
 import { useTranslation } from '@/hooks/use-translation';
+import MemberChoicesForm, { type DirectoryEntryChoices } from '@/components/member-directory/member-choices-form';
+import ConsentForm, { type TextConsent } from '@/components/text-messages/consent-form';
+import FlashMessages from '@/components/seating/flash-messages';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { FormEvent } from 'react';
@@ -24,9 +27,13 @@ interface Member {
 
 interface Props {
     member: Member;
+    /** Null while the directory is closed, or when this member can't be in it. */
+    directory: DirectoryEntryChoices | null;
+    /** Null while text messages are not set up. */
+    textConsent: TextConsent | null;
 }
 
-export default function ProfilePage({ member }: Readonly<Props>) {
+export default function ProfilePage({ member, directory, textConsent }: Readonly<Props>) {
     const { t } = useTranslation();
     // Format date for HTML date input (YYYY-MM-DD)
     const formatDateForInput = (dateValue: string | null): string => {
@@ -82,6 +89,8 @@ export default function ProfilePage({ member }: Readonly<Props>) {
                         {t('Back to Dashboard')}
                     </Link>
                 </div>
+
+                <FlashMessages />
 
                 <form onSubmit={handleSubmit} className="bg-white dark:bg-black rounded-lg border p-6 space-y-6">
                     {/* Personal Information */}
@@ -356,6 +365,18 @@ export default function ProfilePage({ member }: Readonly<Props>) {
                         </button>
                     </div>
                 </form>
+
+                {textConsent && (
+                    <div id="text-messages">
+                        <ConsentForm consent={textConsent} url="/member/text-consent" />
+                    </div>
+                )}
+
+                {directory && (
+                    <div id="directory">
+                        <MemberChoicesForm directory={directory} url="/member/directory/choices" />
+                    </div>
+                )}
             </div>
         </AppLayout>
     );

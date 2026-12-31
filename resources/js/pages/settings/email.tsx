@@ -3,10 +3,13 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import SecretInput from '@/components/secret-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import WebhookFields from '@/components/email-delivery/webhook-fields';
 import { type BreadcrumbItem } from '@/types';
 import { useState } from 'react';
 import {
@@ -36,13 +39,17 @@ interface EmailSettings {
     ses_key?: string;
     ses_secret?: string;
     ses_region?: string;
+    mailgun_webhook_signing_key?: string;
+    sendgrid_webhook_public_key?: string;
+    track_opens_clicks: boolean;
 }
 
 interface Props {
     settings: EmailSettings;
+    webhookUrls: Record<'mailgun' | 'sendgrid', string>;
 }
 
-export default function EmailSettingsPage({ settings }: Readonly<Props>) {
+export default function EmailSettingsPage({ settings, webhookUrls }: Readonly<Props>) {
     const { t } = useTranslation();
     const [testEmail, setTestEmail] = useState('');
     const [isTesting, setIsTesting] = useState(false);
@@ -236,13 +243,7 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="smtp_password">{t('SMTP Password')}</Label>
-                                                    <Input
-                                                        id="smtp_password"
-                                                        type="password"
-                                                        value={data.smtp_password || ''}
-                                                        onChange={(e) => setData('smtp_password', e.target.value)}
-                                                        placeholder={data.smtp_password === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="smtp_password" value={data.smtp_password || ''} onChange={(value) => setData('smtp_password', value)} />
                                                     {errors.smtp_password && (
                                                         <p className="text-sm text-red-600">{errors.smtp_password}</p>
                                                     )}
@@ -294,13 +295,7 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="mailgun_secret">{t('Mailgun API Key')}</Label>
-                                                    <Input
-                                                        id="mailgun_secret"
-                                                        type="password"
-                                                        value={data.mailgun_secret || ''}
-                                                        onChange={(e) => setData('mailgun_secret', e.target.value)}
-                                                        placeholder={data.mailgun_secret === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="mailgun_secret" value={data.mailgun_secret || ''} onChange={(value) => setData('mailgun_secret', value)} />
                                                     {errors.mailgun_secret && (
                                                         <p className="text-sm text-red-600">{errors.mailgun_secret}</p>
                                                     )}
@@ -320,6 +315,13 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
                                                     )}
                                                 </div>
                                             </div>
+                                            <WebhookFields
+                                                provider="mailgun"
+                                                webhookUrl={webhookUrls.mailgun}
+                                                value={data.mailgun_webhook_signing_key || ''}
+                                                onChange={(value) => setData('mailgun_webhook_signing_key', value)}
+                                                error={errors.mailgun_webhook_signing_key}
+                                            />
                                         </div>
                                     </>
                                 )}
@@ -331,19 +333,37 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
                                             <h3 className="text-lg font-medium">{t('SendGrid Configuration')}</h3>
                                             <div className="space-y-2">
                                                 <Label htmlFor="sendgrid_api_key">{t('SendGrid API Key')}</Label>
-                                                <Input
-                                                    id="sendgrid_api_key"
-                                                    type="password"
-                                                    value={data.sendgrid_api_key || ''}
-                                                    onChange={(e) => setData('sendgrid_api_key', e.target.value)}
-                                                    placeholder={data.sendgrid_api_key === '••••••••' ? '••••••••' : ''}
-                                                />
+                                                <SecretInput id="sendgrid_api_key" value={data.sendgrid_api_key || ''} onChange={(value) => setData('sendgrid_api_key', value)} />
                                                 {errors.sendgrid_api_key && (
                                                     <p className="text-sm text-red-600">{errors.sendgrid_api_key}</p>
                                                 )}
                                             </div>
+                                            <WebhookFields
+                                                provider="sendgrid"
+                                                webhookUrl={webhookUrls.sendgrid}
+                                                value={data.sendgrid_webhook_public_key || ''}
+                                                onChange={(value) => setData('sendgrid_webhook_public_key', value)}
+                                                error={errors.sendgrid_webhook_public_key}
+                                            />
                                         </div>
                                     </>
+                                )}
+
+                                {(data.provider === 'mailgun' || data.provider === 'sendgrid') && (
+                                    <div className="flex items-start gap-3">
+                                        <Checkbox
+                                            id="track_opens_clicks"
+                                            className="mt-1"
+                                            checked={data.track_opens_clicks}
+                                            onCheckedChange={(on) => setData('track_opens_clicks', on === true)}
+                                        />
+                                        <div>
+                                            <Label htmlFor="track_opens_clicks">{t('Track opens and clicks in campaign emails')}</Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                {t('Privacy: this records which members open a campaign email or click its links, and your mail provider sees it too. Consider telling your members. Invoices, reminders and other emails are never included in these statistics.')}
+                                            </p>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {data.provider === 'ses' && (
@@ -354,12 +374,7 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
                                             <div className="grid gap-4 md:grid-cols-2">
                                                 <div className="space-y-2">
                                                     <Label htmlFor="ses_key">{t('AWS Access Key ID')}</Label>
-                                                    <Input
-                                                        id="ses_key"
-                                                        type="text"
-                                                        value={data.ses_key || ''}
-                                                        onChange={(e) => setData('ses_key', e.target.value)}
-                                                    />
+                                                    <SecretInput id="ses_key" type="text" value={data.ses_key || ''} onChange={(value) => setData('ses_key', value)} />
                                                     {errors.ses_key && (
                                                         <p className="text-sm text-red-600">{errors.ses_key}</p>
                                                     )}
@@ -367,13 +382,7 @@ export default function EmailSettingsPage({ settings }: Readonly<Props>) {
 
                                                 <div className="space-y-2">
                                                     <Label htmlFor="ses_secret">{t('AWS Secret Access Key')}</Label>
-                                                    <Input
-                                                        id="ses_secret"
-                                                        type="password"
-                                                        value={data.ses_secret || ''}
-                                                        onChange={(e) => setData('ses_secret', e.target.value)}
-                                                        placeholder={data.ses_secret === '••••••••' ? '••••••••' : ''}
-                                                    />
+                                                    <SecretInput id="ses_secret" value={data.ses_secret || ''} onChange={(value) => setData('ses_secret', value)} />
                                                     {errors.ses_secret && (
                                                         <p className="text-sm text-red-600">{errors.ses_secret}</p>
                                                     )}

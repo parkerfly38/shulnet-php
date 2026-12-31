@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Models\Banner;
 use App\Models\Note;
 use App\Services\HebrewCalendarService;
+use App\Services\MemberDirectory\DirectoryPolicy;
+use App\Services\Modules\ModulePolicy;
 use App\Services\PaymentService;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Inspiring;
@@ -148,11 +150,14 @@ class HandleInertiaRequests extends Middleware
                         'id' => $user->member->id,
                         'first_name' => $user->member->first_name,
                         'last_name' => $user->member->last_name,
+                        'can_view_directory' => DirectoryPolicy::canView($user),
                     ] : null,
                 ] : null,
                 'unseenNotifications' => $unseenNotifications,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Modules an admin has taken out of the menus
+            'disabledModules' => $user ? ModulePolicy::disabled() : [],
             'currency' => $currency,
             'organization' => [
                 'name' => $settingsService->organizationName(),

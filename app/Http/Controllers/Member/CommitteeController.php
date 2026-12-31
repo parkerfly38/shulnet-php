@@ -23,10 +23,7 @@ class CommitteeController extends Controller
         }
 
         $committees = $member->committees()
-            ->with(['members' => function ($query) {
-                $query->orderBy('first_name');
-            }])
-            ->withCount('meetings')
+            ->withCount(['members', 'meetings'])
             ->get()
             ->map(function ($committee) {
                 // Get upcoming meetings count
@@ -34,13 +31,15 @@ class CommitteeController extends Controller
                     ->where('meeting_date', '>=', now())
                     ->count();
                 
-                $committee->upcoming_meetings_count = $upcomingMeetingsCount;
-                return $committee;
+                return [
+                    ...$committee->only(['id', 'name', 'description', 'members_count', 'meetings_count']),
+                    'upcoming_meetings_count' => $upcomingMeetingsCount,
+                    'pivot' => $committee->pivot->only(['title', 'term_end_date']),
+                ];
             });
 
         return Inertia::render('member/committees/index', [
             'committees' => $committees,
-            'member' => $member,
         ]);
     }
 
@@ -62,30 +61,36 @@ class CommitteeController extends Controller
             abort(403, 'You do not have access to this committee.');
         }
 
-        // Load relationships
-        $committee->load([
-            'members' => function ($query) {
-                $query->orderBy('first_name');
-            },
-        ]);
+        // Fellow members can see this page, so send only what it displays, never whole records.
+        $members = $committee->members()
+            ->orderBy('first_name')
+            ->get()
+            ->map(fn ($fellowMember) => [
+                ...$fellowMember->only(['id', 'first_name', 'last_name', 'email']),
+                'pivot' => $fellowMember->pivot->only(['title', 'term_end_date']),
+            ]);
 
         // Get upcoming meetings
         $upcomingMeetings = $committee->meetings()
             ->where('meeting_date', '>=', now())
             ->orderBy('meeting_date', 'asc')
-            ->get();
+            ->get()
+            ->map->only(['id', 'title', 'agenda', 'meeting_date', 'meeting_link']);
 
         // Get recent reports
         $reports = $committee->reports()
             ->latest()
             ->limit(10)
-            ->get();
+            ->get()
+            ->map->only(['id', 'title', 'report_date', 'content']);
 
         return Inertia::render('member/committees/show', [
-            'committee' => $committee,
+            'committee' => [
+                ...$committee->only(['id', 'name', 'description']),
+                'members' => $members,
+            ],
             'upcomingMeetings' => $upcomingMeetings,
             'reports' => $reports,
-            'member' => $member,
         ]);
     }
 }

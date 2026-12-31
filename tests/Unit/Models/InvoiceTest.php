@@ -173,6 +173,16 @@ class InvoiceTest extends TestCase
         $this->assertEquals('INV-100000', $number);
     }
 
+    // Dashboard onboarding wrote INV-2026-000085 style numbers; reading "2026" from the newest one reused numbers.
+    public function test_generate_invoice_number_ignores_year_style_numbers()
+    {
+        Invoice::factory()->create(['invoice_number' => 'INV-000010']);
+        Invoice::factory()->create(['invoice_number' => 'INV-002027']);
+        Invoice::factory()->create(['invoice_number' => 'INV-2026-000085']);
+
+        $this->assertEquals('INV-002028', Invoice::generateInvoiceNumber());
+    }
+
     public function test_invoice_relationships_load_correctly()
     {
         $member = Member::factory()->create();

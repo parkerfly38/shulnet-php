@@ -6,7 +6,7 @@ A **completed** monthly vulnerability audit entry records that `composer audit` 
 
 ## Monthly vulnerability audit
 
-Last completed audit: 2026-12-08. Next window opens 2027-01-07.
+Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 
 ## Log
 
@@ -20,3 +20,463 @@ Last completed audit: 2026-12-08. Next window opens 2027-01-07.
 - Added `CLAUDE.md` so Claude Code loads the instruction to follow `AGENTS.md` at launch.
 - Added `.cursor/rules/session-start.mdc` with `alwaysApply: true` so Cursor injects the same instruction every session.
 - No scan was run. The audit is still overdue.
+
+### 2026-12-13 — Zoom credentials moved from .env to the settings table
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- `ZoomService` now reads `zoom_account_id`, `zoom_client_id`, `zoom_client_secret` and `zoom_user_id` from settings (Settings → Integrations). The `services.zoom` block is gone from `config/services.php`.
+- Migration `2026_12_13_000001_move_zoom_credentials_from_env_to_settings` copies `ZOOM_*` values from `.env` into blank settings, so existing installs keep working.
+- Updated `ZOOM_INTEGRATION.md`, `README.md` and `public/user-docs/events.html`. Added `tests/Feature/ZoomSettingsTest.php`. Full PHPUnit suite passes (421 tests).
+- Follow-up: the Settings page shows a "Zoom" subheading over the Zoom fields, in setup order, with Spanish and Hebrew text. Suite passes (422 tests).
+
+### 2026-12-13 — Fundraising campaigns
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- New feature: campaigns, gift levels, pledges billed as invoice installments, gifts, non-member donors, thank-you letters, pledge reminders, appeals, public giving page and widget, member "My Pledges" page, year-end tax receipts, reports and CSV exports. Developer notes are in `FUNDRAISING_README.md`; the staff guide is `public/user-docs/fundraising.html`.
+- New `fundraising` permission (Synagogue Admin has it). Migrations `2026_12_13_000002` (tables, `invoice_items.pledge_id`) and `2026_12_13_000003` (three letter templates).
+- Invoice changes outside fundraising: `Invoice::applyPayment()` now records payments for both the admin "mark as paid" screen and member online payments, spreading them over line items. `generateInvoiceNumber()` now skips the `INV-2026-000085` style numbers from dashboard onboarding and any number already used; it reused numbers before. Fixed an undefined `note` key in `InvoiceController::markAsPaid`.
+- Added `tests/Feature/FundraisingTest.php` and an invoice-number test. Full suite passes (443 tests).
+
+### 2026-12-13 — Appeal unsubscribe links; member payment screen fix
+
+- The monthly audit is not due. The last completed run was 2026-12-08, so this session did not scan.
+- Fundraising appeals now carry an unsubscribe link and RFC 8058 one-click headers. Opt-outs are stored by email in `fundraising_unsubscribes` (migration `2026_12_13_000004`) and left out of every later appeal; receipts, thank-yous and pledge reminders still go out. Details in `FUNDRAISING_README.md`.
+- Fixed `resources/js/pages/member/payment.tsx`: the Stripe, Authorize.Net and PayPal card forms used `t` without calling `useTranslation()`, so opening the payment screen threw `t is not defined`.
+
+### 2026-12-13 — Safe email campaign unsubscribe links
+
+- Monthly audit not due (last completed 2026-12-08). No scan was run.
+- Campaign emails now link to `campaigns/unsubscribe/{token}`. The token is the encrypted campaign and member ids in URL-safe base64 (`EmailCampaign::unsubscribeToken()`), so links can't be guessed.
+- GET shows a confirmation page (`campaigns/unsubscribe.blade.php`); POST unsubscribes; a resubscribe button sets the status back to confirmed. New `CampaignUnsubscribeController`.
+- New `App\Mail\CampaignMail` sends `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. One-click POSTs get an empty 200. `campaigns/unsubscribe/*` is exempt from CSRF in `bootstrap/app.php`.
+- Old `campaigns/{campaign}/unsubscribe/{member}` links no longer unsubscribe anyone, because plain ids can't be made safe. They show a page explaining how to unsubscribe. Removed `unsubscribePublic` and `campaigns/unsubscribed.blade.php`.
+- Spanish and Hebrew strings added. Tests: `tests/Feature/CampaignUnsubscribeTest.php`. User docs updated.
+- Merged into the 1.0.9.7 checkout alongside the fundraising work. The public unsubscribe page route is named `campaigns.unsubscribe.show`, because the admin route `POST admin/campaigns/{campaign}/unsubscribe` already uses `campaigns.unsubscribe`. Full suite passes (454 tests).
+
+### 2026-12-16 — Monthly vulnerability audit (completed); ESLint ignores
+
+- Monthly audit ran. Earlier entries treated 2026-12-08 as a completed run, but that entry says no scan ran, so the audit was overdue.
+- `composer audit --locked`: no advisories. `npm audit --audit-level=high`: 0 vulnerabilities (0 critical, 0 high, 0 moderate, 0 low). Nothing to fix and nothing deferred, so no bumps and no test runs were needed.
+- Both scans read the working-tree lockfiles, which already had uncommitted dependency updates (`composer.lock`, `package-lock.json`) that this session did not make.
+- `eslint.config.js` now ignores `.claude` (Claude Code worktrees, each a full checkout with its own `vendor/`) and `.github/modernize/.runtime` (generated agent-hook scripts). `npx eslint . --quiet` exits 0.
+
+### 2026-12-19 — Public website from HTML Publisher pages (issue #84)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Published HTML Publisher pages are now served without login. A `Route::fallback` (`PublicSiteController::show`) serves `/{slug}`, so app routes always win. `/` serves the page chosen in the new `website_home_page` setting, or the welcome screen. An optional `website_path_prefix` setting moves pages to `/{prefix}/{slug}`. Both settings are read per request, so `route:cache` is safe. Migration `2026_12_19_000001_add_public_website_settings`.
+- `HtmlPage::scopeLive()`: published, and `published_at` null or past. Drafts, archived pages and future-scheduled pages 404. Page forms gained a "Publish date" field (UTC, like meetings). The Publish button now keeps a scheduled date instead of overwriting it with now().
+- `App\Services\Website\PublicSite` builds the menu from live `show_in_nav` pages in sort order. `{{site_navigation}}` places the menu. Without it, the menu fills an empty navigation slot unless the header already has a `<nav>`. Preview and ZIP export also get the menu (the export links to `slug.html`). The seeded main template now uses the placeholder.
+- Page slugs must be `alpha_dash` and can't match the first segment of any app route (`PublicSite::reservedSlugs()`). A blank slug is generated from the title before validation. The website folder setting is normalized and checked the same way.
+- Admin page list and detail screens show "View on website" for live pages. Spanish and Hebrew strings added. Updated README and `public/user-docs/content-management.html`, including custom-domain steps for self-hosted and Docker installs.
+- Tests: `tests/Feature/PublicWebsiteTest.php` (14). Full suite passes (468 tests). `npm run lint` and `npm run build` pass. `tsc` shows no errors in changed files. Its errors elsewhere predate this work, and so does the `ignoreDeprecations` problem in tsconfig.
+- Not done, left for follow-ups: embedding upcoming events (#85), forms and banners on public pages. The giving widget can already be embedded with an iframe.
+
+### 2026-12-21 — Public calendar, iCal feeds, recurring events, guest registration (issue #85)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Migration `2026_12_21_000001_add_public_calendar_and_recurring_events`: `calendars.slug` (backfilled from names) and `description`; new `event_series` table; `event.series_id`, `original_start`, `is_exception`; `members.calendar_token`; `event_r_s_v_p_s.donor_id` and `payment_reference`.
+- Visibility: `Event::scopePubliclyVisible()` covers events that are listed (`public`), not members-only, and on a calendar that is public and not members-only. `scopeVisibleToMembers()` adds members-only calendars and events.
+- Public routes all sit under `/calendar`, so `calendar` is now a reserved website slug. They cover the month view and upcoming list (`PublicCalendarController`), an iframe widget (`calendar/widget`), event pages with "Add to my calendar" .ics, and guest registration (`POST calendar/events/{id}/register`). Feeds (`CalendarFeedController`): `calendar/feeds/{slug}.ics` for each public calendar, and `calendar/feeds/member/{token}.ics` for each member (resettable from My Events).
+- iCal (`App\Services\Events\ICalendar`): event times are wall-clock times in `site_timezone`, emitted in UTC. All-day events use DATE values. Each occurrence is its own VEVENT with LAST-MODIFIED and SEQUENCE. Lines are folded at 75 octets.
+- Recurring events (`Recurrence`, `EventSeriesService`): daily, weekly (by weekday) or monthly (day of month, or nth or last weekday), ending by date or count (max 366). Each occurrence is a real Event row. The admin edit form offers "this event only" (marks it an exception) or "all events" (rule plus fields; a day shift moves every occurrence). Dropped occurrences that have RSVPs are kept as standalone events. Deleting one occurrence records an exdate. New occurrences copy the edited event's ticket types, and the ticket type form can copy a new type to upcoming occurrences.
+- Guest registration takes a name, email, ticket and quantity. Paid tickets charge a card through Stripe or Authorize.Net, as on the giving page. Capacity and ticket stock are checked again under a lock after the charge, with a refund if the event filled meanwhile. The RSVP links to a `Donor` contact (`Donor::findOrCreateFrom`). `Event::registrationClosedReason()` is now shared with member registration, which also enforces `maxrsvp` and refuses events that have started.
+- Excel RSVP export gained Registered As (Member/Guest), Contact ID, Payment Reference and Event Date.
+- Admin event create and edit now share `components/events/event-form.tsx`, adding tagline, visibility, registration window, capacity, guests and repeat fields. Calendar pages show the page, feed and widget links. `StripeCard` moved to `components/payments/stripe-card.tsx` (the giving page uses it too). Spanish and Hebrew strings added; README and `public/user-docs/events.html` updated.
+- Tests: `tests/Feature/PublicCalendarTest.php` (16). Full suite passes (484 tests). `npm run lint` and `npm run build` pass, and `tsc` shows no errors in changed files. Checked in the browser against a migrated copy of the local SQLite database (the local database itself is untouched and still has 12-19 and 12-21 pending).
+- Not done: confirmation emails to guests, a waitlist, and an `{{upcoming_events}}` placeholder for HTML Publisher pages (the iframe widget covers embedding for now).
+
+### 2026-12-21 — Data migration from other synagogue systems (issue #86)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New self-contained module `app/Services/Migration` (see its README). A `SourceAdapter` per source format knows only header aliases and row cleanup. One `EntityImporter` per record type does all the writing, shared by every source: people/households, yahrzeits, charges, pledges, payments, seats, honors. `MigrationRunner` runs a file inside one transaction (rolled back for a dry run), each row in a savepoint, so a dry run reports exactly what a commit would do.
+- Migration `2026_12_21_000002_create_data_migration_tables`: `migration_imports` (upload, column map, value maps, dry-run and commit summaries) and `migration_records` (ledger keyed on adapter key + entity + source ID). Re-imports update people, yahrzeits and honors, and skip charges, pledges, payments and seats. Rows refer to each other by source IDs (`person_id`, `account_id`, `charge_id`, `pledge_id`) through the ledger.
+- Money semantics: a charge becomes an open invoice on the GL account its charge type maps to. A pledge goes through `PledgeService::createPledge`, so it gets an invoice like an office pledge (its invoice is now dated with the pledge date rather than today). A payment pays a pledge, records a campaign donation, pays a named charge, or pays the oldest open invoices first. A payment larger than what it can pay is rejected, so balances can't drift. Past honors are marked as notified, so the import sends no emails.
+- Admin screens at `/admin/data-migration` (`permission:settings`, sidebar under System): upload, map columns (pre-filled), map values (pre-filled by name), dry run, then import (allowed only after a dry run with the current mapping; audited). Only a generic CSV/Excel adapter exists so far.
+- Member pages gained a Billing History card (`GetMemberFinancialHistory`, `components/members/financial-history-card.tsx`) with invoices and pledges, so imported history shows there. Imported pledges and gifts appear in the fundraising reports.
+- Spanish and Hebrew strings added. New `public/user-docs/data-migration.html`, linked from every docs sidebar; README updated.
+- Tests: `tests/Feature/DataMigrationTest.php` (11), including a full financial history whose balances match the source and a re-run that creates nothing. Full suite passes. `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser against a migrated copy of the local database (the local database itself is untouched).
+- Not done: adapters for specific vendors (they need anonymized sample exports, as the issue says), importing credits and refunds, and per-installment pledge schedules. A very large charges file may be slow, because `Invoice::generateInvoiceNumber()` scans every invoice number for each invoice.
+
+### 2026-12-21 — ACH / bank account payments (issue #87)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Payments` (see its README): `StripeAch` (us_bank_account PaymentIntents via Financial Connections or micro-deposits; the server re-checks the confirmed intent's amount, currency, method and metadata), `AuthorizeNetEcheck` (WEB eCheck debit; only the last four digits are stored), `BankPayments` (records a pending payment or gift, idempotent by transaction ID) and `BankSettlement` (settle, fail, or reverse a return; idempotent; emails users with the Finance permission on failure).
+- Pending money never counts: an ACH `Payment` is `pending` and not applied to the invoice until it settles. `Invoice::displayStatus()` shows "pending" and `payableBalance()` blocks paying it twice. A return after settling goes through the new `Invoice::reversePayment()`, which reopens the invoice and deletes any pledge gift it created. Pending and failed gifts are hidden by a `settled` global scope on `Gift`, so totals, donor walls, receipts and reports skip them; the receipt goes out at settlement.
+- Settlement sources: `POST /webhooks/stripe` (`StripeWebhookController`, signed with the new `stripe_webhook_secret` setting; CSRF-exempt under `webhooks/*`), and `payments:reconcile-bank` (hourly), which polls pending Authorize.Net and Stripe transactions and re-checks settled eChecks for 14 days to catch returns.
+- Migration `2026_12_22_000001_add_ach_bank_payments`: `payments.settled_at` and `failure_reason`, `gifts.settlement_status` and `settlement_processor`, plus the `ach_enabled` and `stripe_webhook_secret` settings.
+- UI: a card/bank toggle and shared `components/payments/bank-account.tsx` on the member pay page and the public giving page (mandate checkbox, eCheck fields, Stripe bank linking). Member invoice pages show Pending, the amount clearing, and the micro-deposit confirmation link. The admin invoice page shows a "Bank payment pending" badge and failure reasons. The payment-methods report labels `ach` as "Bank Account (ACH)".
+- Spanish and Hebrew strings added; README, `public/user-docs/payments.html` and `fundraising.html` updated.
+- Tests: `tests/Feature/BankPaymentsTest.php` (13), covering a signed Stripe webhook for settle, fail and dispute, the eCheck reconcile path including a late return, pledge-gift reversal, and bank gifts hidden until they clear. Full suite passes. `npm run build` passes, and `tsc` and ESLint show no errors in changed files.
+- Not verified against live sandboxes: the Stripe.js bank-linking flow and Authorize.Net's eCheck responses are exercised only through mocks. Not done: saved bank accounts for repeat payments, and a member email when a debit fails (the office is emailed).
+
+### 2026-12-21 — Saved payment methods and autopay (issue #88)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Two new modules, each with a README: `app/Services/Payments/Vault` (saved cards and bank accounts at Stripe or Authorize.Net CIM; `InvoiceCharger` charges one for an invoice) and `app/Services/Autopay` (enrollment, `AutopayRunner`, `RetryPolicy`, member emails). PayPal can't save methods.
+- Migration `2026_12_23_000001_add_saved_payment_methods_and_autopay`: `saved_payment_methods` (tokens, label, last four, expiry; soft-deleted), `autopay_enrollments` (ended, not deleted, so the authorization text is kept), `autopay_charges` (one per invoice), and the `autopay_retry_days` setting (default "3,7").
+- `autopay:charge` runs daily at 12:00 (`--dry-run` lists only). It charges open, partial and overdue invoices due on or after the day the member enrolled, using `site_timezone` dates. A charge is saved as `processing` before the processor is called; an unclear answer or a crash is flagged for the office and never charged again automatically. Bank debits are retried at most twice, and not at all if returned after clearing.
+- Dues for members on autopay are now created as `open` rather than `draft`, because autopay never charges drafts.
+- Screens: member Payment Methods page (`/member/payment-methods`), saved methods on the pay page, an autopay notice on member invoices, admin Autopay page (`/admin/autopay`, Finance), and an "Autopay failed" badge on admin invoices.
+- `member.payment.setup-intent` is now a POST handled by `Member\PaymentMethodController`. The old GET route was unused, read only the .env key and created an intent with no customer.
+- Also fixed: card and bank fields are no longer flashed to the session when a form is rejected (sessions are in the database by default); the next recurring invoice no longer copies `amount_paid`; invoice dates no longer show a day early in US time zones on the member and admin invoice pages.
+- `FinanceNotifier` was extracted from `BankSettlement`; both use it to email the Finance staff.
+- Tests: `tests/Feature/SavedPaymentMethodsTest.php` (11), `tests/Feature/AutopayTest.php` (18) and `tests/Feature/StripeVaultTest.php` (5, the real Stripe SDK against canned HTTP answers). Full suite passes (542 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser against a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified against live sandboxes: Stripe.js card saving and bank linking, Stripe charges, and Authorize.Net CIM calls are exercised only through mocks or canned responses. Not done: saved methods and autopay in the mobile API.
+
+### 2026-12-21 — Admin refunds from the payment record (issue #89)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Payments/Refunds` (see its README): `Refunds` (reserve, call the processor, record, audit) and `RefundLedger` (invoice lines, status, gifts). `RefundController` serves `POST admin/payments/{payment}/refund` and `.../refund/answer` under `permission:finance`.
+- A refund is a negative `Payment` with `refund_of_id`. Migration `2026_12_24_000001_add_refunds_to_payments` adds that, `refund_reason`, `refunded_by` and the unique `refund_key`.
+- `refundPayment()` now takes an idempotency key and reports `unknown` when money may have moved. An unclear refund stays `processing`, blocks further refunds of that payment, and staff answer whether it went through.
+- Gateway fixes: Authorize.Net refunds sent the literal card number "XXXX" and could never work; they now look up the payment, and void it if unsettled. The PayPal gateway treated API errors as success and never saved the capture ID (it read private SDK properties); both fixed for payments and refunds.
+- Linked gifts are reduced in place (deleted at zero), so the tax receipt for the year of the gift changes. Autopay skips invoices a refund reopens (`AutopayCharge::STOPPED`). The GL export writes refunds as debits, and the payment-methods report is net of refunds.
+- Stripe `refund.failed` webhooks put the money back on the invoice and email the Finance staff.
+- UI: `components/payments/refund.tsx` on the admin invoice page. Members see completed refunds only. Spanish and Hebrew strings added; README and `public/user-docs/payments.html` updated.
+- Tests: `tests/Feature/RefundsTest.php` (19) and `tests/Feature/RefundGatewaysTest.php` (7; the real Stripe SDK against canned answers, and SDK response objects for the others). Full suite passes (568 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files.
+- Not verified against live sandboxes. Not covered: gifts from the public giving page and guest event payments, which have no `Payment` record. Found but not fixed: the member PayPal screen has no client ID and sends no amount, so the browser takes the money and the server then rejects the payment.
+
+### 2026-12-21 — Paying an invoice with PayPal
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The member PayPal screen could take the money and record nothing: it had no client ID, captured in the browser, and sent no amount. Now the server creates the order, the browser only gets the member's approval, and the server captures.
+- New module `app/Services/Payments/PayPal` (see its README): `PayPalCheckout` checks the order's invoice, amount and currency before capturing, checks the capture, and records it. New route `member.invoices.payment.paypal-order`; `PaymentController::store()` takes `order_id` and `amount`.
+- Migration `2026_12_25_000001_add_paypal_order_id_to_payments`: unique `payments.paypal_order_id`, so an order pays once. `transaction_id` is still the capture ID, which refunds need.
+- An unclear capture is tried once more. If it stays unclear, or money was taken but can't be matched or recorded, the Finance staff are emailed and the member is told to contact the office.
+- Orders refuse eChecks. A capture PayPal holds for review is `pending`, and `payments:reconcile-bank` now settles or fails it.
+- UI: `components/payments/paypal.tsx`, with an amount field for partial payments. The pay page now shows the server's error message for every processor; it showed none before.
+- Tests: `tests/Feature/PayPalCheckoutTest.php` (15), with SDK response objects. Full suite passes (583 tests). ESLint and `npm run build` pass, and `tsc` shows no errors in changed files. The form was checked in a browser against a stand-in for PayPal's script.
+- Not verified against the PayPal sandbox. Found but not fixed: `POST api/member/invoices/{id}/pay` (`apiPayInvoice`) records whatever payment the caller claims, without asking a processor.
+
+### 2026-12-22 — Security: unverified invoice payments
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `POST api/member/invoices/{id}/pay` recorded any payment the caller claimed, so a member could mark their own invoice paid. It is now served by `Api\MemberInvoicePaymentController`: ShulNET charges the card itself and ignores claimed payments. Breaking for any app using the old format (it gets a 422); `REACT_NATIVE_API.md` updated.
+- New `app/Services/Payments/CardPayments.php` charges a newly entered card for both the member pay page and the API.
+- `StripePaymentGateway::processPayment()` treated `requires_action` and `processing` as paid, on the member pay page, giving page and event tickets. Only `succeeded` counts now, cards needing the bank's extra check are declined, and only cards are accepted there.
+- Not in the API: PayPal, saved methods and bank payments; members use the website for those.
+- Tests: `tests/Feature/MemberInvoicePaymentApiTest.php` (7), the real Stripe SDK against canned answers. Not verified against a live sandbox.
+- Existing data is not changed. Payments recorded through the old endpoint need checking against the processor.
+
+### 2026-12-22 — Account statements and year-end tax statements (issue #90)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Statements` (see its README for the rules). Admin screens at `/admin/statements` and `/admin/statements/taxes` (`permission:finance`), member portal page at `/member/statements`.
+- Migration `2026_12_26_000001_add_statements`: `chart_of_accounts.tax_deductible` (turned on for revenue accounts named "Donation..." or "Contribution..."), `invoice_items.benefit_value`, the `membership_dues_tax_deductible` setting (off), the `statement_sends` log, and two editable PDF templates. Dues invoices are now linked to the member through `invoiceable`, and old ones are backfilled from their notes.
+- Batch email sends 10 in the request and the rest through the new `statements:send` command, scheduled every minute. Sends to members are also written to `email_records`.
+- Fixed on the way: creating an invoice dropped the GL account chosen for each line, and the "None" option there had an empty value, which the select component doesn't allow.
+- The fundraising year-end tax receipts still exist (campaign gifts only) and now point to tax statements. Sending both would list the same gifts twice.
+- Tests: `tests/Feature/StatementsTest.php` (18). Full suite passes (608 tests). ESLint and `npm run build` pass, and `tsc` shows no errors in changed files. Checked in the browser on a migrated copy of the local database, where closing balances matched the invoices (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: statements in the mobile API, combined household statements, and statement PDFs in Hebrew.
+
+### 2026-12-22 — Automated invoice reminders (issue #91)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/InvoiceReminders` (see its README for the rules) and `invoices:send-reminders`, daily at 13:00, after autopay. `--dry-run` lists without sending; `--date=` previews another day. Off until the office turns it on.
+- Migration `2026_12_27_000001_add_invoice_reminders`: the `invoice_reminders` log (unique per invoice and step, so a step can't go out twice), `members.no_invoice_reminders`, four `invoice_reminder*` settings, and the editable `invoice-reminder` PDF template.
+- Invoices autopay will still charge are left out, so nobody pays twice. Turning reminders on doesn't email old balances: a step is sent at most 3 days late.
+- UI: `/admin/invoice-reminders` (Finance) for the schedule, invoice types and subject; a Reminders card on the admin invoice page; a "No invoice reminders" checkbox on the member forms. Spanish and Hebrew strings added; README, `public/user-docs/invoices.html` and `payments.html` updated.
+- Tests: `tests/Feature/InvoiceRemindersTest.php` (16). Full suite passes (624 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: reminder emails in Spanish or Hebrew, and SMS. A refund that reopens an invoice can lead to reminders, so the office should cancel or reduce it if nothing is owed.
+
+### 2026-12-22 — Automatic yahrzeit reminders (issue #92)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/YahrzeitReminders` (see its README for the rules) and `yahrzeits:send-reminders`, daily at 13:00. `--dry-run` lists without sending; `--date=` previews another day. Off until the office turns it on.
+- Migration `2026_12_28_000001_add_yahrzeit_reminders`: the `yahrzeit_reminders` log (unique per mourner, yahrzeit, Hebrew year and step) and three `yahrzeit_reminder*` settings.
+- UI: `/admin/yahrzeit-reminders` (Yahrzeits permission) for the days, email and push, a 30-day preview, and what was sent. Spanish and Hebrew strings added; README and `public/user-docs/yahrzeits.html` updated.
+- `HebrewCalendarService::getNextYahrzeitDate()` takes an optional start date, and no longer throws an error for "Adar I" or imported spellings such as "Nissan". `FirebaseService::sendToTokens()` turns off devices Firebase no longer knows.
+- The issue mentions an after-sunset setting. There isn't one, so reminders use the stored Hebrew date as it is.
+- Tests: `tests/Feature/YahrzeitRemindersTest.php` (24). Full suite passes (648 tests). `npm run build` passes, and `tsc` and ESLint show no errors in changed files. Checked in the browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server or Firebase. Not done: the Shabbat the name is read (needs #93/#94), reminders in Spanish or Hebrew, and a per-member opt-out.
+- Found but not fixed: `getMonthNumberFromName()` adds a month to Nisan through Av in leap years, so monthly letters and emails sent by hand in 5787 carry dates a month late (and imports with a leap year store the wrong month). The yahrzeit list shows Adar II dates in Adar I. `FirebaseService::sendToDevice()` calls `CloudMessage::withTarget()`, which the installed Firebase SDK no longer has, so banner push notifications fail.
+
+### 2026-12-23 — Zmanim, holidays and parsha (issue #93)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/JewishCalendar` (see its README for the rules). It is calculated here, with no package and no network; the README says why not `zachweix/php-zmanim` or the Hebcal API.
+- Migration `2026_12_29_000001_add_synagogue_coordinates`: `site_latitude` and `site_longitude`, blank at first. Time zone, Israel/diaspora, candle lighting and havdalah already had settings; those minutes are now validated, and a blank one means the default (18 or 42), not 0.
+- Shown on the admin and member dashboards (`jewish-calendar-card.tsx`), the `/calendar/zmanim` website widget and `GET /api/public/jewish-calendar`. Spanish and Hebrew strings added; README, `REACT_NATIVE_API.md` and `public/user-docs/calendars.html` updated.
+- Checked against Hebcal answers saved in `tests/Fixtures/hebcal`: holidays and parsha match on every day of 14 Hebrew years (one of each kind), for Israel and the diaspora. Zmanim were within 19 seconds over 360 days in six cities; the saved tests cover every 12th day.
+- Tests: `tests/Unit/Services/JewishCalendarTest.php` and `tests/Feature/JewishCalendarTest.php` (23). Full suite passes (671 tests). ESLint and `npm run build` pass. The admin dashboard, settings page and widget were checked in a browser on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not done: the screen in the mobile app (its own repository). The gabbai pages still get Torah readings from Hebcal in the browser.
+- Found but not fixed: `npm run types` stops at `tsconfig.json`, because `ignoreDeprecations: "6.0"` isn't valid for the installed TypeScript 5.9, so it checks nothing. With `--ignoreDeprecations 5.0` it reports 47 errors, none in files changed here.
+
+### 2026-12-23 — TypeScript checks work again
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Removed `ignoreDeprecations: "6.0"` from `tsconfig.json`. The installed TypeScript 5.9 rejected it and `npm run types` checked nothing. The 47 errors it hid are fixed, and `npm run types` passes.
+- Broken code behind those errors: `t` was undefined in the two-factor code step, `Button` on the class edit page, and `route()` when saving membership billing. Search results and the school dashboard now show students' parents, and the parent, member and gravesite pages read the fields the server sends.
+- Interments: the edit page queried `deeds.capacity`, a column dropped in January 2026. It now works out room from the deed's gravesites. Saving no longer counts an unchanged deed as changed (text compared with a number), which refused full deeds. The interment page shows the gravesite's location.
+- Tests: `tests/Feature/IntermentPagesTest.php` (3). Full suite passes (674 tests). ESLint, `npm run types` and `npm run build` pass. The pages were not opened in a browser.
+- `.github/workflows/tests.yml` now runs `npm run types` after the build, which generates the route files it needs. The school forms that didn't save are fixed in the next entry.
+
+### 2026-12-23 — School forms save every field
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The add and edit forms for classes, parents and teachers got JSON back, which Inertia rejects, and the server kept only a few of their fields. `ClassDefinitionController`, `ParentModelController` and `TeacherController` now follow `SubjectController`: one `validated()` for all the form's fields, a redirect for Inertia, JSON for API clients. Exams and students already did this.
+- Class descriptions were never stored (missing from the model's `$fillable`). The class list failed when any class had no teacher. The class page now shows the teacher's name rather than the ID.
+- The forms (except the add-student and exam forms, unchanged) now show the server's validation messages beside each field. New rules: a class or teacher can't end before it starts, and a class's teacher must exist.
+- Tests: `tests/Feature/SchoolFormsTest.php` (19). Full suite passes (693 tests). ESLint, `npm run types` and `npm run build` pass. All five edit forms were saved in a browser on a migrated copy of the local database.
+- Not recoverable: details typed into these forms before this fix were never stored.
+- Parent forms and the parent page now have a phone field.
+- Breaking for API clients: updating a student (`/api/admin/students/{id}` and `/api/school/students/{id}`) must include `parent_ids`. Leaving it out used to unlink every parent; now it is a 422. `[]` still means no parents. `MOBILE_SCHOOL_API.md` updated; the mobile app doesn't update students.
+
+### 2026-12-24 — Rule-based service schedule and weekly email (issue #94)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/WorshipSchedule` (see its README for the rules), `services:generate` (daily at 09:00) and `services:email-schedule` (hourly; sends at the day and hour the office picks). The email is off until the office turns it on.
+- Migration `2026_12_30_000001_add_service_schedule`: `worship_services`, `schedule_emails`, `schedule_unsubscribes`, `event.worship_service_id` and `event.service_date`, and six `service_schedule_*` settings.
+- Service times are ordinary events on one calendar. A date edited or deleted anywhere is remembered by service and date, so rebuilding keeps it.
+- UI: `/admin/service-schedule` (Events permission) with the week, rules, settings and a printable sheet. Spanish and Hebrew strings added; README and `public/user-docs/calendars.html` updated.
+- `FundraisingUnsubscribe`'s token code moved to `App\Models\Concerns\EmailOptOut`, which the weekly email shares.
+- Tests: `tests/Feature/ServiceScheduleTest.php` (18), including March 2027 in New York worked out by hand from Hebcal's sunsets. Full suite passes (711 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The page, one-date changes and the printed sheet were checked in a browser, in English and Hebrew, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: a real mail server. Not done: the lobby display (#105; `WeeklySchedule::from()` gives it the data), the weekly email in Spanish or Hebrew, and rules limited to part of the year.
+
+### 2026-12-24 — Member directory with privacy choices (issue #97)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/MemberDirectory` (see its README for the rules). Off until the office opens it; the defaults show a name and nothing else.
+- Migration `2026_12_31_000001_add_member_directory`: `members.directory_choices` (null means the defaults apply) and seven `member_directory_*` settings.
+- Members: `/member/directory`, with their choices on My Information. API: `GET /api/member/directory` and `GET`/`PUT /api/member/directory/choices`. Office: `/admin/member-directory` (Members permission) for the settings and a copy to print, and a card on each member's page. Printing is in the audit log.
+- Entries are built in one place (`MemberDirectory`), where hidden details are blanked before any screen gets them. Search looks at names only.
+- Contacts and anyone known to be under 18 are left out as well as the groups the issue lists. A spouse is named only if both show their household.
+- The printed copy is an HTML page to print or save as PDF, because dompdf can't lay out Hebrew.
+- Spanish and Hebrew strings added; README, `REACT_NATIVE_API.md` and `public/user-docs` (members, member portal) updated.
+- Tests: `tests/Feature/MemberDirectoryTest.php` (15). Full suite passes (726 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The pages were checked in a browser, in English and Hebrew and at phone width, on a migrated copy of the local database (the local database itself is untouched and has this migration and the service schedule one pending).
+- Found: the member portal's committee and board pages sent the browser every field of each fellow member's record. Fixed in the next entry.
+
+### 2026-12-24 — Committee and board pages no longer send members' private details
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The member portal's committee and board pages sent the browser every field of each fellow member's record (address, date of birth, phones). `Member\CommitteeController` and `Member\BoardController` now list the fields each page displays: id, name, email, title and term end date. What the pages show is unchanged.
+- The index pages only count members, so they get `members_count` instead of the members. The unused `member` prop (the viewer's whole record) is gone from all four pages.
+- Upcoming meetings on the show pages also carried the Zoom host start link, password and minutes. Meetings and reports are now limited to displayed fields too.
+- Tests: `tests/Feature/Member/CommitteeAndBoardPrivacyTest.php` (6), which fail on any field not listed there. Full suite passes (717 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Not checked in a browser.
+
+### 2026-12-24 — Honor (kibbudim) history (issue #98)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/HonorHistory` (see its README for the rules) and `/admin/gabbai/history` (Gabbai permission): honors received by member between two dates, and members not honored in a chosen number of months, never honored first. Both filter by kind of honor and member, and export to Excel (recorded in the audit log). No migration.
+- "3", "Aliyah 3" and "Shlishi" count as one kind of honor, since imported records spell them out.
+- Not honored leaves out former members, prospects, contacts, the deceased and anyone known to be under 13, and shows an honor already coming up.
+- Links on the gabbai dashboard and the honors page. Spanish and Hebrew strings added; README and `public/user-docs/gabbai.html` updated.
+- Tests: `tests/Feature/HonorHistoryTest.php` (24). Full suite passes (756 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser, in English and Hebrew and at phone width, on a copy of the local database.
+- Not done: the records say who was assigned an honor, not who came. No filter by gender or by Kohen and Levi.
+
+### 2026-12-24 — Microsoft SQL Server support
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `DB_CONNECTION=sqlsrv` now installs, seeds and runs. Setup and the differences are in `SQLSERVER_README.md`; the code is in `app/Database/SqlServer`, and other databases don't use it. No new migrations.
+- SQL Server refuses overlapping cascades, so there every foreign key only checks and generated triggers (`<table>_delete_rules`) do the cascade and set-null deletes. They are rewritten after each migrate or rollback. Unique indexes skip rows with blanks.
+- The connection also turns the driver's text IDs, counts and flags into numbers, drops repeated sort columns, writes long ID lists into the SQL (2,100-value limit) and reads dates year first.
+- Shared code changed: the dashboard groups by the month expression, not its alias; seat renewals are offered in ID order; four seeders look links up instead of assuming IDs start at 1; undoing `2025_12_24_123328` no longer sets invoices to 'sent', a status the table doesn't allow.
+- `DB_ENCRYPT` and `DB_TRUST_SERVER_CERTIFICATE` added. The Docker image includes Microsoft's driver only when built with `--build-arg WITH_SQLSRV=true`, which accepts its licence. SQL Server is optional, so the GitHub tests stay on SQLite only (the user's choice).
+- Tests: `tests/Feature/DatabaseRulesTest.php` (6, any database), `tests/Unit/Database/SqlServerSchemaTest.php` (5) and one in `DashboardTest`. Full suite passes on SQLite and on SQL Server 2022 (768 tests each). On SQL Server, all migrations were also run down and up with seeded data, and seeding was run as a non-admin login set to British English. Seeded row counts were compared with SQLite. No frontend files changed.
+- Not verified: the whole ShulNET image built with `WITH_SQLSRV=true` (its driver step builds and loads by itself on `php:8.5.14-fpm`; the full build stopped earlier when the network dropped), SQL Server versions other than 2022, Azure SQL, and PostgreSQL after the shared changes. Moving an existing install's data to SQL Server is not covered.
+- MySQL 8.4.6 checked on a temporary server: all migrations up and down with seeded data, seeding, and the full suite (768 tests) pass. Five older MySQL failures were fixed on the way: undoing `2026_11_15_000003_make_grades_unique_per_student` (MySQL uses the index for a foreign key), the payment method report's count arriving as text, and three tests that expected a JSON key order MySQL doesn't keep.
+
+### 2026-12-24 — GL batches for QuickBooks Online (issue #99)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The user chose batches imported by file over the QuickBooks API the issue describes, so there is no OAuth, token refresh or disconnect.
+- New module `app/Services/GLBatches` (see its README for the rules) and `/admin/gl-batch` (Finance permission): preview, make, download, mark as entered, void. Each payment, refund or gift is in one batch at most, enforced by a unique column. Posted money that is later returned or deleted is corrected in the next batch.
+- Files: a QuickBooks Online journal CSV (one balanced journal per day, no names) and a detailed Excel file.
+- Migration `2027_01_01_000001_add_gl_batches`: `gl_batches`, `gl_batch_entries`, `chart_of_accounts.quickbooks_name`, and two settings (deposit accounts, account for income without one).
+- Replaces the export on the Reports page, which had no debit side, skipped lines with no account, left out payments made during the last day, and could be run twice. `/admin/gl-batch/export` and `/admin/gl-batch/summary` are gone.
+- The chart of accounts seeder adds 1000 Checking Account and 1050 Undeposited Funds.
+- Spanish and Hebrew strings added; README, `GL_BATCH_EXPORT_README.md` and `public/user-docs` updated.
+- Tests: `tests/Feature/GLBatchTest.php` (21). Full suite passes on SQLite, MySQL 8.4.6 and SQL Server 2022 (789 tests each), and the migration was run up, down and up on all three. That run found one bug, fixed: batch numbers came from row IDs, which MySQL and SQL Server skip, so numbers had gaps. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser, in English and Hebrew and at phone width, on a migrated copy of the local database (the local database itself is untouched and has this migration pending).
+- Not verified: importing the CSV into a real QuickBooks company (no sandbox). The columns and limits come from Intuit's help pages.
+- Not done: a file made for Sage (the Excel file has every debit and credit), and processor fees, which ShulNET doesn't record.
+
+### 2026-12-24 — Text messages through Twilio (issue #95)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Sms` (see its README for the rules) and `/admin/text-messages` (new `texts` permission, given to synagogue admins; full admins have every permission): write a text to all members, a committee, an event's registrants or chosen members, and see delivery per person. Off until turned on in Settings → Integrations.
+- Only members who agreed are texted. They agree in My Information, through the office on the member page, or by texting START. STOP blocks the number, and only START from that phone lifts it.
+- Texts are queued and sent by `sms:send` (every minute). Quiet hours, 21:00 to 08:00 by default, hold all of them. Texts that wait over 24 hours are skipped.
+- Yahrzeit, invoice and honor reminders can also go by text. Each is off by default.
+- Webhooks `/webhooks/twilio/incoming` and `/webhooks/twilio/status/{id}`, which refuse requests without a valid Twilio signature. The incoming one must be set in Twilio.
+- Migration `2027_01_02_000001_add_sms`: `sms_consents`, `sms_stops`, `sms_batches`, `sms_messages`, settings, and `invoice_reminders.phone` (its `email` may now be blank).
+- Spanish and Hebrew strings added; README, `ROLES_README.md` and `public/user-docs` updated.
+- Tests: `tests/Feature/TextMessagesTest.php` (51). Full suite passes on SQLite and MySQL 8.4.6 (840 tests each), and the migration was run up, down and up on both, on MySQL with data in the tables. The MySQL run found one test that assumed a message ID, fixed; no feature code changed. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. Checked in a browser on a migrated copy of the local database, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real Twilio account (its answers are faked in the tests, and nothing was sent), and SQL Server.
+- Not done: replies other than STOP and START aren't shown, the mobile API has no consent setting, and the wording of reminder texts can't be edited.
+
+### 2026-12-24 — Sign-up sheets (issue #102)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Built on Custom Forms, as the user asked, not as a separate feature. A form can be a sign-up sheet with dated slots, for meal trains, kiddush sponsorships and learning. Module `app/Services/SignUps` (see its README for the rules).
+- Office: the form pages (Forms permission) make a sheet, show who took each slot, fill a slot for a member and free it. Members: `/member/sign-ups`, to take slots, pay now or later, and cancel.
+- One person per slot, enforced by a unique column. Paid slots make one invoice with a line per slot on the sheet's GL account, which is required once a slot has a price.
+- `signups:send-reminders` (daily at 13:00) emails members the number of days before that each sheet asks for.
+- A note with a care alert has "Start a meal train". Members never see the alert or who took a slot, and staff see only alerts they have access to.
+- Invoice reminders have a new kind, Sign-up sheets, on by default like the rest.
+- Migration `2027_01_03_000001_add_sign_up_sheets`: `form_slots`, `form_slot_claims`, four columns on `forms`, `form_submissions.member_id`.
+- Shared code changed: form answers are checked by `AnswerRules`, so options containing commas now work; the form page no longer loads every submission.
+- Spanish and Hebrew strings added; README and `public/user-docs` updated.
+- Tests: `tests/Feature/SignUpSheetsTest.php` (21). Full suite passes on SQLite, MySQL 8.4.6 and SQL Server 2022 (861 tests each). On MySQL and SQL Server the migration was also run up, down and up with data in the tables, and 12 processes racing for each of 10 paid slots left one claim and one invoice per slot. `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, the member's sheet also in Hebrew at phone width (the local database also has this migration applied, with no test data in it).
+- Not verified: a real online payment, and a real reminder email.
+- Not done: reminders by text, and sign-ups in the mobile API. Found: `/admin/forms/{form}/preview` has no page file, from before this change; nothing links to it.
+
+### 2026-12-24 — Board calendar visibility (issue #40)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Staff can assign a calendar to one board. Current board members can see it on `/calendar`, the member board page, the member dashboard, and their private feed. Visitors, other members, and ended terms cannot.
+- Migration `2026_12_31_000002_add_board_id_to_calendars_table` adds nullable `calendars.board_id` with `nullOnDelete`. Audience rules live in `app/Services/Calendar/CalendarVisibility`.
+- Manual QA first failed: mixed board+public save was silently converted, and `/member/dashboard` listed board and staff events. Both were fixed. Retest passed. Private-feed contents were accepted as unverified by the tester; automated tests and a direct `.ics` read covered them.
+- Tests: `BoardCalendarTest` (18), `MemberDashboardTest`, `PublicCalendarTest`. `npm run lint` and `npm run build` pass.
+
+### 2026-12-25 — Purim basket campaigns (issue #101)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/PurimBaskets` (see its README for the rules). Office: `/admin/purim-baskets` (Fundraising permission). Members: `/member/purim-baskets`.
+- Members send to people they choose or to everyone, and can ask to send one back to anyone who sends to them. The optional price for everyone is also the most any order costs.
+- Nothing is invoiced until the office closes the campaign. Closing matches returned baskets and makes one invoice per sender on the campaign's GL account. Late orders are invoiced at once. Reopening cancels the invoices, and is refused once anyone has paid.
+- Labels (Avery 5163) and cards (four to a Letter sheet) are PDFs that list every sender; long lists carry on to another label or card. Text is drawn in place with dompdf's canvas, and `VisualText` puts Hebrew in drawing order.
+- Members who chose not to be in the directory aren't named to other members. "Send to everyone" still reaches them.
+- Migration `2027_01_04_000001_add_purim_baskets`: `basket_campaigns`, `basket_orders`, `basket_gifts`. Invoice reminders have a new kind, Purim baskets, on by default like the rest.
+- Spanish and Hebrew strings added; README and `public/user-docs` (fundraising, member portal) updated.
+- Tests: `tests/Feature/PurimBasketsTest.php` (22; the one that reads the PDFs' text needs `pdftotext` and is skipped without it). Full suite passes on SQLite (901 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL and SQL Server, and printing on real label stock.
+- Not done: couples count as two recipients unless the office leaves one out, senders aren't emailed their invoice, and the mobile API has no basket orders.
+
+### 2026-12-25 — Photo albums (issue #103)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run. While updating the lockfile, Composer reported 2 advisories in 2 packages. The five packages added here are at versions with no known advisories, so these are in packages already installed; they were not looked into.
+- New module `app/Services/PhotoAlbums` (see its README for the rules) and `/admin/photo-albums` (Content permission): bulk upload, thumbnails, captions, order, copying from the asset library, and code to put an album on a page. Visitors and members: `/photo-albums`.
+- Members-only albums need an account that belongs to a member, for the photo files as well as the page. Changing who can see an album moves its files.
+- Photos are stored at up to 2560 pixels with a 600-pixel thumbnail, without camera details such as location. Originals aren't kept.
+- New `app/Services/AssetLibrary/AssetStorage` decides where asset library files go, for the library and albums. Before this, choosing Amazon S3 failed because its package wasn't installed, and CloudFlare R2 silently kept files on the server. Both now work through the `s3` disk. R2 with no bucket set, and Azure, still keep files on the server.
+- Added `league/flysystem-aws-s3-v3` (brings in the AWS SDK).
+- Docker: `gd` was built without JPEG and WebP, nginx refused uploads over 1 MB, and the image left out `docker/php/local.ini`. All fixed.
+- Migration `2027_01_05_000001_add_photo_albums`: `photo_albums`, `album_photos`, and `disk`, `is_private`, `thumb_path` on `html_assets`.
+- Spanish and Hebrew strings added; README, `HTML_PUBLISHER_SEEDED_CONTENT.md` and `public/user-docs` updated.
+- Tests: `tests/Feature/PhotoAlbumsTest.php` (23). Full suite passes on SQLite (924 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The S3 and R2 paths were run through the real AWS SDK against a small local stand-in for S3. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real S3 or R2 bucket, MySQL and SQL Server, and a rebuilt Docker image.
+- Not done: Azure storage, and albums in the mobile API. On this machine `public/storage` is missing, so public images won't show until `php artisan storage:link` is run.
+
+### 2026-12-25 — Members' personal dates (issue #104)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/PersonalDates` (see its README for the rules). Members: `/member/my-dates`. Office: `/admin/yahrzeits/review` (Yahrzeits permission).
+- Members add yahrzeits, and birthdays and anniversaries of family and friends, by Hebrew or civil date. They appear only on that member's `/calendar` and private iCal feed. The member's own birthday and anniversary stay on `members`, which the gabbai dashboard uses.
+- `yahrzeit.review_status` is `official` by default. A global scope on `Yahrzeit` hides `pending` and `declined` ones, so existing lists, reports, reminders, search and the AI assistant needed no change. Raw queries on the table must check the column.
+- The office accepts a yahrzeit, links the member to one already in the list, or declines it. A declined one stays on the member's own calendar.
+- Private feeds now also include the member's official yahrzeits, and are no longer marked as cacheable by shared caches.
+- Changed for existing yahrzeits: the member dashboard, My Yahrzeits and their API gave the next civil anniversary of the death. They now give the Hebrew date, as reminders do. A yahrzeit with no civil date broke My Yahrzeits and its API; fixed.
+- Migration `2027_01_06_000001_add_personal_dates`: `yahrzeit.review_status` and `personal_events`. Rolling it back deletes yahrzeits that were never accepted.
+- Spanish and Hebrew strings added; README and `public/user-docs` (member portal, yahrzeits) updated.
+- Tests: `tests/Feature/PersonalDatesTest.php` (24). Full suite passes on SQLite (948 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, mostly in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL and SQL Server, and subscribing from a real calendar app.
+- Not done: the office isn't emailed about new submissions (the Yahrzeits page shows a count), and the mobile API can't add dates.
+
+### 2026-12-25 — Room and item booking (issue #100)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/Bookings` (see its README for the rules). Office: `/admin/bookings` and `/admin/bookings/resources` (Events permission). Members: `/member/bookings`.
+- Each room or item has hours for each weekday, notice, furthest day ahead, longest booking, minutes kept free between bookings, and an optional fee. These limits apply to members; the office can book at any free time.
+- Only approved bookings hold a time. Approving locks the room's row, then checks for a clash, so two can't be approved for the same time.
+- The internal calendar is `/admin/bookings`, read from `bookings`. Nothing is copied to `event`, and events don't block a room. Members see booked times without names.
+- The fee can be changed on approval, which makes the invoice. Cancelling takes an unpaid fee off it. Invoice reminders have a new kind, Room and item bookings, on by default like the rest.
+- Members are emailed when the office approves, declines, cancels or books for them.
+- Migration `2027_01_07_000001_add_bookings`: `bookable_resources`, `bookings`.
+- Spanish and Hebrew strings added; README, `ROLES_README.md` and `public/user-docs` (calendars, member portal) updated.
+- Tests: `tests/Feature/BookingsTest.php` (42). Full suite passes on SQLite (990 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. On SQL Server 2022 the booking tests pass, and 8 processes racing to approve each of 8 times left one approval and one invoice each. 48 of the 990 tests failed there, the same 48 as without this change, because that PHP image has no `intl`, `gd` or `zip`. The migration was run up, down and up on SQL Server and on a copy of the local database, and the pages were checked there in a browser, partly in Hebrew and at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: MySQL, and a real email or online payment.
+- Not done: changing a booking's time (cancel and book again), repeating bookings, several of one item under one name, emailing the office about new requests (the Bookings page lists them), and bookings in the mobile API.
+
+### 2026-12-26 — Demo data for the 1.0.9.7 features
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- 14 new seeders, one per feature: service schedule, recurring events (with a board calendar), honor history, personal dates, member directory, text messages, sign-up sheets, bookings, photo albums, Purim baskets, fundraising, payment activity (ACH, refunds, saved methods, autopay), outreach logs (reminders, statements, weekly schedule) and GL batches. `DatabaseSeeder` runs them all; each also runs on its own and adds nothing the second time.
+- They go through the features' own services where those exist, so invoices, gifts and batches agree. Shared helpers are in `database/seeders/Concerns/SeedsDemoData`.
+- Nothing is queued to send, and automatic reminders, the weekly email and texting stay off. Payment tokens are made up.
+- Seeding turns the member directory on, and sets the location to Bangor, Maine if it is blank, since service times need one.
+- Existing seeders: event guests now have donor records, the checking account has its QuickBooks name, and the first calendar has a description.
+- Tests: `tests/Feature/DatabaseSeederTest.php` covers each seeder alone and twice, the full seed on five awkward dates, and that nothing is sent. Full suite passes on SQLite (1010 tests).
+- Not seeded: data migration imports and Zoom, which need a real file or account.
+- Not verified: MySQL and SQL Server.
+
+### 2026-12-26 — Campaign delivery statistics and bounced addresses (issue #96)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). At the user's request, `composer audit --locked` was run on its own; `npm audit` was not, so this is not a completed audit and the window is unchanged.
+- `composer audit --locked`: 4 advisories in 3 packages (0 critical, 0 high, 3 medium, 1 low), all denial of service, all published since 2026-12-22, none from this change: GHSA-3jp3-hwvj-8g9p, GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8 (low), GHSA-p4fv-3wh4-fgcj.
+- Updated at the user's request, and nothing else moved: `league/commonmark` 2.10.13 → 2.11.5, `nesbot/carbon` 3.15.2 → 3.17.0, `spomky-labs/pki-framework` 1.6.4 → 1.7.0. `composer audit --locked` then found no advisories. Full suite (1037 tests) and `npm run lint` pass after the update.
+- New module `app/Services/EmailDelivery` (see its README for the rules). Webhooks: `/webhooks/email/mailgun` and `/webhooks/email/sendgrid`, signed. Campaign page shows sent, delivered, bounced, opened and clicked, with a report for each email at `/admin/campaigns/{campaign}/emails/{email}/report`.
+- SendGrid could already be chosen in Email Settings, but Laravel has no driver for it, so it never sent. Added `symfony/sendgrid-mailer`.
+- An address that hard-bounces is listed in `email_bounces` and flagged on the member page, where the office can clear it. All mail skips it except Laravel notifications such as password resets. If nobody is left, sending throws `BouncedAddressException`.
+- Open and click tracking is done by the provider, off by default, for campaigns only. When off, each campaign email tells the provider not to track.
+- Changed: a campaign email that failed for everyone stays pending. A failed email no longer stops meeting invitations to the rest, or shows an error page after an invoice was saved or a subscriber was added.
+- Migration `2027_01_08_000001_add_email_delivery`: `email_deliveries`, `email_bounces`.
+- Spanish and Hebrew strings added; README and `public/user-docs` (email campaigns, members) updated.
+- Tests: `tests/Feature/EmailDeliveryTest.php` (27). Full suite passes on SQLite (1037 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a copy of the local database, and the pages were checked there in a browser, in Hebrew and partly at phone width (the local database itself is untouched and has this migration pending).
+- Not verified: a real Mailgun or SendGrid account, MySQL and SQL Server.
+- Not done: reports from AWS SES and Postmark, SendGrid's EU region, and demo data.
+
+### 2026-12-26 — Lobby display (issue #105)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New module `app/Services/LobbyDisplay` (see its README for the rules). The screen is `/tv/{token}`, with no login or session. Office: `/admin/lobby-display` (Settings permission). Off by default.
+- Panels: zmanim, service times, yahrzeits, announcements, events, campaign progress. The office picks them, their order, the seconds each stays up, the language, and one of two layouts.
+- Only banners for everyone, public events and public campaigns appear. Yahrzeits are listed by name.
+- The page is plain HTML and ES5 with no Vite bundle, for old TV browsers. It asks for new content every five minutes and reloads itself twice a day.
+- Migration `2027_01_09_000001_add_lobby_display_settings`: six rows in `settings`.
+- Spanish and Hebrew strings added; README and `public/user-docs` (banners) updated.
+- Tests: `tests/Feature/LobbyDisplayTest.php` (14). Full suite passes on SQLite (1053 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. In a browser, 28 simulated days (8,064 updates, with the twice-daily reload turned off) left the number of elements unchanged, and every replaced element and request was freed. The migration was run up, down and up on a seeded scratch database, and the pages were checked there in English and Hebrew (the local database itself is untouched and has this migration pending).
+- Not verified: a real smart TV or Chromecast, days of real time, MySQL and SQL Server.
+- `LobbyDisplaySeeder` turns the display on in the demo data; what it shows comes from the other seeders. It does nothing if the display already has an address.
+- Not done: more than one display with different panels.
+
+### 2026-12-28 — Optional modules
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Admins choose which modules appear in the menus at `/admin/modules` (Settings permission, sidebar under System). All 29 are on at first. The list is `app/Enums/Module.php`; the rules are in `app/Services/Modules/README.md`.
+- Presentation only, as the user asked: pages, APIs, scheduled jobs and data of a hidden module keep working. It covers the office and member sidebars, the notification bell (Notes) and the links on General Settings.
+- Always shown: dashboards, Users, Members, My Information, General and Email Settings, Modules, API Tokens, Audit Log, Role Report.
+- Migration `2027_01_10_000001_add_modules_setting`: one row in `settings`, `disabled_modules`.
+- Spanish and Hebrew strings added; README and `public/user-docs/getting-started.html` updated.
+- Tests: `tests/Feature/ModulesTest.php` (9), including that the sidebar and the module list agree. Full suite passes on SQLite (1062 tests). `npm run types` and `npm run build` pass, and ESLint shows no errors in changed files. The migration was run up, down and up on a scratch database, and the page, both menus and both dashboards were checked there in a browser in English (the local database itself is untouched and has this migration pending).
+- Cards on the office and member dashboards are hidden with their module too, including the student and yahrzeit buttons under Quick Workflows. My Upcoming Aliyah Assignments goes with Gabbai, and Member Care Alerts with Notes.
+- Not done: links inside pages still show for hidden modules.
+
+### 2026-12-29 — Security updates for four PHP packages
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). `composer audit --locked` and `npm audit` were run at the user's request to check security claims for the website. The monthly window is left unchanged.
+- `composer audit --locked`: 7 advisories in 4 packages (0 critical, 3 high, 3 medium, 1 low), none from this change. `npm audit`: 0.
+- Updated at the user's request, and nothing else moved: `egulias/email-validator` 4.0.5 → 4.0.7, `league/commonmark` 2.11.5 → 2.12.1, `masterminds/html5` 2.13.0 → 2.15.1, `nette/utils` 4.1.6 → 4.1.7. `composer audit --locked` then found no advisories.
+- Full suite passes on SQLite (1062 tests, before and after). ESLint shows no errors.
+- Not done: payment, Zoom and Twilio secrets are stored unencrypted in `settings`; Authorize.Net card numbers pass through the server; there is no `SECURITY.md`.
+
+### 2026-12-31 — Encrypted secret settings; SECURITY.md
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- New trait `App\Models\Concerns\EncryptsSecretValues`, used by `Setting` and `EmailSetting`. Secret values are stored as `enc:v1:` plus `Crypt::encryptString()` with APP_KEY. The `value` accessor decrypts them, so direct queries like `Setting::where('key', ...)->value('value')` and `pluck('value', 'key')` get plaintext without changes. A plaintext value still reads as itself and is encrypted the next time it is saved. A value that can't be decrypted (APP_KEY changed and the old key isn't in `APP_PREVIOUS_KEYS`) reads as null and logs a warning.
+- Secret keys: `Setting::SECRET_KEYS` (Stripe secret and webhook secret, Authorize.Net transaction key, PayPal secret, Zoom client secret, Twilio auth token, legacy `smtp_password`), plus any setting of type `password`. `EmailSetting::SECRET_KEYS` covers SMTP password, Mailgun secret and webhook signing key, SendGrid API key, and SES key and secret. The SendGrid webhook key is public and stays plaintext. Secrets skip the settings cache, because the default cache store is the database. `EmailSetting::getAll()` is no longer cached.
+- The general Settings page no longer sends secrets to the browser: a saved secret shows as the mask, and saving the mask leaves it unchanged. New `components/secret-input.tsx`, used on Settings and Email Settings. It starts empty with a "Saved" placeholder, so typing a new secret no longer appends to the mask (an existing problem on Email Settings). Settings has a Remove button.
+- Migration `2027_01_11_000001_encrypt_secret_settings` encrypts existing secrets in both tables and drops their cached copies. Running it twice is safe, and `down` decrypts them.
+- Added `SECURITY.md`: supported versions, private reporting through GitHub security advisories, scope, how credentials are stored, APP_KEY backup and rotation, card-data notes (Authorize.Net card numbers still pass through the server), a hardening checklist, and the monthly audit. README links to it and notes the APP_KEY backup.
+- Tests: `tests/Feature/EncryptedSettingsTest.php` (10). Full suite passes (1072 tests). `npm run types`, ESLint on changed files, and `npm run build` pass. Not checked in a browser.
+- Not done: GitHub private vulnerability reporting must be turned on in the repository settings for the SECURITY.md link to work. Not encrypted: `authorize_net_api_login_id`, `zoom_client_id` and `zoom_account_id`, which are identifiers rather than secrets.
+
+### 2026-12-31 — Hebrew leap-year month fix (issue #112)
+
+- Monthly audit not due (last completed 2026-12-16). No scan was run.
+- `HebrewCalendarService::getMonthNumberFromName()` no longer adds 1 to Nisan through Av when the year is a leap year. PHP's calendar numbers months the same in every year (Nisan is always 8), so the shift gave the next month: Nisan → Iyar ... Av → Elul. It affected the monthly yahrzeit list and letters in 5787, the yahrzeit export, and both importers when a year of death was given. Automatic reminders were not affected.
+- Checked: every day from 5783 to 5788 converts to a stored month name and back to the same date. Adar II is observed in Adar II in leap years and in Adar otherwise. Adar I and plain Adar are observed in Adar I in leap years.
+- The data migration importer (new in 1.0.9.7) stored month numbers ("8"). The monthly list looks months up by name, so imported yahrzeits never appeared there. It now stores names like the yahrzeit screens: taken from the date of death when there is one, otherwise from the name as written. New `canonicalMonthName()` keeps Adar I and Adar II even without a year. New `monthName()` covers numbers.
+- Tests: month names land on the right month in 5786 and 5787; the same number comes back with or without a leap year; Adar I and II are kept on import; a 15 Nisan 5784 import stores "Nisan" and 2024-04-23. All four fail on the old code. Full suite passes (1076 tests).
+- Open: v1.0.9.6 and earlier had this bug in the spreadsheet import (Yahrzeits → Import). A row with a Hebrew day, month and year but no date of death, in a leap year in Nisan through Av, got a date of death a month late. The Hebrew fields were stored as given, so observance is right; the displayed date of death is wrong. The same import stores the month exactly as written in the file (e.g. "Nissan"), which the monthly list doesn't match.
+- Decided 2026-12-31: no repair migration. Releases before v1.0.9.3 stored months as numbers in an integer column (v1.0.1–v1.0.8.8). Their leap-year check called every year a leap year, so v1.0.9.1–v1.0.9.2 saved regular-year Adar as "Adar II". The maintainer confirmed no install runs a version older than v1.0.9.3, so none of that data exists. If an older install turns up, it needs `hebrew_month_of_death` changed to text and its months rebuilt from `date_of_death`.
+- Spreadsheet import (`app/Imports/YahrzeitsImport.php`, Yahrzeits → Import) now stores the standard month name through `canonicalMonthName()`: "Nissan" → "Nisan", "Adar Sheni" → "Adar II", and a number → its name for the given year. Two problems from before this change are fixed as well. A row with only a date of death worked out its Hebrew month but stored it as null, so the monthly list never showed it. Re-importing a row with no date of death compared a month number against stored names and created a duplicate. New `tests/Feature/YahrzeitSpreadsheetImportTest.php` (5); four of them fail on the old import. Full suite passes (1081 tests).
+
+### 2026-12-31 — Banner push notifications fixed (issue #113)
+
+- Monthly audit not due (last completed 2026-12-16). No scan was run.
+- `FirebaseService::sendToDevice()` called `CloudMessage::withTarget()`, which kreait/firebase-php 8 removed. It threw a PHP `Error`, not a `MessagingException`, so the first device token ended the whole send. Now `CloudMessage::new()->withToken()`.
+- Dead tokens were never turned off: the code read `errors()[0]['errorCode']`, but the SDK nests codes under `error.details`. New `isDeadToken()`: a 404 `NotFound` (UNREGISTERED), or INVALID_ARGUMENT that names the registration token. Other 400s are about the message and leave the device on.
+- `validateToken()` always returned true, because the SDK reports bad tokens in its result instead of throwing. It now checks the `valid` list. Nothing calls it yet.
+- `banners:send-push-notifications` runs every 15 minutes and resolved `FirebaseService` before checking anything, so installs without Firebase credentials got an exception every run. It now skips with a message, and leaves banners pending until Firebase is set up.
+- The constructor takes an optional `Kreait\Firebase\Contract\Messaging`, so tests can pass a fake. The container leaves it null (unbound), and the client is built from credentials as before.
+- Tests: `tests/Feature/BannerPushNotificationsTest.php` (7), with Firebase faked. Full suite passes (1088 tests). Not verified against a real Firebase project or device.
