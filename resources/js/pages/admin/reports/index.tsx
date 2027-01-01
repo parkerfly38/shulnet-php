@@ -347,18 +347,21 @@ export default function ReportsIndex() {
                                             <SelectValue placeholder={t('Select month')} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="1">{t('Tishrei')}</SelectItem>
-                                            <SelectItem value="2">{t('Cheshvan')}</SelectItem>
-                                            <SelectItem value="3">{t('Kislev')}</SelectItem>
-                                            <SelectItem value="4">{t('Tevet')}</SelectItem>
-                                            <SelectItem value="5">{t('Shevat')}</SelectItem>
-                                            <SelectItem value="6">{t('Adar')}</SelectItem>
-                                            <SelectItem value="7">{t('Nisan')}</SelectItem>
-                                            <SelectItem value="8">{t('Iyar')}</SelectItem>
-                                            <SelectItem value="9">{t('Sivan')}</SelectItem>
-                                            <SelectItem value="10">{t('Tammuz')}</SelectItem>
-                                            <SelectItem value="11">{t('Av')}</SelectItem>
-                                            <SelectItem value="12">{t('Elul')}</SelectItem>
+                                            {/* Values are the month names yahrzeits are stored under. */}
+                                            <SelectItem value="Tishrei">{t('Tishrei')}</SelectItem>
+                                            <SelectItem value="Cheshvan">{t('Cheshvan')}</SelectItem>
+                                            <SelectItem value="Kislev">{t('Kislev')}</SelectItem>
+                                            <SelectItem value="Tevet">{t('Tevet')}</SelectItem>
+                                            <SelectItem value="Shevat">{t('Shevat')}</SelectItem>
+                                            <SelectItem value="Adar">{t('Adar (all)')}</SelectItem>
+                                            <SelectItem value="Adar I">{t('Adar I')}</SelectItem>
+                                            <SelectItem value="Adar II">{t('Adar II')}</SelectItem>
+                                            <SelectItem value="Nisan">{t('Nisan')}</SelectItem>
+                                            <SelectItem value="Iyar">{t('Iyar')}</SelectItem>
+                                            <SelectItem value="Sivan">{t('Sivan')}</SelectItem>
+                                            <SelectItem value="Tammuz">{t('Tammuz')}</SelectItem>
+                                            <SelectItem value="Av">{t('Av')}</SelectItem>
+                                            <SelectItem value="Elul">{t('Elul')}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
