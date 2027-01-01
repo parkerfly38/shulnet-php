@@ -42,7 +42,7 @@ class HtmlTemplateController extends Controller
     public function edit(HtmlTemplate $htmlTemplate)
     {
         return Inertia::render('html-publisher/templates/edit', [
-            'template' => $htmlTemplate->load('pages:id,title'),
+            'template' => $htmlTemplate->load('pages:id,title')->loadCount('pages'),
         ]);
     }
 

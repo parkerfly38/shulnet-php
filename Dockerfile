@@ -87,9 +87,6 @@ COPY resources ./resources
 COPY public ./public
 COPY vite.config.ts tsconfig.json components.json ./
 
-# Copy TinyMCE to public directory
-RUN cp -r node_modules/tinymce public/
-
 # Wayfinder generation stage - requires both PHP and Node
 FROM base AS wayfinder
 
@@ -142,9 +139,8 @@ COPY --from=vendor /var/www/html/vendor ./vendor
 # Copy application code
 COPY --chown=www-data:www-data . /var/www/html
 
-# Copy built frontend assets and TinyMCE from node-build stage
+# Copy built frontend assets (TinyMCE is bundled into them) from node-build stage
 COPY --from=node-build --chown=www-data:www-data /var/www/html/public/build ./public/build
-COPY --from=node-build --chown=www-data:www-data /var/www/html/public/tinymce ./public/tinymce
 
 # Generate optimized autoloader
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
