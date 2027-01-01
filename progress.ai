@@ -491,3 +491,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Removed the copy step from the `Dockerfile` (node stage `cp`, final stage `COPY`) and the README. `.gitignore` keeps `/public/tinymce` so old copies aren't committed.
 - Checked in a browser on the local database: email template and HTML Publisher page editors run 8.12.0 from the one hashed chunk, with all 17 plugins, no failed requests and no TinyMCE console warnings. Email template HTML (inline styles, tables, comments, `{{placeholders}}`) survives setContent/getContent. The editor reports `license_key` `gpl`; a test editor started without a key opened read-only with TinyMCE's "license key has not been provided" notice, so a missing key is visible at once.
 - `npm run types`, ESLint on changed files and `npm run build` pass. PHPUnit not run (no PHP changes). Not verified: a rebuilt Docker image.
+
+### 2026-12-31 — Template breadcrumb error; unused show routes (1.0.9.7.1)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The HTML template edit page's breadcrumb linked the template name to `/admin/html-templates/{id}`, a resource `show` route with no controller method, so clicking it was a 500. The crumb now links to the edit page, and the separate "Edit" crumb is gone.
+- A scan of every route for a missing controller method found one more: `admin/banners/{banner}` (`BannerController@show`), linked from nowhere. Both resources now use `->except(['show'])`, so those addresses are 404s.
+- The edit page's "Used by N pages" always read "undefined": the controller loaded the pages but not `pages_count`. It now calls `loadCount('pages')`.
+- Tests: `tests/Feature/HtmlTemplateRoutesTest.php` (3); all fail on the old code. Full suite passes (1091 tests). `npm run build` and `npm run types` pass. Not checked in a browser.

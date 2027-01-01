@@ -345,7 +345,7 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
         Route::post('html-pages/{htmlPage}/publish', [HtmlPageController::class, 'publish'])->name('html-pages.publish');
         Route::get('html-pages/{htmlPage}/preview', [HtmlPageController::class, 'preview'])->name('html-pages.preview');
         Route::resource('html-assets', HtmlAssetController::class)->only(['index', 'store', 'update', 'destroy'])->names('html-assets');
-        Route::resource('html-templates', HtmlTemplateController::class)->names('html-templates');
+        Route::resource('html-templates', HtmlTemplateController::class)->except(['show'])->names('html-templates');
 
         // Photo albums, kept in the asset library
         Route::prefix('photo-albums')->name('admin.photo-albums.')->group(function () {
@@ -398,11 +398,10 @@ Route::middleware(['auth', 'verified', 'permission'])->prefix('admin')->group(fu
 
     Route::middleware('permission:banners')->group(function () {
         // Banners
-        Route::resource('banners', BannerController::class)->names([
+        Route::resource('banners', BannerController::class)->except(['show'])->names([
             'index' => 'banners.index',
             'create' => 'banners.create',
             'store' => 'banners.store',
-            'show' => 'banners.show',
             'edit' => 'banners.edit',
             'update' => 'banners.update',
             'destroy' => 'banners.destroy',
