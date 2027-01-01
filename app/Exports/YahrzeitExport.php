@@ -20,6 +20,22 @@ class YahrzeitExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
     protected $endDate;
     protected $hebrewCalendar;
 
+    /** Calendar order, for sorting; months are stored by name. */
+    private const MONTH_ORDER = [
+        'Tishrei', 'Cheshvan', 'Kislev', 'Tevet', 'Shevat',
+        'Adar', 'Adar I', 'Adar II', 'Nisan', 'Iyar', 'Sivan', 'Tammuz', 'Av', 'Elul',
+    ];
+
+    /**
+     * Stored month names each report choice covers. Plain Adar and Adar I are observed
+     * in Adar I in a leap year; Adar II in Adar II. "Adar" lists all three.
+     */
+    private const MONTH_FILTERS = [
+        'Adar' => ['Adar', 'Adar I', 'Adar II'],
+        'Adar I' => ['Adar', 'Adar I'],
+        'Adar II' => ['Adar II'],
+    ];
+
     public function __construct($month = null, $search = null, $startDate = null, $endDate = null)
     {
         $this->month = $month;
@@ -35,7 +51,7 @@ class YahrzeitExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
 
         // Month filter (used by Reports section)
         if ($this->month) {
-            $query->where('hebrew_month_of_death', $this->month);
+            $query->whereIn('hebrew_month_of_death', $this->monthNames($this->month));
         }
 
         // Search filter (used by Yahrzeit index page)
@@ -66,9 +82,26 @@ class YahrzeitExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
             });
         }
 
-        return $query->orderBy('hebrew_month_of_death')
-            ->orderBy('hebrew_day_of_death')
-            ->get();
+        $order = array_flip(self::MONTH_ORDER);
+
+        return $query->get()
+            ->sortBy([
+                fn ($a, $b) => ($order[$a->hebrew_month_of_death] ?? 99) <=> ($order[$b->hebrew_month_of_death] ?? 99),
+                fn ($a, $b) => (int) $a->hebrew_day_of_death <=> (int) $b->hebrew_day_of_death,
+                fn ($a, $b) => strcasecmp((string) $a->name, (string) $b->name),
+            ])
+            ->values();
+    }
+
+    /**
+     * The stored month names a report choice covers. Takes a name ("Nisan") or, from
+     * older bookmarks and API callers, a month number, read as a regular year.
+     */
+    private function monthNames(string $month): array
+    {
+        $name = $this->hebrewCalendar->canonicalMonthName($month) ?? $month;
+
+        return self::MONTH_FILTERS[$name] ?? [$name];
     }
 
     public function headings(): array

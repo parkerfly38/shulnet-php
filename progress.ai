@@ -507,3 +507,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - Reproduced by running 6 copies at once: 10 of 30 failed with "File [migrations/…csv] (local) does not exist". `Storage::fake()` keeps each fake disk in one shared folder (`storage/framework/testing/disks/{disk}`) and empties it at the start of every test, so overlapping runs delete each other's uploads between upload and dry run. Laravel separates folders only under `artisan test --parallel`.
 - New `Tests\TestCase::fakeStorage()`: `Storage::fake()` with a per-process folder (`{disk}_test_pid{n}`), deleted after the test. Used in place of `Storage::fake()` in `DataMigrationTest`, `PhotoAlbumsTest`, `DatabaseSeederTest` and `SeatingTest`. After the change, 0 of 30 parallel runs failed. Full suite passes (1091 tests).
 - Not confirmed: whether CI's single-process failure had this cause; the job log needs a GitHub login. If it recurs there, read that log.
+
+### 2027-01-01 — Yahrzeit report returned nothing
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Reports → Yahrzeit Calendar Export sent the month as a number ("7" for Nisan) while yahrzeits store the month by name, so choosing any month gave an empty spreadsheet. The picker now sends stored names and adds Adar I and Adar II (the data has Adar II). "Adar (all)" lists Adar, Adar I and Adar II; "Adar I" also lists plain Adar, which leap years observe in Adar I. `YahrzeitExport` still accepts a number (read as a regular year) for old bookmarks and API callers.
+- The export sorted months alphabetically (Adar, Av, Cheshvan…) and days as stored; it now sorts in calendar order, then day, then name. The same export serves the Yahrzeits page's download.
+- Spanish and Hebrew for "Adar (all)". Tests: `tests/Feature/YahrzeitReportExportTest.php` (5); 3 fail on the old export.
+- Full suite passes (1096 tests). `npm run types`, ESLint on the changed page and `npm run build` pass. The report was not downloaded in a browser.
