@@ -73,7 +73,7 @@ class SeatingTest extends TestCase
 
     public function test_admin_can_create_chart_with_image(): void
     {
-        Storage::fake('public');
+        $this->fakeStorage('public');
 
         $this->actingAs($this->admin())->post('/admin/seating-charts', [
             'name' => 'Main Sanctuary',

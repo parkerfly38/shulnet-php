@@ -46,10 +46,6 @@ export default function HtmlTemplateEdit({ template }: Readonly<Props>) {
     },
     {
       title: template.name,
-      href: `/admin/html-templates/${template.id}`,
-    },
-    {
-      title: 'Edit',
       href: `/admin/html-templates/${template.id}/edit`,
     },
   ];

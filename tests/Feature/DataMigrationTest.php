@@ -34,7 +34,7 @@ class DataMigrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('local');
+        $this->fakeStorage('local');
         $this->admin = User::factory()->create(['roles' => ['admin']]);
     }
 

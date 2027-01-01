@@ -480,3 +480,44 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - `banners:send-push-notifications` runs every 15 minutes and resolved `FirebaseService` before checking anything, so installs without Firebase credentials got an exception every run. It now skips with a message, and leaves banners pending until Firebase is set up.
 - The constructor takes an optional `Kreait\Firebase\Contract\Messaging`, so tests can pass a fake. The container leaves it null (unbound), and the client is built from credentials as before.
 - Tests: `tests/Feature/BannerPushNotificationsTest.php` (7), with Firebase faked. Full suite passes (1088 tests). Not verified against a real Firebase project or device.
+
+### 2026-12-31 — TinyMCE bundled by Vite (1.0.9.7.1)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Branch `1.0.9.7.1` from the `v1.0.9.7` tag. `VERSION` is 1.0.9.7.1.
+- TinyMCE was copied by hand from `node_modules` to `public/tinymce` (gitignored), so copies drifted: this machine served 8.6.0 while npm had 8.12.0. It is now bundled: `resources/js/lib/tinymce.ts` imports the core, theme, model, icons, oxide skin and content CSS, and the editor's 17 plugins with the emoticons and help resource files. A plugin added to the editor must be imported there too.
+- `components/rich-text-editor.tsx` keeps its props and loads `rich-text-editor-tinymce.tsx` with a dynamic import in `useEffect`, so TinyMCE (about 1.9 MB, 574 kB gzipped) downloads only on the 9 editor pages and never runs during SSR. `tinymceScriptSrc` removed; `licenseKey="gpl"` kept.
+- Removed options TinyMCE 8 warned it ignores (`forced_root_block: ''`, `force_p_newlines`, `force_br_newlines`, `paste_retain_style_properties`), so behavior is unchanged. Added `promotion: false` to hide the "Get all features" button.
+- Removed the copy step from the `Dockerfile` (node stage `cp`, final stage `COPY`) and the README. `.gitignore` keeps `/public/tinymce` so old copies aren't committed.
+- Checked in a browser on the local database: email template and HTML Publisher page editors run 8.12.0 from the one hashed chunk, with all 17 plugins, no failed requests and no TinyMCE console warnings. Email template HTML (inline styles, tables, comments, `{{placeholders}}`) survives setContent/getContent. The editor reports `license_key` `gpl`; a test editor started without a key opened read-only with TinyMCE's "license key has not been provided" notice, so a missing key is visible at once.
+- `npm run types`, ESLint on changed files and `npm run build` pass. PHPUnit not run (no PHP changes). Not verified: a rebuilt Docker image.
+
+### 2026-12-31 — Template breadcrumb error; unused show routes (1.0.9.7.1)
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The HTML template edit page's breadcrumb linked the template name to `/admin/html-templates/{id}`, a resource `show` route with no controller method, so clicking it was a 500. The crumb now links to the edit page, and the separate "Edit" crumb is gone.
+- A scan of every route for a missing controller method found one more: `admin/banners/{banner}` (`BannerController@show`), linked from nowhere. Both resources now use `->except(['show'])`, so those addresses are 404s.
+- The edit page's "Used by N pages" always read "undefined": the controller loaded the pages but not `pages_count`. It now calls `loadCount('pages')`.
+- Tests: `tests/Feature/HtmlTemplateRoutesTest.php` (3); all fail on the old code. Full suite passes (1091 tests). `npm run build` and `npm run types` pass. Not checked in a browser.
+
+### 2027-01-01 — Flaky DataMigrationTest: shared fake storage folder
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `DataMigrationTest` failed once in CI on `1.0.9.7.1` (passed on re-run, attempt 2) and once in the user's VS Code run. It passed 26 times in a row here when run alone.
+- Reproduced by running 6 copies at once: 10 of 30 failed with "File [migrations/…csv] (local) does not exist". `Storage::fake()` keeps each fake disk in one shared folder (`storage/framework/testing/disks/{disk}`) and empties it at the start of every test, so overlapping runs delete each other's uploads between upload and dry run. Laravel separates folders only under `artisan test --parallel`.
+- New `Tests\TestCase::fakeStorage()`: `Storage::fake()` with a per-process folder (`{disk}_test_pid{n}`), deleted after the test. Used in place of `Storage::fake()` in `DataMigrationTest`, `PhotoAlbumsTest`, `DatabaseSeederTest` and `SeatingTest`. After the change, 0 of 30 parallel runs failed. Full suite passes (1091 tests).
+- Not confirmed: whether CI's single-process failure had this cause; the job log needs a GitHub login. If it recurs there, read that log.
+
+### 2027-01-01 — Yahrzeit report returned nothing
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- Reports → Yahrzeit Calendar Export sent the month as a number ("7" for Nisan) while yahrzeits store the month by name, so choosing any month gave an empty spreadsheet. The picker now sends stored names and adds Adar I and Adar II (the data has Adar II). "Adar (all)" lists Adar, Adar I and Adar II; "Adar I" also lists plain Adar, which leap years observe in Adar I. `YahrzeitExport` still accepts a number (read as a regular year) for old bookmarks and API callers.
+- The export sorted months alphabetically (Adar, Av, Cheshvan…) and days as stored; it now sorts in calendar order, then day, then name. The same export serves the Yahrzeits page's download.
+- Spanish and Hebrew for "Adar (all)". Tests: `tests/Feature/YahrzeitReportExportTest.php` (5); 3 fail on the old export.
+- Full suite passes (1096 tests). `npm run types`, ESLint on the changed page and `npm run build` pass. The report was not downloaded in a browser.
+
+### 2027-01-01 — Flaky Purim basket seeder test
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The full suite failed once in `DatabaseSeederTest` (PurimBasketSeeder: "Only current adult members can send baskets"), about 1 run in 5. The seeder picked members who are adults today, then placed last year's orders on last year's closing date, when a member who turned 18 since was still a minor. `SeedsDemoData::demoMembers()` takes an optional date the members must be adults on, and the Purim seeder passes last year's closing date. 30 of 30 runs passed after, against 12 of 15 before.
+- Full suite passes (1096 tests).

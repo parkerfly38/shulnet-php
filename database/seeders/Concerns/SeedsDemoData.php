@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\MemberDirectory\DirectoryPolicy;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Database\Seeders\ChartOfAccountsSeeder;
 use Database\Seeders\SeatingSeeder;
 use Illuminate\Support\Collection;
@@ -24,16 +25,27 @@ trait SeedsDemoData
      *
      * @return Collection<int, Member>
      */
-    protected function demoMembers(int $count): Collection
+    protected function demoMembers(int $count, ?CarbonInterface $adultOn = null): Collection
     {
-        $missing = $count - DirectoryPolicy::eligible()->count();
+        // A seeder that acts on a past date passes it, so nobody picked was still a minor then.
+        // eligible() reads the date when it builds the query, so the query keeps that date.
+        $eligible = fn () => $adultOn
+            ? Carbon::withTestNow($adultOn, fn () => DirectoryPolicy::eligible())
+            : DirectoryPolicy::eligible();
+
+        $missing = $count - $eligible()->count();
         if ($missing > 0) {
-            Member::factory()->count($missing)->create(['member_type' => 'member', 'deceased' => false]);
+            Member::factory()->count($missing)->create(array_filter([
+                'member_type' => 'member',
+                'deceased' => false,
+                // The factory's birth dates reach 18 years ago today; these must be adults on $adultOn.
+                'dob' => $adultOn ? fake()->dateTimeBetween('-80 years', $adultOn->copy()->subYears(19))->format('Y-m-d') : null,
+            ], fn ($value) => $value !== null));
         }
 
-        $portalMember = DirectoryPolicy::eligible()->where('email', SeatingSeeder::PORTAL_MEMBER_EMAIL)->first();
+        $portalMember = $eligible()->where('email', SeatingSeeder::PORTAL_MEMBER_EMAIL)->first();
 
-        return DirectoryPolicy::eligible()
+        return $eligible()
             ->when($portalMember, fn ($query) => $query->whereKeyNot($portalMember->id))
             ->orderBy('id')->limit($count)->get()
             ->when($portalMember, fn (Collection $members) => $members->prepend($portalMember))
