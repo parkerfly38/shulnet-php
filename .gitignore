@@ -4,6 +4,7 @@
 /public/build
 /public/hot
 /public/storage
+# Hand-copied TinyMCE from before 1.0.9.7.1; now bundled by Vite
 /public/tinymce
 /resources/js/actions
 /resources/js/routes

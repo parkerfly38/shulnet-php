@@ -357,25 +357,17 @@ The UI supports English (`en`), Spanish (`es`) and Hebrew (`he`, right-to-left).
 
 The application version lives in the `VERSION` file in the project root. It ships with each deployment and is shown in the sidebar and the API docs. For a release, update `VERSION`, commit it, and tag the commit `v` plus the version (for example `v1.0.9.3`). If you cache config (`php artisan config:cache`), re-run it after deploying so the new version is picked up.
 
-### TinyMCE Installation
+### TinyMCE
 
-TinyMCE is excluded from the repository (listed in `.gitignore`) and must be installed during deployment.
+The rich text editor uses TinyMCE under its GPL licence. It is installed by `npm install` and bundled by `npm run build`, like the rest of the frontend, so there is nothing to copy. The parts the editor uses are listed in `resources/js/lib/tinymce.ts`; a plugin added to the editor must also be imported there. To upgrade, run `npm update tinymce` and build.
 
-**Copy TinyMCE files to the public directory:**
-
-```bash
-# After running npm install, copy TinyMCE to public directory
-cp -r node_modules/tinymce public/
-```
-
-This copies the complete TinyMCE library (version 8.6.0) to `public/tinymce/`, which is required by the Rich Text Editor component at `/tinymce/tinymce.min.js`.
+Before 1.0.9.7.1, TinyMCE was copied to `public/tinymce` by hand. That folder is no longer used and can be deleted.
 
 **Deployment Checklist:**
 1. Run `npm install` to install all dependencies
-2. Copy TinyMCE: `cp -r node_modules/tinymce public/`
-3. Build assets: `npm run build`
-4. Clear caches: `php artisan optimize:clear`
-5. Run migrations: `php artisan migrate --force`
+2. Build assets: `npm run build`
+3. Clear caches: `php artisan optimize:clear`
+4. Run migrations: `php artisan migrate --force`
 
 ### Production Build
 
@@ -385,9 +377,6 @@ When deploying to production:
 # Install dependencies
 composer install --no-dev --optimize-autoloader
 npm install
-
-# Copy TinyMCE to public directory
-cp -r node_modules/tinymce public/
 
 # Build frontend assets
 npm run build
