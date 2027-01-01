@@ -499,3 +499,11 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - A scan of every route for a missing controller method found one more: `admin/banners/{banner}` (`BannerController@show`), linked from nowhere. Both resources now use `->except(['show'])`, so those addresses are 404s.
 - The edit page's "Used by N pages" always read "undefined": the controller loaded the pages but not `pages_count`. It now calls `loadCount('pages')`.
 - Tests: `tests/Feature/HtmlTemplateRoutesTest.php` (3); all fail on the old code. Full suite passes (1091 tests). `npm run build` and `npm run types` pass. Not checked in a browser.
+
+### 2027-01-01 — Flaky DataMigrationTest: shared fake storage folder
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- `DataMigrationTest` failed once in CI on `1.0.9.7.1` (passed on re-run, attempt 2) and once in the user's VS Code run. It passed 26 times in a row here when run alone.
+- Reproduced by running 6 copies at once: 10 of 30 failed with "File [migrations/…csv] (local) does not exist". `Storage::fake()` keeps each fake disk in one shared folder (`storage/framework/testing/disks/{disk}`) and empties it at the start of every test, so overlapping runs delete each other's uploads between upload and dry run. Laravel separates folders only under `artisan test --parallel`.
+- New `Tests\TestCase::fakeStorage()`: `Storage::fake()` with a per-process folder (`{disk}_test_pid{n}`), deleted after the test. Used in place of `Storage::fake()` in `DataMigrationTest`, `PhotoAlbumsTest`, `DatabaseSeederTest` and `SeatingTest`. After the change, 0 of 30 parallel runs failed. Full suite passes (1091 tests).
+- Not confirmed: whether CI's single-process failure had this cause; the job log needs a GitHub login. If it recurs there, read that log.

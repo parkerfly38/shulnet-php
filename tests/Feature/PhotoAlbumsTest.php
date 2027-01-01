@@ -26,9 +26,9 @@ class PhotoAlbumsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
-        Storage::fake('local');
-        Storage::fake('s3', ['url' => 'https://cdn.example.org']);
+        $this->fakeStorage('public');
+        $this->fakeStorage('local');
+        $this->fakeStorage('s3', ['url' => 'https://cdn.example.org']);
         config(['filesystems.disks.s3.bucket' => null]);
     }
 

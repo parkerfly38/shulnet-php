@@ -84,8 +84,8 @@ class DatabaseSeederTest extends TestCase
         parent::setUp();
 
         // Seeding stores the floor plan and album photos.
-        Storage::fake('public');
-        Storage::fake('local');
+        $this->fakeStorage('public');
+        $this->fakeStorage('local');
         Mail::fake();
     }
 
