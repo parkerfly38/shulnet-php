@@ -515,3 +515,9 @@ Last completed audit: 2026-12-16. Next window opens 2027-01-15.
 - The export sorted months alphabetically (Adar, Av, Cheshvan…) and days as stored; it now sorts in calendar order, then day, then name. The same export serves the Yahrzeits page's download.
 - Spanish and Hebrew for "Adar (all)". Tests: `tests/Feature/YahrzeitReportExportTest.php` (5); 3 fail on the old export.
 - Full suite passes (1096 tests). `npm run types`, ESLint on the changed page and `npm run build` pass. The report was not downloaded in a browser.
+
+### 2027-01-01 — Flaky Purim basket seeder test
+
+- Monthly audit not due (last completed 2026-12-16; next window opens 2027-01-15). No scan was run.
+- The full suite failed once in `DatabaseSeederTest` (PurimBasketSeeder: "Only current adult members can send baskets"), about 1 run in 5. The seeder picked members who are adults today, then placed last year's orders on last year's closing date, when a member who turned 18 since was still a minor. `SeedsDemoData::demoMembers()` takes an optional date the members must be adults on, and the Purim seeder passes last year's closing date. 30 of 30 runs passed after, against 12 of 15 before.
+- Full suite passes (1096 tests).

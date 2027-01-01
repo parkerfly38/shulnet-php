@@ -27,12 +27,13 @@ class PurimBasketSeeder extends Seeder
             return;
         }
 
-        $members = $this->demoMembers(8);
         $year = HebrewDay::fromDate(now()->toDateString())->year;
         // Too late to order for this year's: show the year after.
         $next = $this->closesOn($year)->isAfter(now()->addWeek()) ? $year : $year + 1;
 
         $lastClose = $this->closesOn($next - 1);
+        // Last year's orders are placed on last year's closing date, when every sender must already be an adult.
+        $members = $this->demoMembers(8, $lastClose);
         Carbon::withTestNow($lastClose->setTime(12, 0), function () use ($orders, $closing, $members, $next, $lastClose) {
             $campaign = $this->campaign($next - 1, $lastClose);
             $this->order($orders, $campaign, $members, 0, [1, 2, 3], reciprocate: true);
